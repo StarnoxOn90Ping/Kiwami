@@ -21,7 +21,6 @@ import nox.kiwami.connections.anilist.api.FuzzyDate
 import nox.kiwami.databinding.BottomSheetMediaListBinding
 import nox.kiwami.navBarHeight
 import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.tryWith
 import com.google.android.material.materialswitch.MaterialSwitch

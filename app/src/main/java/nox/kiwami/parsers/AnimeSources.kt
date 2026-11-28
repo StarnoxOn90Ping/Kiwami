@@ -6,7 +6,6 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 
 object AnimeSources : WatchSources() {
     override var list: List<Lazier<BaseParser>> = emptyList()

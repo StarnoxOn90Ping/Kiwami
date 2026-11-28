@@ -37,7 +37,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.text.HtmlCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -62,11 +61,9 @@ import nox.kiwami.loadImage
 import nox.kiwami.navBarHeight
 import nox.kiwami.setBaseline
 import nox.kiwami.profile.User
-import nox.kiwami.px
 import nox.kiwami.setSafeOnClickListener
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.toast
 import nox.kiwami.media.mangaupdates.MangaAnimeUtil
 import nox.kiwami.util.Logger
 import com.xwray.groupie.GroupieAdapter
@@ -74,7 +71,6 @@ import io.noties.markwon.Markwon
 import io.noties.markwon.SoftBreakAddsNewLinePlugin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.Serializable

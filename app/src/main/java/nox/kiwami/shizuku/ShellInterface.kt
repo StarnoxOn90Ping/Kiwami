@@ -1,9 +1,6 @@
 package nox.kiwami.shizuku
 
 import android.annotation.SuppressLint
-import android.app.PendingIntent
-import android.content.Context
-import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageInstaller
 import android.content.res.AssetFileDescriptor
@@ -13,7 +10,6 @@ import android.os.ParcelFileDescriptor
 import android.os.UserHandle
 import android.util.Log
 import nox.kiwami.BuildConfig
-import eu.kanade.tachiyomi.extension.installer.ACTION_INSTALL_RESULT
 import rikka.shizuku.SystemServiceHelper
 import java.io.OutputStream
 import kotlin.system.exitProcess

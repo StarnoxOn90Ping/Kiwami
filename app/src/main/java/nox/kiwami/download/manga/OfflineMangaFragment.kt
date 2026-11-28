@@ -18,7 +18,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.marginBottom
 import androidx.fragment.app.Fragment
@@ -26,7 +25,6 @@ import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
 import nox.kiwami.bottomBarOrNull
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
-import nox.kiwami.currActivity
 import nox.kiwami.currContext
 import nox.kiwami.download.DownloadOpener
 import nox.kiwami.download.DownloadCompat

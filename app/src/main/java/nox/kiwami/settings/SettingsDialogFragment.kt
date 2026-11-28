@@ -10,14 +10,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.R
-import nox.kiwami.Refresh
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.databinding.BottomSheetSettingsBinding
 import nox.kiwami.getThemeColor
-import nox.kiwami.home.AnimeFragment
-import nox.kiwami.home.HomeFragment
-import nox.kiwami.home.LoginFragment
-import nox.kiwami.home.MangaFragment
 import nox.kiwami.incognitoNotification
 import nox.kiwami.loadImage
 import nox.kiwami.profile.ProfileActivity

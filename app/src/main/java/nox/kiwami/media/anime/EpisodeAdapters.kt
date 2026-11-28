@@ -11,7 +11,6 @@ import androidx.lifecycle.coroutineScope
 import androidx.media3.common.util.UnstableApi
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
-import nox.kiwami.connections.updateProgress
 import nox.kiwami.databinding.ItemEpisodeCompactBinding
 import nox.kiwami.databinding.ItemEpisodeGridBinding
 import nox.kiwami.databinding.ItemEpisodeListBinding

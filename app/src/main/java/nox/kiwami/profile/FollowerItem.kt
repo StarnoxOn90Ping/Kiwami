@@ -3,7 +3,6 @@ package nox.kiwami.profile
 import android.text.SpannableString
 import android.view.View
 import androidx.core.view.isGone
-import androidx.lifecycle.lifecycleScope
 import androidx.viewbinding.ViewBinding
 import nox.kiwami.R
 import nox.kiwami.blurImage

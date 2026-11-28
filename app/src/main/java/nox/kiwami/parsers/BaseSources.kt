@@ -7,7 +7,6 @@ import nox.kiwami.media.anime.EpisodeStorage
 import nox.kiwami.media.manga.ChapterStorage
 import nox.kiwami.media.manga.MangaChapter
 import nox.kiwami.tryWithSuspend
-import nox.kiwami.util.Logger
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.source.model.SManga
 

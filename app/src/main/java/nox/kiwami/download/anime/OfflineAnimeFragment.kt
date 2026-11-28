@@ -20,7 +20,6 @@ import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.marginBottom
 import androidx.fragment.app.Fragment
@@ -29,7 +28,6 @@ import androidx.media3.common.util.UnstableApi
 import nox.kiwami.R
 import nox.kiwami.bottomBarOrNull
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
-import nox.kiwami.currActivity
 import nox.kiwami.currContext
 import nox.kiwami.download.DownloadCompat.Companion.loadMediaCompat
 import nox.kiwami.download.DownloadOpener

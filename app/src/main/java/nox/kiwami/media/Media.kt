@@ -5,7 +5,6 @@ import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.api.FuzzyDate
 import nox.kiwami.connections.anilist.api.MediaEdge
 import nox.kiwami.connections.anilist.api.MediaExternalLink
-import nox.kiwami.connections.anilist.api.ExternalLinkType
 import nox.kiwami.connections.anilist.api.MediaList
 import nox.kiwami.connections.anilist.api.MediaStreamingEpisode
 import nox.kiwami.connections.anilist.api.MediaType
@@ -14,13 +13,11 @@ import nox.kiwami.media.anime.Anime
 import nox.kiwami.media.manga.Manga
 import nox.kiwami.profile.User
 import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.settings.saving.PrefName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.Serializable
-import java.util.Locale
 import nox.kiwami.connections.anilist.api.Media as ApiMedia
 
 data class Media(

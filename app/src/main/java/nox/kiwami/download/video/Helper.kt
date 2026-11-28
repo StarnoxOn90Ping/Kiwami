@@ -22,7 +22,6 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.scheduler.Requirements
 import nox.kiwami.R
 import nox.kiwami.defaultHeaders
-import nox.kiwami.download.DownloadedType
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.download.anime.AnimeDownloader
 import nox.kiwami.download.anime.AnimeDownloaderService
@@ -35,7 +34,6 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.util.Logger
-import nox.kiwami.util.customAlertDialog
 import eu.kanade.tachiyomi.network.NetworkHelper
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get

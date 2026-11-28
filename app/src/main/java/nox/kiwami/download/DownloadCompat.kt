@@ -6,7 +6,6 @@ import android.os.Environment
 import android.widget.Toast
 import nox.kiwami.R
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
-import nox.kiwami.currActivity
 import nox.kiwami.currContext
 import nox.kiwami.download.anime.OfflineAnimeModel
 import nox.kiwami.download.manga.OfflineMangaModel

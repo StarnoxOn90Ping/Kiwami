@@ -3,13 +3,11 @@ package nox.kiwami.others
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import nox.kiwami.client
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.util.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
-import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import nox.kiwami.plainHttpClient
 

@@ -3,8 +3,6 @@ package nox.kiwami.parsers
 import android.app.Application
 import nox.kiwami.FileUrl
 import nox.kiwami.media.Media
-import nox.kiwami.media.MediaNameAdapter
-import eu.kanade.tachiyomi.source.model.SManga
 import me.xdrop.fuzzywuzzy.FuzzySearch
 import tachiyomi.source.local.entries.novel.LocalNovelSource
 import uy.kohesive.injekt.Injekt

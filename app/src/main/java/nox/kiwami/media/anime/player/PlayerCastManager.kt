@@ -11,7 +11,6 @@ import androidx.core.net.toUri
 import androidx.media3.cast.CastPlayer
 import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -21,7 +20,6 @@ import nox.kiwami.defaultHeaders
 import nox.kiwami.media.Media
 import nox.kiwami.media.anime.CustomCastButton
 import nox.kiwami.media.anime.CustomCastThemeFactory
-import nox.kiwami.parsers.Episode
 import nox.kiwami.parsers.Subtitle
 import nox.kiwami.parsers.Video
 import nox.kiwami.settings.saving.PrefManager

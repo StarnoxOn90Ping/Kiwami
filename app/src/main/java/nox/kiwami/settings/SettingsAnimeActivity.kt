@@ -1,6 +1,5 @@
 package nox.kiwami.settings
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle

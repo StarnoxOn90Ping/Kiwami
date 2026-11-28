@@ -21,7 +21,6 @@ import nox.kiwami.loadImage
 import nox.kiwami.navBarHeight
 import nox.kiwami.openImage
 import nox.kiwami.profile.ProfileActivity
-import nox.kiwami.profile.activity.ActivityItemBuilder
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.toast

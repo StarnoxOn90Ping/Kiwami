@@ -2,7 +2,6 @@ package nox.kiwami.download.novel
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.core.content.FileProvider
 import nox.kiwami.media.novel.novelreader.NovelReaderActivity
 import java.io.ByteArrayOutputStream

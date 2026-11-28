@@ -19,7 +19,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.math.MathUtils.clamp
 import androidx.core.view.updateLayoutParams
-import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -29,19 +28,14 @@ import nox.kiwami.brightnessConverter
 import nox.kiwami.circularReveal
 import nox.kiwami.dp
 import nox.kiwami.getCurrentBrightnessValue
-import nox.kiwami.hideSystemBars
 import nox.kiwami.hideSystemBarsExtendView
 import nox.kiwami.others.ResettableTimer
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.toPx
 import com.google.android.material.slider.Slider
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 @UnstableApi

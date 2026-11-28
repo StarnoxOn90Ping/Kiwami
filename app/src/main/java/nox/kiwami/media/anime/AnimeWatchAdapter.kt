@@ -7,7 +7,6 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.CheckBox
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.NumberPicker
@@ -16,20 +15,16 @@ import androidx.core.content.ContextCompat.getString
 import androidx.core.content.ContextCompat.startActivity
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.FileUrl
 import nox.kiwami.R
 import nox.kiwami.currActivity
 import nox.kiwami.currContext
-import nox.kiwami.databinding.CustomDialogLayoutBinding
 import nox.kiwami.databinding.DialogLayoutBinding
 import nox.kiwami.databinding.ItemChipBinding
 import nox.kiwami.databinding.ItemMediaSourceBinding
-import nox.kiwami.isOnline
 import nox.kiwami.loadImage
 import nox.kiwami.media.Media
-import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.SourceCardController
 import nox.kiwami.util.CountLabelController
@@ -51,7 +46,6 @@ import nox.kiwami.toast
 import nox.kiwami.util.customAlertDialog
 import com.google.android.material.chip.Chip
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
-import eu.kanade.tachiyomi.data.notification.Notifications.CHANNEL_SUBSCRIPTION_CHECK
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch

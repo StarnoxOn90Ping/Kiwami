@@ -3,7 +3,6 @@ package nox.kiwami.media
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
@@ -39,7 +38,6 @@ import nox.kiwami.GesturesListener
 import nox.kiwami.MainActivity
 import nox.kiwami.R
 import nox.kiwami.Refresh
-import nox.kiwami.ZoomOutPageTransformer
 import nox.kiwami.blurImage
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.copyToClipboard

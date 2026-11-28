@@ -3,7 +3,6 @@ package nox.kiwami.media.anime
 import android.content.Context
 import android.os.Bundle
 import android.util.AttributeSet
-import android.view.View
 import androidx.mediarouter.app.MediaRouteActionProvider
 import androidx.mediarouter.app.MediaRouteButton
 import androidx.mediarouter.app.MediaRouteChooserDialog

@@ -9,9 +9,7 @@ import androidx.preference.EditTextPreference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.forEach
 import androidx.preference.getOnBindEditTextListener
-import nox.kiwami.R
 import nox.kiwami.parsers.novel.ConfigurableNovelSource
-import nox.kiwami.parsers.novel.NovelExtension
 import nox.kiwami.parsers.novel.NovelExtensionManager
 import nox.kiwami.parsers.novel.isSameNovelExtension
 import nox.kiwami.parsers.novel.preferenceKey

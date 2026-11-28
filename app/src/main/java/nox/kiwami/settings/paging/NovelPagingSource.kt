@@ -19,7 +19,6 @@ import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import nox.kiwami.databinding.ItemExtensionAllBinding
 import nox.kiwami.others.LanguageMapper
-import nox.kiwami.parsers.novel.LnReaderPluginItem
 import nox.kiwami.parsers.novel.NovelExtension
 import nox.kiwami.parsers.novel.NovelExtensionManager
 import nox.kiwami.settings.saving.PrefManager

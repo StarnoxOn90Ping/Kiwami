@@ -26,7 +26,6 @@ import nox.kiwami.media.Media
 import nox.kiwami.media.MediaAdaptor
 import nox.kiwami.media.MediaListViewActivity
 import nox.kiwami.media.SearchActivity
-import nox.kiwami.setSafeOnClickListener
 import nox.kiwami.setSlideIn
 import nox.kiwami.setSlideUp
 import nox.kiwami.settings.saving.PrefManager

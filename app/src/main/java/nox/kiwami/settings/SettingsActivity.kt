@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updateLayoutParams
@@ -27,8 +26,6 @@ import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
 import nox.kiwami.others.AppUpdater
-import nox.kiwami.others.CustomBottomDialog
-import nox.kiwami.pop
 import nox.kiwami.setSafeOnClickListener
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -39,13 +36,11 @@ import nox.kiwami.themes.ThemeManager
 import nox.kiwami.toast
 import nox.kiwami.util.Logger
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.random.Random
 
 
 class SettingsActivity : AppCompatActivity() {

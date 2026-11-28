@@ -22,7 +22,6 @@ import nox.kiwami.parsers.NovelReadSources
 import nox.kiwami.others.webview.CookieCatcher
 import nox.kiwami.settings.FAQActivity
 import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.util.customAlertDialog
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 

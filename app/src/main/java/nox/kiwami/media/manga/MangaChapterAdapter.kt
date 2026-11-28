@@ -10,7 +10,6 @@ import android.widget.NumberPicker
 import androidx.lifecycle.coroutineScope
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
-import nox.kiwami.connections.updateProgress
 import nox.kiwami.currContext
 import nox.kiwami.databinding.ItemChapterListBinding
 import nox.kiwami.databinding.ItemEpisodeCompactBinding

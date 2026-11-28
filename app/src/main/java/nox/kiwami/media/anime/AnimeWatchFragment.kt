@@ -14,13 +14,10 @@ import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.Refresh
 import androidx.activity.OnBackPressedCallback
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.annotation.OptIn
-import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
 import androidx.core.math.MathUtils
-import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -30,7 +27,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.viewpager2.widget.ViewPager2
 import nox.kiwami.R
 import nox.kiwami.addons.download.DownloadAddonManager
 import nox.kiwami.databinding.FragmentMediaSourceBinding
@@ -42,7 +38,6 @@ import nox.kiwami.download.anime.AnimeDownloader
 import nox.kiwami.download.anime.AnimeDownloaderService
 import nox.kiwami.download.findValidName
 import nox.kiwami.dp
-import nox.kiwami.isOnline
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.SourceSettingsSheet
@@ -53,13 +48,10 @@ import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.MediaType
 import nox.kiwami.media.SourcePillController
 import nox.kiwami.navBarHeight
-import nox.kiwami.notifications.subscription.SubscriptionHelper
-import nox.kiwami.notifications.subscription.SubscriptionHelper.Companion.saveSubscription
 import nox.kiwami.others.LanguageMapper
 import nox.kiwami.parsers.AnimeParser
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.HAnimeSources
-import nox.kiwami.setBaseline
 import nox.kiwami.setNavigationTheme
 import nox.kiwami.toPx
 import nox.kiwami.settings.extensionprefs.AnimeSourcePreferencesFragment
@@ -72,13 +64,10 @@ import nox.kiwami.util.StoragePermissions.Companion.accessAlertDialog
 import nox.kiwami.util.StoragePermissions.Companion.hasDirAccess
 import nox.kiwami.util.customAlertDialog
 import com.anggrayudi.storage.file.extension
-import com.google.android.material.appbar.AppBarLayout
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tachiyomi.core.util.lang.launchIO

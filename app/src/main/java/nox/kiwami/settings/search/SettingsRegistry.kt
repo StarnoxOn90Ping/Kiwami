@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Build
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
-import nox.kiwami.connections.discord.Discord
 import nox.kiwami.settings.AnilistSettingsActivity
 import nox.kiwami.settings.DiscordSettingsActivity
 import nox.kiwami.settings.FAQActivity
@@ -12,11 +11,9 @@ import nox.kiwami.settings.PlayerSettingsActivity
 import nox.kiwami.settings.ReaderSettingsActivity
 import nox.kiwami.settings.SettingsAboutActivity
 import nox.kiwami.settings.SettingsAccountActivity
-import nox.kiwami.settings.SettingsAddonActivity
 import nox.kiwami.settings.SettingsAnimeActivity
 import nox.kiwami.settings.SettingsCommonActivity
 import nox.kiwami.settings.SettingsExtensionsActivity
-import nox.kiwami.settings.SettingsMangaActivity
 import nox.kiwami.settings.SettingsNotificationActivity
 import nox.kiwami.settings.SettingsThemeActivity
 import nox.kiwami.settings.StreakSettingsActivity

@@ -1,6 +1,5 @@
 package nox.kiwami.parsers.novel
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class LnReaderPluginItem(

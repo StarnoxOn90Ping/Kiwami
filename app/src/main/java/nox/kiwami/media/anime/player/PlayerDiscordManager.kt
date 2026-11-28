@@ -1,6 +1,5 @@
 package nox.kiwami.media.anime.player
 
-import android.content.Context
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C

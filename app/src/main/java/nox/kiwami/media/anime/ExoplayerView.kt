@@ -1,6 +1,5 @@
 package nox.kiwami.media.anime
 
-import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.app.PendingIntent
@@ -70,19 +69,11 @@ import nox.kiwami.NoPaddingArrayAdapter
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
-import nox.kiwami.connections.discord.Discord
-import nox.kiwami.connections.discord.RPCManager
 import nox.kiwami.connections.subtitles.OpenSubRestItem
-import nox.kiwami.connections.subtitles.OpenSubtitlesRestApi
 import nox.kiwami.connections.subtitles.StremioSub
-import nox.kiwami.connections.subtitles.StremioSubtitles
 import nox.kiwami.connections.subtitles.SubSourceSub
-import nox.kiwami.connections.subtitles.SubSourceSubtitles
 import nox.kiwami.connections.subtitles.WyzieSub
-import nox.kiwami.connections.subtitles.WyzieSubtitles
 import nox.kiwami.databinding.ActivityExoplayerBinding
-import nox.kiwami.dp
-import nox.kiwami.hideSystemBars
 import nox.kiwami.hideSystemBarsExtendView
 import nox.kiwami.isOnline
 import nox.kiwami.media.EpisodeMapper
@@ -117,7 +108,6 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.startMainActivity
 import nox.kiwami.themes.ThemeManager
-import nox.kiwami.toPx
 import nox.kiwami.toast
 import nox.kiwami.util.Logger
 import nox.kiwami.util.customAlertDialog
@@ -126,8 +116,6 @@ import com.google.android.material.slider.Slider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import kotlin.math.max
 import kotlin.math.min
 import nox.kiwami.plainHttpClient

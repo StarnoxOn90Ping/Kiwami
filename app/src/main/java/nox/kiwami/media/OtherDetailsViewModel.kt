@@ -6,20 +6,12 @@ import androidx.lifecycle.ViewModel
 import nox.kiwami.client
 import nox.kiwami.Mapper
 import nox.kiwami.connections.anilist.Anilist
-import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.tryWithSuspend
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import java.text.DateFormat
-import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
-import nox.kiwami.media.anime.Anime
-import nox.kiwami.media.manga.Manga
 
 class OtherDetailsViewModel : ViewModel() {
     companion object {

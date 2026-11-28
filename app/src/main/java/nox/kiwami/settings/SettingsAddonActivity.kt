@@ -3,16 +3,12 @@ package nox.kiwami.settings
 import android.content.Context
 import android.os.Bundle
 import android.view.ViewGroup
-import android.view.animation.LinearInterpolator
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updateLayoutParams
-import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.R
-import nox.kiwami.addons.AddonDownloader
 import nox.kiwami.addons.download.DownloadAddonManager
 import nox.kiwami.torrent.TorrentServerManager
-import nox.kiwami.addons.torrent.TorrentServerService
 import nox.kiwami.databinding.ActivitySettingsAddonsBinding
 import nox.kiwami.databinding.ItemSettingsBinding
 import nox.kiwami.initActivity
@@ -21,18 +17,9 @@ import nox.kiwami.settings.Settings
 import nox.kiwami.settings.TorrentSettingsActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.snackString
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.Logger
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import tachiyomi.core.util.lang.launchIO
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 

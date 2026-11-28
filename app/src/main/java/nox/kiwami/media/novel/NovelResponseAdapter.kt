@@ -18,7 +18,6 @@ import nox.kiwami.media.anime.applySelectionStyle
 import nox.kiwami.loadImage
 import nox.kiwami.parsers.ShowResponse
 import nox.kiwami.setAnimation
-import nox.kiwami.snackString
 import nox.kiwami.util.Logger
 import nox.kiwami.util.customAlertDialog
 

@@ -9,10 +9,8 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.util.Logger
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.network.NetworkHelper
 import me.xdrop.fuzzywuzzy.FuzzySearch
 import okhttp3.Request
-import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.Serializable
 import java.net.URLDecoder

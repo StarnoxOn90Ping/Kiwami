@@ -35,7 +35,6 @@ import kotlinx.coroutines.Dispatchers
 
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import nox.kiwami.core.metro.GraphProvider
 import nox.kiwami.di.AppGraph

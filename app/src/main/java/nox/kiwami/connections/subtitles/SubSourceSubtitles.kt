@@ -7,7 +7,6 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.util.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import okhttp3.Request
 import java.io.ByteArrayInputStream

@@ -8,7 +8,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import nox.kiwami.buildMarkwon
-import nox.kiwami.currActivity
 import nox.kiwami.databinding.ItemCharacterDetailsBinding
 
 class CharacterDetailsAdapter(private val character: Character, private val activity: Activity) :

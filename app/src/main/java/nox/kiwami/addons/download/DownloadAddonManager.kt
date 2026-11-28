@@ -4,10 +4,7 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import nox.kiwami.R
-import nox.kiwami.addons.AddonDownloader
-import nox.kiwami.addons.AddonInstallReceiver
 import nox.kiwami.addons.AddonListener
-import nox.kiwami.addons.AddonLoader
 import nox.kiwami.addons.AddonManager
 import nox.kiwami.addons.LoadResult
 import nox.kiwami.media.AddonType

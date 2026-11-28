@@ -24,7 +24,6 @@ import nox.kiwami.connections.anilist.api.UserTitleLanguage
 import nox.kiwami.databinding.ActivitySettingsAnilistBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
-import nox.kiwami.restartApp
 import nox.kiwami.snackString
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager

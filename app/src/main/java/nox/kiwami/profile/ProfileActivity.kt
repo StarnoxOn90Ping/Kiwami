@@ -12,7 +12,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.core.view.updateLayoutParams
-import androidx.core.view.updateMargins
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
@@ -28,7 +27,6 @@ import nox.kiwami.databinding.ItemProfileAppBarBinding
 import nox.kiwami.initActivity
 import nox.kiwami.loadImage
 import nox.kiwami.media.user.ListActivity
-import nox.kiwami.navBarHeight
 import nox.kiwami.openImage
 import nox.kiwami.openLinkInBrowser
 import nox.kiwami.profile.activity.ActivityFragment

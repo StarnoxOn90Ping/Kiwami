@@ -18,14 +18,12 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import nox.kiwami.R
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.databinding.FragmentExtensionsBinding
-import nox.kiwami.others.LanguageMapper
 import nox.kiwami.others.LanguageMapper.Companion.getLanguageName
 import nox.kiwami.parsers.MangaSources
 import nox.kiwami.settings.extensionprefs.MangaSourcePreferencesFragment

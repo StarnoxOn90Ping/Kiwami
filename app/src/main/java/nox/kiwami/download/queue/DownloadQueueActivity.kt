@@ -38,7 +38,6 @@ import nox.kiwami.navBarHeight
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.customAlertDialog
-import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 class DownloadQueueActivity : AppCompatActivity() {

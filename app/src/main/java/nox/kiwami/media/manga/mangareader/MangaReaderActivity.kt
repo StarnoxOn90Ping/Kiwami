@@ -65,7 +65,6 @@ import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.MediaSingleton
 import nox.kiwami.media.manga.MangaCache
 import nox.kiwami.media.manga.MangaChapter
-import nox.kiwami.media.emptyMedia
 import nox.kiwami.notifications.subscription.SubscriptionHelper
 import nox.kiwami.others.ImageViewDialog
 import nox.kiwami.parsers.HMangaSources
@@ -77,8 +76,6 @@ import nox.kiwami.download.DownloadsManager
 import nox.kiwami.download.manga.MangaDownloaderService
 import nox.kiwami.download.manga.MangaServiceDataSingleton
 import nox.kiwami.media.MediaType
-import nox.kiwami.parsers.OfflineMangaParser
-import nox.kiwami.parsers.MangaParser
 import nox.kiwami.parsers.DynamicMangaParser
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -112,8 +109,6 @@ import nox.kiwami.media.manga.mangareader.webgpu.WebGpuReaderView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.ObjectInputStream

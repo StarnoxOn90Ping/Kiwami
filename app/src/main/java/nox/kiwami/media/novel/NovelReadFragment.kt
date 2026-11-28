@@ -16,12 +16,7 @@ import androidx.activity.OnBackPressedCallback
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.view.updatePadding
-import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.cardview.widget.CardView
-import android.widget.FrameLayout
-import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.appbar.AppBarLayout
 import nox.kiwami.parsers.novel.ConfigurableNovelSource
 import nox.kiwami.parsers.novel.NovelExtension
 import nox.kiwami.settings.extensionprefs.NovelSourcePreferencesFragment
@@ -30,7 +25,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import nox.kiwami.currContext
@@ -52,7 +46,6 @@ import nox.kiwami.media.novel.novelreader.NovelReaderActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.setBaseline
 import nox.kiwami.toPx
-import nox.kiwami.isOnline
 import nox.kiwami.parsers.ShowResponse
 import nox.kiwami.home.continuebar.ContinueTracker
 import nox.kiwami.settings.saving.PrefManager

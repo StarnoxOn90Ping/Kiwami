@@ -13,7 +13,6 @@ import nox.kiwami.App
 import nox.kiwami.FileUrl
 import nox.kiwami.MainActivity
 import nox.kiwami.R
-import nox.kiwami.connections.anilist.UrlMedia
 import nox.kiwami.hasNotificationPermission
 import nox.kiwami.notifications.Task
 import nox.kiwami.parsers.AnimeSources

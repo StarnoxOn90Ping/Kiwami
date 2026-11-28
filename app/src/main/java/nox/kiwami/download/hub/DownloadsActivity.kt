@@ -20,7 +20,6 @@ import nox.kiwami.R
 import nox.kiwami.databinding.ActivityDownloadsBinding
 import nox.kiwami.download.DownloadRefresher
 import nox.kiwami.download.DownloadsManager
-import nox.kiwami.download.OfflineLibraryCache
 import nox.kiwami.download.anime.OfflineAnimeFragment
 import nox.kiwami.download.manga.OfflineMangaFragment
 import nox.kiwami.media.MediaType

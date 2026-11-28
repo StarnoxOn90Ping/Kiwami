@@ -5,7 +5,6 @@ import nox.kiwami.Refresh
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.currContext
 import nox.kiwami.media.Media
-import nox.kiwami.media.emptyMedia
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.toast
@@ -13,7 +12,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import nox.kiwami.download.DownloadsManager
-import nox.kiwami.download.DownloadedType
 import nox.kiwami.download.findValidName
 import nox.kiwami.media.MediaType
 import uy.kohesive.injekt.Injekt

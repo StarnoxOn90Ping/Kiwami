@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.LruCache
-import nox.kiwami.snackString
 import nox.kiwami.util.Logger
 import nox.kiwami.util.createDataSaver
 import eu.kanade.tachiyomi.source.model.Page

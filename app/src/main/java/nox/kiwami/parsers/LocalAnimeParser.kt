@@ -1,7 +1,6 @@
 package nox.kiwami.parsers
 
 import android.app.Application
-import android.net.Uri
 import android.media.MediaMetadataRetriever
 import nox.kiwami.FileUrl
 import nox.kiwami.currContext

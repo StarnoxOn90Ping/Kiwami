@@ -27,8 +27,6 @@ import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.fadeInDown
 import nox.kiwami.util.setGradientText
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.view.Gravity
 import android.widget.LinearLayout
 import com.google.android.material.tabs.TabLayout

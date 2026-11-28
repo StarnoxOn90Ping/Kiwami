@@ -22,7 +22,6 @@ import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.FileUrl
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
-import nox.kiwami.connections.anilist.api.FuzzyDate
 import nox.kiwami.currActivity
 import nox.kiwami.databinding.BottomSheetDirectTorrentBinding
 import nox.kiwami.databinding.ItemTorrentFileBinding

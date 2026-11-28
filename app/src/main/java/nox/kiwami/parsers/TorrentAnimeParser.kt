@@ -8,7 +8,6 @@ import nox.kiwami.torrent.TorrentServerManager
 import nox.kiwami.util.Logger
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
-import eu.kanade.tachiyomi.data.torrentServer.model.FileStat
 import eu.kanade.tachiyomi.data.torrentServer.model.Torrent
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get

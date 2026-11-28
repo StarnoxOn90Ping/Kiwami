@@ -12,12 +12,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.addTextChangedListener
-import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
 import nox.kiwami.databinding.ActivityPlayerSettingsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.media.Media
-import nox.kiwami.media.anime.VideoCache
 import nox.kiwami.navBarHeight
 import nox.kiwami.others.Xpandable
 import nox.kiwami.others.getSerialized
@@ -33,8 +31,6 @@ import com.google.android.material.slider.Slider.OnChangeListener
 import eltos.simpledialogfragment.SimpleDialog
 import eltos.simpledialogfragment.color.SimpleColorWheelDialog
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class PlayerSettingsActivity :
     AppCompatActivity(),

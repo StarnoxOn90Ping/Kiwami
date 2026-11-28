@@ -15,8 +15,6 @@ import nox.kiwami.download.hub.DownloadActivityState
 import nox.kiwami.download.hub.DownloadArrowAnimator
 import nox.kiwami.download.hub.DownloadRingAnimator
 import nox.kiwami.download.hub.DownloadsActivity
-import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.util.ThemeSurface
 import nox.kiwami.util.setPressBounce
 import kotlinx.coroutines.delay

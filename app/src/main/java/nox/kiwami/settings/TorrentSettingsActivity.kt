@@ -7,7 +7,6 @@ import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.R
 import nox.kiwami.databinding.ActivityTorrentSettingsBinding
-import nox.kiwami.databinding.ItemSettingsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.settings.Settings

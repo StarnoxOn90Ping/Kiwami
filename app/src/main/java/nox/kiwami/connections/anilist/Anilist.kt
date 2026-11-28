@@ -2,7 +2,6 @@ package nox.kiwami.connections.anilist
 
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import nox.kiwami.R
 import nox.kiwami.client

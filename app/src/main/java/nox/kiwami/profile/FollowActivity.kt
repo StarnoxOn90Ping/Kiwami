@@ -2,7 +2,6 @@ package nox.kiwami.profile
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.SpannableString
 import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
 import android.widget.ImageButton
