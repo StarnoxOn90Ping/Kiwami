@@ -130,6 +130,22 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             restartApp()
         }
 
+        binding.uiSettingsAiringDot.setOnClickListener {
+            val positions = arrayOf(
+                getString(R.string.airing_dot_top_left),
+                getString(R.string.airing_dot_top_right),
+                getString(R.string.airing_dot_bottom_left)
+            )
+            customAlertDialog().apply {
+                setTitle(R.string.airing_dot_position)
+                singleChoiceItems(positions, PrefManager.getVal<Int>(PrefName.AiringDotPosition)) { which ->
+                    PrefManager.setVal(PrefName.AiringDotPosition, which)
+                    restartApp()
+                }
+                show()
+            }
+        }
+
         binding.uiSettingsClearLogo.isChecked = PrefManager.getVal(PrefName.CarouselClearLogo)
         binding.uiSettingsClearLogo.setOnCheckedChangeListener { _, isChecked ->
             PrefManager.setVal(PrefName.CarouselClearLogo, isChecked)

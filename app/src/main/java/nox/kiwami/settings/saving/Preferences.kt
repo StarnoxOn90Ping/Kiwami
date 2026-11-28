@@ -124,6 +124,7 @@ enum class PrefName(val data: Pref) {
     MangaDefaultView(Pref(Location.UI, Int::class, 0)),
     ImmersiveMode(Pref(Location.UI, Boolean::class, false)),
     SmallView(Pref(Location.UI, Boolean::class, true)),
+    AiringDotPosition(Pref(Location.UI, Int::class, 0)),
     CarouselClearLogo(Pref(Location.UI, Boolean::class, true)),
     DefaultStartUpTab(Pref(Location.UI, Int::class, 1)),
     HomeLayout(
