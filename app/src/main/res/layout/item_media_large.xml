@@ -93,21 +93,13 @@
 
             </androidx.cardview.widget.CardView>
 
-            <androidx.cardview.widget.CardView
+            <nox.kiwami.util.AiringDot
                 android:id="@+id/itemCompactOngoing"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_gravity="bottom"
-                android:alpha="0.8"
-                android:translationZ="8dp"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="4dp">
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/item_ongoing" />
-            </androidx.cardview.widget.CardView>
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="top|start"
+                android:elevation="4dp"
+                android:translationZ="8dp" />
         </FrameLayout>
 
         <LinearLayout

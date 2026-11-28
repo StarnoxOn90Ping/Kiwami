@@ -7,7 +7,6 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.cardview.widget.CardView
 import nox.kiwami.R
 import nox.kiwami.loadImage
 import nox.kiwami.settings.saving.PrefManager
@@ -48,7 +47,7 @@ class OfflineMangaAdapter(
         val imageView = view.findViewById<ImageView>(R.id.itemCompactImage)
         val titleTextView = view.findViewById<TextView>(R.id.itemCompactTitle)
         val itemScore = view.findViewById<TextView>(R.id.itemCompactScore)
-        val ongoing = view.findViewById<CardView>(R.id.itemCompactOngoing)
+        val ongoing = view.findViewById<View>(R.id.itemCompactOngoing)
         val totalChapter = view.findViewById<TextView>(R.id.itemCompactTotal)
 
         if (style == 0) {
