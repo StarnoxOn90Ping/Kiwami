@@ -46,7 +46,6 @@ import nox.kiwami.home.OfflineScreen
 import nox.kiwami.home.NavFade
 import nox.kiwami.home.NavGlow
 import nox.kiwami.home.OledNavStyle
-import nox.kiwami.home.OfflineLaunchDialog
 import nox.kiwami.home.OfflinePill
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.notifications.TaskScheduler
@@ -93,7 +92,6 @@ class MainActivity : AppCompatActivity() {
     private var load = false
     private var sideButtons: nox.kiwami.home.HomeSideButtons? = null
     private var offlinePill: OfflinePill? = null
-    private var offlineDialog: OfflineLaunchDialog? = null
     private var offlineScreen: OfflineScreen? = null
     private var offlineModeChosen = false
 
@@ -317,13 +315,8 @@ class MainActivity : AppCompatActivity() {
             binding.navbarFade.updateLayoutParams {
                 height = 180.toPx + navBarHeight
             }
-            if (offlineMode) {
-                if (savedInstanceState?.getBoolean(KEY_OFFLINE_CHOSEN) == true) {
-                    showOfflineBanner()
-                } else if (savedInstanceState == null) {
-                    offlineDialog = OfflineLaunchDialog(this) { showOfflineBanner() }
-                        .also { it.show() }
-                }
+            if (offlineMode && savedInstanceState?.getBoolean(KEY_OFFLINE_CHOSEN) == true) {
+                showOfflineBanner()
             }
         }
 
@@ -731,8 +724,6 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         offlinePill?.release()
         offlinePill = null
-        offlineDialog?.dismiss()
-        offlineDialog = null
         offlineScreen?.release()
         offlineScreen = null
         if (::binding.isInitialized) {
