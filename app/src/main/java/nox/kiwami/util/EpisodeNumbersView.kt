@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.util.AttributeSet
 import android.view.Gravity
@@ -39,6 +40,7 @@ class EpisodeNumbersView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val accent = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSecondary, Color.WHITE)
     private val ink = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnBackground, Color.WHITE)
+    private val live = 0xFF4ADE80.toInt()
 
     init {
         orientation = VERTICAL
@@ -57,6 +59,10 @@ class EpisodeNumbersView @JvmOverloads constructor(
             }
             STYLE_SEGMENTS -> {
                 addSegments(numbers)
+                true
+            }
+            STYLE_STATUS -> {
+                addStatus(numbers)
                 true
             }
             else -> false
@@ -236,6 +242,59 @@ class EpisodeNumbersView @JvmOverloads constructor(
         }
     }
 
+    private fun addStatus(numbers: EpisodeNumbers) {
+        val unit = context.getString(
+            if (numbers.isManga) R.string.numbers_chapter else R.string.numbers_episode,
+            numbers.watched?.toString() ?: "~"
+        )
+        val tail = when {
+            numbers.total != null -> " " + context.getString(R.string.numbers_of_total, numbers.total.toString())
+            numbers.aired != null -> " " + context.getString(R.string.numbers_ongoing)
+            else -> " " + context.getString(R.string.numbers_of_total, "?")
+        }
+        val head = SpannableStringBuilder(unit)
+        head.setSpan(StyleSpan(Typeface.BOLD), 0, unit.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val start = head.length
+        head.append(tail)
+        head.setSpan(RelativeSizeSpan(0.75f), start, head.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        head.setSpan(ForegroundColorSpan(inkAlpha(0.58f)), start, head.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        addView(label(head, 15f, ink).apply { setPadding(0, dp(4f), 0, 0) })
+        val row = LinearLayout(context)
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(0, dp(3f), 0, 0)
+        val aired = numbers.aired?.let { context.getString(R.string.numbers_aired_count, it.toString()) }.orEmpty()
+        row.addView(label(aired, 10.5f, inkAlpha(0.58f)), lp(0, WRAP, 1f))
+        badge(numbers)?.let { row.addView(it) }
+        addView(row)
+    }
+
+    private fun badge(numbers: EpisodeNumbers): View? {
+        val watched = numbers.watched ?: return null
+        val aired = numbers.aired
+        val total = numbers.total
+        val (message, caughtUp) = when {
+            aired != null -> if (aired - watched > 0) {
+                context.getString(R.string.numbers_behind, aired - watched) to false
+            } else {
+                context.getString(R.string.numbers_caught_up) to true
+            }
+            total != null -> if (total - watched > 0) {
+                context.getString(R.string.numbers_left, total - watched) to false
+            } else {
+                context.getString(R.string.numbers_done) to true
+            }
+            else -> return null
+        }
+        val tint = if (caughtUp) live else accent
+        return label(message, 10f, tint, true).apply {
+            setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(99f).toFloat()
+                setColor(ColorUtils.setAlphaComponent(tint, 41))
+            }
+        }
+    }
+
     private companion object {
         const val STYLE_BAR = 1
         const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
@@ -243,5 +302,6 @@ class EpisodeNumbersView @JvmOverloads constructor(
         const val STYLE_CHIPS = 2
         const val STYLE_SEGMENTS = 3
         const val MAX_SEGMENTS = 30
+        const val STYLE_STATUS = 4
     }
 }
