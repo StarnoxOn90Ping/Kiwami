@@ -347,6 +347,8 @@
     <string name="episode_numbers_chips">Labelled chips</string>
     <string name="episode_numbers_segments">Episode segments</string>
     <string name="episode_numbers_status">Current episode + status</string>
+    <string name="numbers_aired_count">%1$s aired</string>
+    <string name="numbers_total_count">%1$s total</string>
     <string name="carousel_clearlogo">Use Clearlogo in Carousel</string>
     <string name="carousel_clearlogo_desc">Displays clearlogo instead of anime title in the anime tab carousel when available</string>
     <string name="animations">Animations</string>
