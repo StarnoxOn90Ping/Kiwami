@@ -307,6 +307,11 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
 
 
         val isDownload = intent.getBooleanExtra("download", false)
+        if (isDownload) {
+            MediaDetailsViewModel.startDownloadSession(media.id)
+        } else {
+            MediaDetailsViewModel.endDownloadSession(media.id)
+        }
         media.selected = model.loadSelected(media, isDownload)
 
         applyMediaImages = {
@@ -998,6 +1003,9 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         bannerPan?.cancel()
         bannerPan = null
         Refresh.activity.remove(this.hashCode())
+        if (isFinishing && ::media.isInitialized) {
+            MediaDetailsViewModel.endDownloadSession(media.id)
+        }
         mediaSingleton = null
         MediaSingleton.bitmap = null
         MediaSingleton.media = null

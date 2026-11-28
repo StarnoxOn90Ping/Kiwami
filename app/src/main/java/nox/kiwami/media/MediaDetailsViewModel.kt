@@ -61,10 +61,47 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.contentOrNull
 
 class MediaDetailsViewModel : ViewModel() {
+
+    companion object {
+        private class SessionSource(
+            var sourceIndex: Int = -1,
+            var server: String? = null,
+            var scanlators: List<String>? = null
+        )
+
+        private val downloadSessions = java.util.concurrent.ConcurrentHashMap<Int, SessionSource>()
+
+        fun startDownloadSession(id: Int) {
+            downloadSessions[id] = SessionSource()
+        }
+
+        fun endDownloadSession(id: Int) {
+            downloadSessions.remove(id)
+        }
+    }
+
     val scrolledToTop = MutableLiveData(true)
 
     fun saveSelected(id: Int, data: Selected) {
-        PrefManager.setCustomVal("Selected-$id", data)
+        val session = downloadSessions[id]
+        if (session == null) {
+            PrefManager.setCustomVal("Selected-$id", data)
+            return
+        }
+        session.sourceIndex = data.sourceIndex
+        session.server = data.server
+        session.scanlators = data.scanlators
+        val stored = PrefManager.getNullableCustomVal("Selected-$id", null, Selected::class.java)
+            ?: Selected()
+        PrefManager.setCustomVal(
+            "Selected-$id",
+            data.copy(
+                sourceIndex = stored.sourceIndex,
+                sourceChosen = stored.sourceChosen,
+                server = stored.server,
+                scanlators = stored.scanlators
+            )
+        )
     }
 
 
@@ -85,7 +122,7 @@ class MediaDetailsViewModel : ViewModel() {
         else -> NovelSources.downloadedSourceIndex()
     }
 
-    fun loadSelected(media: Media, isDownload: Boolean = false): Selected {
+    fun loadSelected(media: Media, isDownload: Boolean = downloadSessions.containsKey(media.id)): Selected {
         if ((media.format == "LOCAL" || media.format == "LOCAL_NOVEL") && media.selected != null) {
             return media.selected!!
         }
@@ -108,7 +145,16 @@ class MediaDetailsViewModel : ViewModel() {
             }
         }
         if (isDownload) {
-            data.sourceIndex = downloadedSourceIndex(media)
+            val session = downloadSessions[media.id]
+            if (session != null && session.sourceIndex >= 0) {
+                data.sourceIndex = session.sourceIndex
+                data.server = session.server
+                data.scanlators = session.scanlators
+            } else {
+                data.sourceIndex = downloadedSourceIndex(media)
+                data.server = null
+                data.scanlators = null
+            }
         }
         return data
     }
