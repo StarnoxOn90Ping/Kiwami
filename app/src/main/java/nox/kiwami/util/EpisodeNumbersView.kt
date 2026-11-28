@@ -6,11 +6,13 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -47,6 +49,10 @@ class EpisodeNumbersView @JvmOverloads constructor(
         val handled = when (PrefManager.getVal<Int>(PrefName.EpisodeNumbersStyle)) {
             STYLE_BAR -> {
                 addBar(numbers)
+                true
+            }
+            STYLE_CHIPS -> {
+                addChips(numbers)
                 true
             }
             else -> false
@@ -139,9 +145,43 @@ class EpisodeNumbersView @JvmOverloads constructor(
         }
     }
 
+    private fun addChips(numbers: EpisodeNumbers) {
+        val row = LinearLayout(context)
+        row.setPadding(0, dp(5f), 0, 0)
+        val seen = context.getString(if (numbers.isManga) R.string.numbers_read else R.string.numbers_seen)
+        val items = mutableListOf(chip(seen, numbers.watched?.toString() ?: "~", accent, false))
+        if (numbers.aired != null) {
+            items.add(chip(context.getString(R.string.numbers_aired_label), numbers.aired.toString(), null, false))
+        }
+        items.add(chip(context.getString(R.string.numbers_total_label), shown(numbers.total), null, numbers.total == null))
+        items.forEachIndexed { index, item ->
+            row.addView(item, lp(0, WRAP, 1f).apply { if (index < items.lastIndex) marginEnd = dp(5f) })
+        }
+        addView(row)
+    }
+
+    private fun chip(title: String, value: String, tint: Int?, dashed: Boolean): View {
+        val box = LinearLayout(context)
+        box.orientation = LinearLayout.VERTICAL
+        box.gravity = Gravity.CENTER
+        box.setPadding(0, dp(3f), 0, dp(3f))
+        box.background = GradientDrawable().apply {
+            cornerRadius = dp(9f).toFloat()
+            if (dashed) {
+                setStroke(dp(1f), inkAlpha(0.3f), dp(3f).toFloat(), dp(2f).toFloat())
+            } else {
+                setColor(if (tint != null) ColorUtils.setAlphaComponent(tint, 46) else inkAlpha(0.08f))
+            }
+        }
+        box.addView(label(title, 8.5f, inkAlpha(0.58f)))
+        box.addView(label(value, 12f, tint ?: ink, true))
+        return box
+    }
+
     private companion object {
         const val STYLE_BAR = 1
         const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
+        const val STYLE_CHIPS = 2
     }
 }
