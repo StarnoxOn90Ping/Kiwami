@@ -55,6 +55,10 @@ class EpisodeNumbersView @JvmOverloads constructor(
                 addChips(numbers)
                 true
             }
+            STYLE_SEGMENTS -> {
+                addSegments(numbers)
+                true
+            }
             else -> false
         }
         plainProgress.isVisible = !handled
@@ -178,10 +182,66 @@ class EpisodeNumbersView @JvmOverloads constructor(
         return box
     }
 
+    private fun addSegments(numbers: EpisodeNumbers) {
+        val reach = numbers.aired ?: numbers.watched ?: 0
+        val count = numbers.total ?: (reach + 3)
+        if (count < 1 || count > MAX_SEGMENTS) {
+            addBar(numbers)
+            return
+        }
+        addView(SegmentsView(numbers, count), lp(MATCH, dp(7f)).apply { topMargin = dp(5f) })
+        val watched = numbers.watched?.toString() ?: "~"
+        val left = leading(watched, " " + context.getString(R.string.numbers_of_total, shown(numbers.total)))
+        val right = numbers.aired?.let { context.getString(R.string.numbers_aired_count, it.toString()) }
+        addView(caption(left, right))
+    }
+
+    private inner class SegmentsView(
+        private val numbers: EpisodeNumbers,
+        private val count: Int
+    ) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val rect = RectF()
+
+        override fun onDraw(canvas: Canvas) {
+            val gap = dp(2f).toFloat()
+            val segment = (width - gap * (count - 1)) / count
+            val h = height.toFloat()
+            val radius = dp(2f).toFloat()
+            val watched = numbers.watched ?: 0
+            val aired = numbers.aired ?: 0
+            val reach = max(watched, aired)
+            for (i in 0 until count) {
+                val left = i * (segment + gap)
+                rect.set(left, 0f, left + segment, h)
+                when {
+                    i < watched -> {
+                        paint.style = Paint.Style.FILL
+                        paint.color = accent
+                    }
+                    i < aired -> {
+                        paint.style = Paint.Style.FILL
+                        paint.color = inkAlpha(0.3f)
+                    }
+                    else -> {
+                        val fade = if (numbers.total == null) (0.9f - (i - reach) * 0.28f).coerceAtLeast(0.1f) else 1f
+                        paint.style = Paint.Style.STROKE
+                        paint.strokeWidth = dp(1f).toFloat()
+                        paint.color = inkAlpha(0.3f * fade)
+                        rect.inset(paint.strokeWidth / 2f, paint.strokeWidth / 2f)
+                    }
+                }
+                canvas.drawRoundRect(rect, radius, radius, paint)
+            }
+        }
+    }
+
     private companion object {
         const val STYLE_BAR = 1
         const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
         const val STYLE_CHIPS = 2
+        const val STYLE_SEGMENTS = 3
+        const val MAX_SEGMENTS = 30
     }
 }

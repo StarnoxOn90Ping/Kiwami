@@ -353,6 +353,7 @@
     <string name="numbers_read">Read</string>
     <string name="numbers_aired_label">Aired</string>
     <string name="numbers_total_label">Total</string>
+    <string name="numbers_of_total">of %1$s</string>
     <string name="carousel_clearlogo">Use Clearlogo in Carousel</string>
     <string name="carousel_clearlogo_desc">Displays clearlogo instead of anime title in the anime tab carousel when available</string>
     <string name="animations">Animations</string>
