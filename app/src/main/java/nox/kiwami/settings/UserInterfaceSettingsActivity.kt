@@ -146,6 +146,24 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             }
         }
 
+        binding.uiSettingsEpisodeNumbers.setOnClickListener {
+            val styles = arrayOf(
+                getString(R.string.episode_numbers_plain),
+                getString(R.string.episode_numbers_bar),
+                getString(R.string.episode_numbers_chips),
+                getString(R.string.episode_numbers_segments),
+                getString(R.string.episode_numbers_status)
+            )
+            customAlertDialog().apply {
+                setTitle(R.string.episode_numbers_style)
+                singleChoiceItems(styles, PrefManager.getVal<Int>(PrefName.EpisodeNumbersStyle)) { which ->
+                    PrefManager.setVal(PrefName.EpisodeNumbersStyle, which)
+                    restartApp()
+                }
+                show()
+            }
+        }
+
         binding.uiSettingsClearLogo.isChecked = PrefManager.getVal(PrefName.CarouselClearLogo)
         binding.uiSettingsClearLogo.setOnCheckedChangeListener { _, isChecked ->
             PrefManager.setVal(PrefName.CarouselClearLogo, isChecked)

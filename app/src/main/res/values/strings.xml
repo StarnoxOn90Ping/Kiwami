@@ -341,6 +341,12 @@
     <string name="airing_dot_top_left">Top left</string>
     <string name="airing_dot_top_right">Top right</string>
     <string name="airing_dot_bottom_left">Bottom left</string>
+    <string name="episode_numbers_style">Episode Numbers Style</string>
+    <string name="episode_numbers_plain">Plain numbers</string>
+    <string name="episode_numbers_bar">Progress bar</string>
+    <string name="episode_numbers_chips">Labelled chips</string>
+    <string name="episode_numbers_segments">Episode segments</string>
+    <string name="episode_numbers_status">Current episode + status</string>
     <string name="carousel_clearlogo">Use Clearlogo in Carousel</string>
     <string name="carousel_clearlogo_desc">Displays clearlogo instead of anime title in the anime tab carousel when available</string>
     <string name="animations">Animations</string>
