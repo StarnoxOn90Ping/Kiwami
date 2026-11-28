@@ -206,6 +206,9 @@ abstract class BaseSources {
 
     val names: List<String> get() = list.map { it.name }
 
+    fun downloadedSourceIndex(): Int =
+        list.indexOfFirst { it.name == "Downloaded" }.takeIf { it >= 0 } ?: list.lastIndex.coerceAtLeast(0)
+
     fun flushText() {
         list.forEach {
             if (it.get.isInitialized())

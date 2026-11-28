@@ -79,6 +79,12 @@ class MediaDetailsViewModel : ViewModel() {
         return list.indexOfFirst { it.name == name }.takeIf { it >= 0 }
     }
 
+    private fun downloadedSourceIndex(media: Media): Int = when {
+        media.anime != null -> AnimeSources.downloadedSourceIndex()
+        media.format == "MANGA" || media.format == "ONE_SHOT" -> MangaSources.downloadedSourceIndex()
+        else -> NovelSources.downloadedSourceIndex()
+    }
+
     fun loadSelected(media: Media, isDownload: Boolean = false): Selected {
         if ((media.format == "LOCAL" || media.format == "LOCAL_NOVEL") && media.selected != null) {
             return media.selected!!
@@ -102,19 +108,7 @@ class MediaDetailsViewModel : ViewModel() {
             }
         }
         if (isDownload) {
-            data.sourceIndex = when {
-                media.anime != null -> {
-                    AnimeSources.list.size - 1
-                }
-
-                media.format == "MANGA" || media.format == "ONE_SHOT" -> {
-                    MangaSources.list.size - 1
-                }
-
-                else -> {
-                    NovelSources.list.size - 1
-                }
-            }
+            data.sourceIndex = downloadedSourceIndex(media)
         }
         return data
     }
