@@ -42,7 +42,6 @@ import nox.kiwami.home.AnimeFragment
 import nox.kiwami.home.HomeFragment
 import nox.kiwami.home.LoginFragment
 import nox.kiwami.home.MangaFragment
-import nox.kiwami.home.OfflineScreen
 import nox.kiwami.home.NavFade
 import nox.kiwami.home.NavGlow
 import nox.kiwami.home.OledNavStyle
@@ -92,8 +91,6 @@ class MainActivity : AppCompatActivity() {
     private var load = false
     private var sideButtons: nox.kiwami.home.HomeSideButtons? = null
     private var offlinePill: OfflinePill? = null
-    private var offlineScreen: OfflineScreen? = null
-    private var offlineModeChosen = false
 
     private var offlineMode = false
 
@@ -315,9 +312,6 @@ class MainActivity : AppCompatActivity() {
             binding.navbarFade.updateLayoutParams {
                 height = 180.toPx + navBarHeight
             }
-            if (offlineMode && savedInstanceState?.getBoolean(KEY_OFFLINE_CHOSEN) == true) {
-                showOfflineBanner()
-            }
         }
 
         var launched = false
@@ -445,32 +439,6 @@ class MainActivity : AppCompatActivity() {
     override fun onRestart() {
         super.onRestart()
         window.navigationBarColor = ContextCompat.getColor(this, android.R.color.transparent)
-        offlineScreen?.nextLine()
-    }
-
-    private fun showOfflineBanner() {
-        if (offlineScreen != null || !::binding.isInitialized) return
-        offlineModeChosen = true
-        val root = binding.root as ViewGroup
-        val screenBinding = nox.kiwami.databinding.ViewOfflineScreenBinding
-            .inflate(layoutInflater, root, false)
-        root.addView(screenBinding.root, root.indexOfChild(binding.viewpager) + 1)
-        screenBinding.offlineScreenContent.setPadding(
-            screenBinding.offlineScreenContent.paddingLeft,
-            screenBinding.offlineScreenContent.paddingTop,
-            screenBinding.offlineScreenContent.paddingRight,
-            (96 * resources.displayMetrics.density).toInt() + navBarHeight
-        )
-        offlineScreen = OfflineScreen(screenBinding).also { screen ->
-            screen.show()
-            offlinePill?.onRecoveredChanged = { screen.setRecovered(it) }
-            if (isOnline(this)) screen.setRecovered(true)
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_OFFLINE_CHOSEN, offlineModeChosen)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -724,13 +692,9 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         offlinePill?.release()
         offlinePill = null
-        offlineScreen?.release()
-        offlineScreen = null
         if (::binding.isInitialized) {
             binding.viewpager.adapter = null
         }
         clearBottomBar()
     }
 }
-
-private const val KEY_OFFLINE_CHOSEN = "offline_mode_chosen"
