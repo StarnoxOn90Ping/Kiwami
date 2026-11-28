@@ -121,6 +121,16 @@ object Anilist {
     var anilistDisabledSignal: Boolean = false
     var lastError: String? = null
 
+    suspend fun isReachable(): Boolean {
+        anilistDisabledSignal = false
+        val res = executeQuery<nox.kiwami.connections.anilist.api.Query.GenreCollection>(
+            "{GenreCollection}",
+            force = true,
+            useToken = false
+        )
+        return res != null || !anilistDisabledSignal
+    }
+
     val sortBy = listOf(
         "SCORE_DESC",
         "POPULARITY_DESC",

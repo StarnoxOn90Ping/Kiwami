@@ -15,6 +15,8 @@ import android.view.animation.OvershootInterpolator
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import nox.kiwami.R
 import nox.kiwami.databinding.ItemNavbarBinding
 import nox.kiwami.isOnline
@@ -33,6 +35,9 @@ class OfflinePill(
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var recovered = false
     private var released = false
+    private var checking = false
+
+    var verifyReachable: (suspend () -> Boolean)? = null
 
     fun show() {
         val pill = nav.offlinePill
@@ -101,13 +106,29 @@ class OfflinePill(
     }
 
     private fun onTap() {
-        if (recovered || isOnline(activity)) {
+        if (recovered) {
             activity.recreate()
-        } else {
-            nav.offlinePill.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            shake()
+            return
+        }
+        if (!isOnline(activity) || checking) {
+            reject()
+            return
+        }
+        checking = true
+        activity.lifecycleScope.launch {
+            val reachable = checkReachable()
+            checking = false
+            if (released) return@launch
+            if (reachable) activity.recreate() else reject()
         }
     }
+
+    private fun reject() {
+        nav.offlinePill.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        shake()
+    }
+
+    private suspend fun checkReachable(): Boolean = verifyReachable?.invoke() ?: true
 
     private fun startAnimations() {
         stopAnimations()
@@ -171,7 +192,10 @@ class OfflinePill(
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 nav.offlinePill.postDelayed({
-                    if (!released && isOnline(activity)) markRecovered()
+                    if (released || !isOnline(activity)) return@postDelayed
+                    activity.lifecycleScope.launch {
+                        if (checkReachable() && !released) markRecovered()
+                    }
                 }, 500L)
             }
 

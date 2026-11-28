@@ -266,7 +266,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 PrefManager.getVal(PrefName.DefaultStartUpTab)
             }
-            offlineMode = !isOnline(this)
+            offlineMode = !isOnline(this) || anilistDown
             if (offlineMode) selectedOption = 1
             // The token used to be loaded only by loadMain() on a background thread, so the pager
             // could build Home before it was set and fall back to the Login page. Read it right now.
@@ -274,7 +274,14 @@ class MainActivity : AppCompatActivity() {
             val navbar = binding.includedNavbar.navbar
             if (offlineMode) {
                 navbar.visibility = View.GONE
-                offlinePill = OfflinePill(this, binding.includedNavbar).also { it.show() }
+                offlinePill = OfflinePill(this, binding.includedNavbar).also { pill ->
+                    pill.verifyReachable = {
+                        val reachable = withContext(Dispatchers.IO) { Anilist.isReachable() }
+                        anilistDown = !reachable
+                        reachable
+                    }
+                    pill.show()
+                }
             } else {
                 bottomBar = navbar
                 navbar.visibility = View.VISIBLE
@@ -311,6 +318,15 @@ class MainActivity : AppCompatActivity() {
             }
             binding.navbarFade.updateLayoutParams {
                 height = 180.toPx + navBarHeight
+            }
+            if (!offlineMode) {
+                scope.launch {
+                    val reachable = withContext(Dispatchers.IO) { Anilist.isReachable() }
+                    if (!reachable) {
+                        anilistDown = true
+                        recreate()
+                    }
+                }
             }
         }
 
@@ -698,3 +714,5 @@ class MainActivity : AppCompatActivity() {
         clearBottomBar()
     }
 }
+
+private var anilistDown = false
