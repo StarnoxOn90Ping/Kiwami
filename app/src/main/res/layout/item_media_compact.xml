@@ -169,6 +169,12 @@
                 android:textSize="14dp"
                 tools:ignore="SpUsage,TextContrastCheck"
                 tools:text="/??" />
+
+            <nox.kiwami.util.EpisodeNumbersView
+                android:id="@+id/itemCompactEpisodeNumbers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
         </LinearLayout>
 
     </LinearLayout>

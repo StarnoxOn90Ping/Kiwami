@@ -36,6 +36,7 @@ import nox.kiwami.setAnimation
 import nox.kiwami.setSafeOnClickListener
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
+import nox.kiwami.util.EpisodeNumbers
 import com.flaviofaria.kenburnsview.RandomTransitionGenerator
 import java.io.Serializable
 
@@ -115,6 +116,7 @@ class MediaAdaptor(
                         b.itemCompactTitle.text = ""
                         b.itemCompactUserProgress.text = ""
                         b.itemCompactTotal.text = ""
+                        b.itemCompactEpisodeNumbers.isVisible = false
                         b.itemCompactScoreBG.isVisible = false
                         b.itemCompactOngoing.isVisible = false
                         b.itemCompactType.isVisible = false
@@ -163,6 +165,16 @@ class MediaAdaptor(
                             if (media.relation != null) b.itemCompactTypeImage.setImageResource(R.drawable.ic_round_import_contacts_24)
                             b.itemCompactTotal.text = " | ${media.manga.totalChapters ?: "~"}"
                         }
+                        b.itemCompactEpisodeNumbers.bind(
+                            b.itemCompactUserProgress,
+                            b.itemCompactTotal,
+                            EpisodeNumbers(
+                                watched = media.userProgress,
+                                aired = media.anime?.nextAiringEpisode,
+                                total = media.anime?.totalEpisodes ?: media.manga?.totalChapters,
+                                isManga = media.manga != null
+                            )
+                        )
                     }
                     b.itemCompactProgressContainer.visibility = if (fav) View.GONE else View.VISIBLE
                 }

@@ -11,6 +11,8 @@ import nox.kiwami.R
 import nox.kiwami.loadImage
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
+import nox.kiwami.util.EpisodeNumbers
+import nox.kiwami.util.EpisodeNumbersView
 
 
 class OfflineMangaAdapter(
@@ -62,6 +64,11 @@ class OfflineMangaAdapter(
                 view.findViewById<TextView>(R.id.itemCompactUserProgress)
             readChapter.text = item.readChapter
             totalChapter.text = context.getString(R.string.total_divider, item.totalChapter)
+            view.findViewById<EpisodeNumbersView>(R.id.itemCompactEpisodeNumbers).bind(
+                readChapter,
+                totalChapter,
+                EpisodeNumbers(item.readChapter.toIntOrNull(), null, item.totalChapter.toIntOrNull(), true)
+            )
         }
 
         imageView.loadImage(item.image?.toString())
