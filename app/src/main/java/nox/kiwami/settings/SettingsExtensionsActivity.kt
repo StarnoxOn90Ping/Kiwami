@@ -35,6 +35,11 @@ class SettingsExtensionsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)) {
+            startActivity(Intent(this, SettingsAddonActivity::class.java))
+            finish()
+            return
+        }
         ThemeManager(this).applyTheme()
         initActivity(this)
         val context = this

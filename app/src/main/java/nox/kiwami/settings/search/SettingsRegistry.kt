@@ -10,6 +10,7 @@ import nox.kiwami.settings.FAQActivity
 import nox.kiwami.settings.PlayerSettingsActivity
 import nox.kiwami.settings.ReaderSettingsActivity
 import nox.kiwami.settings.SettingsAboutActivity
+import nox.kiwami.settings.SettingsAddonActivity
 import nox.kiwami.settings.SettingsAccountActivity
 import nox.kiwami.settings.SettingsAnimeActivity
 import nox.kiwami.settings.SettingsCommonActivity
@@ -19,6 +20,8 @@ import nox.kiwami.settings.SettingsThemeActivity
 import nox.kiwami.settings.StreakSettingsActivity
 import nox.kiwami.settings.TorrentSettingsActivity
 import nox.kiwami.settings.UserInterfaceSettingsActivity
+import nox.kiwami.settings.saving.PrefManager
+import nox.kiwami.settings.saving.PrefName
 
 object SettingsRegistry {
 
@@ -463,12 +466,46 @@ object SettingsRegistry {
 
         list.add(
             SearchableSetting(
+                title = context.getString(R.string.addons),
+                desc = context.getString(R.string.addons_desc),
+                icon = R.drawable.ic_extension,
+                category = context.getString(R.string.addons),
+                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)}",
+                targetActivity = SettingsAddonActivity::class.java,
+                highlightKey = context.getString(R.string.addons)
+            )
+        )
+        list.add(
+            SearchableSetting(
+                title = context.getString(R.string.extensions),
+                desc = context.getString(R.string.addons_extensions_desc),
+                icon = R.drawable.ic_extension,
+                category = context.getString(R.string.addons),
+                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)}",
+                targetActivity = SettingsAddonActivity::class.java,
+                highlightKey = context.getString(R.string.extensions)
+            )
+        )
+        list.add(
+            SearchableSetting(
+                title = context.getString(R.string.addons_downloader),
+                desc = context.getString(R.string.addons_downloader_desc),
+                icon = R.drawable.ic_download_24,
+                category = context.getString(R.string.addons),
+                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)}",
+                targetActivity = SettingsAddonActivity::class.java,
+                highlightKey = context.getString(R.string.addons_downloader)
+            )
+        )
+        list.add(
+            SearchableSetting(
                 title = context.getString(R.string.anime_add_repository),
                 desc = context.getString(R.string.anime_add_repository_desc),
                 icon = R.drawable.ic_github,
                 category = context.getString(R.string.extensions),
-                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.extensions)}",
+                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)} > ${context.getString(R.string.extensions)}",
                 targetActivity = SettingsExtensionsActivity::class.java,
+                isVisible = PrefManager.getVal(PrefName.ExtensionsEnabled),
                 highlightKey = context.getString(R.string.anime_add_repository)
             )
         )
@@ -478,8 +515,9 @@ object SettingsRegistry {
                 desc = context.getString(R.string.manga_add_repository_desc),
                 icon = R.drawable.ic_github,
                 category = context.getString(R.string.extensions),
-                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.extensions)}",
+                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)} > ${context.getString(R.string.extensions)}",
                 targetActivity = SettingsExtensionsActivity::class.java,
+                isVisible = PrefManager.getVal(PrefName.ExtensionsEnabled),
                 highlightKey = context.getString(R.string.manga_add_repository)
             )
         )
@@ -489,8 +527,9 @@ object SettingsRegistry {
                 desc = context.getString(R.string.proxy_desc),
                 icon = R.drawable.swap_horizontal_circle_24,
                 category = context.getString(R.string.extensions),
-                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.extensions)}",
+                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)} > ${context.getString(R.string.extensions)}",
                 targetActivity = SettingsExtensionsActivity::class.java,
+                isVisible = PrefManager.getVal(PrefName.ExtensionsEnabled),
                 highlightKey = context.getString(R.string.proxy)
             )
         )
@@ -500,8 +539,9 @@ object SettingsRegistry {
                 desc = context.getString(R.string.NSFWExtention_desc),
                 icon = R.drawable.ic_round_nsfw_24,
                 category = context.getString(R.string.extensions),
-                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.extensions)}",
+                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)} > ${context.getString(R.string.extensions)}",
                 targetActivity = SettingsExtensionsActivity::class.java,
+                isVisible = PrefManager.getVal(PrefName.ExtensionsEnabled),
                 highlightKey = context.getString(R.string.NSFWExtention)
             )
         )

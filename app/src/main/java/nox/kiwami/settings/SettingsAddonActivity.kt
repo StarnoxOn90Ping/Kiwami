@@ -1,38 +1,38 @@
 package nox.kiwami.settings
 
-import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
+import android.widget.CompoundButton
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.materialswitch.MaterialSwitch
 import nox.kiwami.R
-import nox.kiwami.addons.download.DownloadAddonManager
-import nox.kiwami.torrent.TorrentServerManager
 import nox.kiwami.databinding.ActivitySettingsAddonsBinding
-import nox.kiwami.databinding.ItemSettingsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
-import nox.kiwami.settings.Settings
-import nox.kiwami.settings.TorrentSettingsActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
-import nox.kiwami.util.Logger
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
+import nox.kiwami.util.customAlertDialog
 
 class SettingsAddonActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsAddonsBinding
-    private val downloadAddonManager: DownloadAddonManager = Injekt.get()
-    private val torrentServerManager: TorrentServerManager = Injekt.get()
+
+    private val extensionsListener = CompoundButton.OnCheckedChangeListener { _, isChecked ->
+        if (isChecked) onExtensionsTurnedOn() else onExtensionsTurnedOff()
+    }
+
+    private val downloaderListener = CompoundButton.OnCheckedChangeListener { _, isChecked ->
+        PrefManager.setVal(PrefName.DownloaderEnabled, isChecked)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeManager(this).applyTheme()
         initActivity(this)
-        val context = this
         binding = ActivitySettingsAddonsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -41,71 +41,91 @@ class SettingsAddonActivity : AppCompatActivity() {
                 topMargin = statusBarHeight
                 bottomMargin = navBarHeight
             }
-
             addonSettingsBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+            manageExtensionsRow.setOnClickListener {
+                startActivity(Intent(this@SettingsAddonActivity, SettingsExtensionsActivity::class.java))
+            }
+        }
 
-            val settingsList = ArrayList<Settings>()
+        refresh()
 
-            val torrentSettingsItem = Settings(
-                type = 1,
-                name = getString(R.string.torrent_settings),
-                desc = getString(R.string.torrent_settings_desc),
-                icon = R.drawable.ic_round_settings_24,
-                onClick = {
-                    context.startActivity(android.content.Intent(context, TorrentSettingsActivity::class.java))
-                },
-                isActivity = true,
-                isVisible = PrefManager.getVal(PrefName.TorrentEnabled)
+        if (!PrefManager.getVal<Boolean>(PrefName.AddonsDisclaimerAccepted)) {
+            showDisclaimer()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refresh()
+    }
+
+    private fun showDisclaimer() {
+        customAlertDialog().apply {
+            setTitle(R.string.addons_disclaimer_title)
+            setMessage(R.string.addons_disclaimer_message)
+            setCancelable(false)
+            setPosButton(R.string.addons_disclaimer_accept) {
+                PrefManager.setVal(PrefName.AddonsDisclaimerAccepted, true)
+            }
+            setNegButton(R.string.addons_disclaimer_leave) {
+                finish()
+            }
+            show()
+        }
+    }
+
+    private fun onExtensionsTurnedOn() {
+        if (PrefManager.getVal<Boolean>(PrefName.ExtensionsConfirmed)) {
+            PrefManager.setVal(PrefName.ExtensionsEnabled, true)
+            refresh()
+            return
+        }
+        customAlertDialog().apply {
+            setTitle(R.string.addons_extensions_confirm_title)
+            setMessage(R.string.addons_extensions_confirm_message)
+            setCancelable(false)
+            setPosButton(R.string.addons_extensions_confirm_accept) {
+                PrefManager.setVal(PrefName.ExtensionsConfirmed, true)
+                PrefManager.setVal(PrefName.ExtensionsEnabled, true)
+                refresh()
+            }
+            setNegButton(R.string.cancel) {
+                refresh()
+            }
+            show()
+        }
+    }
+
+    private fun onExtensionsTurnedOff() {
+        PrefManager.setVal(PrefName.ExtensionsEnabled, false)
+        PrefManager.setVal(PrefName.DownloaderEnabled, false)
+        refresh()
+    }
+
+    private fun refresh() {
+        val extensionsOn = PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)
+        val downloaderOn = extensionsOn && PrefManager.getVal<Boolean>(PrefName.DownloaderEnabled)
+
+        binding.apply {
+            extensionsSwitch.setCheckedSilently(extensionsOn, extensionsListener)
+            manageExtensionsRow.isVisible = extensionsOn
+
+            downloaderSwitch.setCheckedSilently(downloaderOn, downloaderListener)
+            downloaderSwitch.isEnabled = extensionsOn
+            downloaderContent.alpha = if (extensionsOn) 1f else 0.5f
+            downloaderDesc.setText(
+                if (extensionsOn) R.string.addons_downloader_desc
+                else R.string.addons_requires_extensions
             )
-
-            torrentSettingsItem.isVisible = true
-            settingsList.add(torrentSettingsItem)
-
-            val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
-            settingsRecyclerView.adapter = SettingsAdapter(settingsList, highlightKey = highlightKey)
-            settingsRecyclerView.layoutManager =
-                LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
-
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        downloadAddonManager.removeListenerAction()
-    }
-
-    private fun setStatus(
-        view: ItemSettingsBinding,
-        context: Context,
-        status: String?,
-        hasUpdate: Boolean
+    private fun MaterialSwitch.setCheckedSilently(
+        checked: Boolean,
+        listener: CompoundButton.OnCheckedChangeListener
     ) {
-        try {
-            when (status) {
-                context.getString(R.string.loaded_successfully) -> {
-                    view.settingsIconRight.setImageResource(R.drawable.ic_round_delete_24)
-                    view.settingsIconRight.rotation = 0f
-                    view.settingsDesc.text = context.getString(R.string.installed)
-                }
-
-                null -> {
-                    view.settingsIconRight.setImageResource(R.drawable.ic_download_24)
-                    view.settingsIconRight.rotation = 0f
-                    view.settingsDesc.text = context.getString(R.string.not_installed)
-                }
-
-                else -> {
-                    view.settingsIconRight.setImageResource(R.drawable.ic_round_new_releases_24)
-                    view.settingsIconRight.rotation = 0f
-                    view.settingsDesc.text = context.getString(R.string.error_msg, status)
-                }
-            }
-            if (hasUpdate) {
-                view.settingsIconRight.setImageResource(R.drawable.ic_round_sync_24)
-                view.settingsDesc.text = context.getString(R.string.update_addon)
-            }
-        } catch (e: Exception) {
-            Logger.log(e)
-        }
+        setOnCheckedChangeListener(null)
+        isChecked = checked
+        setOnCheckedChangeListener(listener)
     }
 }
