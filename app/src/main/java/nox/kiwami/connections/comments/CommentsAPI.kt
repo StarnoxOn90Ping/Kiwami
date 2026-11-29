@@ -357,7 +357,7 @@ object CommentsAPI {
                         Json.decodeFromString<AuthResponse>(json.text)
                     } catch (e: Exception) {
                         Logger.log(e)
-                        errorMessage("Failed to login to comments API: ${e.printStackTrace()}")
+                        errorMessage("Failed to login to comments API: ${e.message}")
                         return
                     }
                     PrefManager.setVal(PrefName.CommentAuthResponse, parsed)
