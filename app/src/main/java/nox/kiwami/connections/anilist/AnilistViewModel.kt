@@ -201,7 +201,8 @@ class AnilistHomeViewModel : ViewModel() {
                     try {
                         val rows = Anilist.query.refreshContinueRows()
                         if (!fullPosted.get()) postContinueRows(rows)
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        Logger.log(e)
                     }
                 }
                 CoroutineScope(Dispatchers.IO).launch {
@@ -214,7 +215,8 @@ class AnilistHomeViewModel : ViewModel() {
                                 postHomePageData(freshRes)
                             }
                         }
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        Logger.log(e)
                     }
                 }
                 return
