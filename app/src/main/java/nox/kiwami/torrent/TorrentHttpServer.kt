@@ -30,6 +30,7 @@ class TorrentHttpServer(
                         val socket = serverSocket?.accept() ?: break
                         executor.submit { handleClient(socket) }
                     } catch (e: Exception) {
+                        if (isRunning) Logger.log(e)
                     }
                 }
             }
@@ -43,8 +44,7 @@ class TorrentHttpServer(
         isRunning = false
         try {
             serverSocket?.close()
-        } catch (e: Exception) {
-        }
+        } catch (_: Exception) {}
         serverSocket = null
         executor.shutdownNow()
         Logger.log("TorrentHttpServer: Stopped")
@@ -294,6 +294,7 @@ class TorrentHttpServer(
                 }
 
             } catch (e: Exception) {
+                Logger.log(e)
             }
         }
     }
@@ -310,8 +311,7 @@ class TorrentHttpServer(
             """.trimIndent().replace("\n", "\r\n")
             output.write(response.toByteArray())
             output.flush()
-        } catch (e: Exception) {
-        }
+        } catch (_: Exception) {}
     }
 
     private fun getMimeType(path: String): String {
