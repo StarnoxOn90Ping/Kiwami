@@ -2,9 +2,7 @@
 # General / Debugging
 #############################################
 
-#-keepattributes SourceFile,LineNumberTable
-#-renamesourcefileattribute SourceFile
-
+-keepattributes SourceFile,LineNumberTable
 -keepattributes Signature
 -keepattributes *Annotation*
 -keepattributes EnclosingMethod
