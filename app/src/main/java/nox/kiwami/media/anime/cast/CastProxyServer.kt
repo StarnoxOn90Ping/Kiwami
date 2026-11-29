@@ -344,7 +344,9 @@ class CastProxyServer(
                         }
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Logger.log(e)
+            }
             return "127.0.0.1"
         }
     }

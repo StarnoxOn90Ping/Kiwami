@@ -166,7 +166,9 @@ class PlayerCastManager(
                                             CastButtonFactory.setUpMediaRouteButton(activity, btn)
                                             btn.dialogFactory = CustomCastThemeFactory()
                                             btn.visibility = View.VISIBLE
-                                        } catch (_: Exception) {}
+                                        } catch (e: Exception) {
+                                            Logger.log(e)
+                                        }
                                     }
                                 }
                             }

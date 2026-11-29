@@ -1920,7 +1920,9 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 extractor?.onVideoStopped(video)
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Logger.log(e)
+            }
             try {
                 val torrentManager = uy.kohesive.injekt.Injekt.get<nox.kiwami.torrent.TorrentServerManager>()
                 if (torrentManager.isRunning()) {
@@ -1928,10 +1930,14 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
                     torrentManager.pruneCache()
                     torrentManager.stop()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Logger.log(e)
+            }
             try {
                 nox.kiwami.addons.torrent.TorrentServerService.stop()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Logger.log(e)
+            }
         }
         if (this::aniSkipManager.isInitialized) aniSkipManager.stopTracking()
         if (this::progressManager.isInitialized) progressManager.stopTracking()
@@ -1944,7 +1950,9 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
             } else {
                 playerView.player = null
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Logger.log(e)
+        }
         if (this::castManager.isInitialized) castManager.release()
         pipReceiver?.let {
             try {
