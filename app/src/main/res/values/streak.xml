@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="streak_label" translatable="false">day streak</string>
 
     <!-- Short on purpose: they sit in a small 2-3 line slot in the Home header (keep each under ~45 characters).
          {n} is replaced with the current streak number. -->
@@ -232,7 +231,6 @@
     <string name="streak_debug_edit_title" translatable="false">Streak number</string>
     <string name="streak_debug_status" translatable="false">Status: %1$s</string>
     <string name="streak_debug_status_title" translatable="false">Pretend the streak is&#8230;</string>
-    <string name="streak_debug_quick" translatable="false">Jump to</string>
     <string-array name="streak_debug_statuses" translatable="false">
         <item>Real (automatic)</item>
         <item>Active (done today)</item>

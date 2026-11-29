@@ -5,15 +5,12 @@
     <string name="enter_magnet_link">Enter Magnet URL or Torrent link</string>
     <string name="torrent_link_anilist_hint">Link to AniList entry for tracking (optional)</string>
     <string name="torrent_link_button">Link</string>
-    <string name="torrent_unlink_button">Unlink</string>
     <string name="torrent_link_search_title">Link Torrent to Anime</string>
     <string name="torrent_link_search_hint">Search AniList…</string>
     <string name="torrent_linked_to">Linked: %1$s</string>
-    <string name="torrent_link_success">Linked! Progress will sync to AniList.</string>
     <string name="torrent_no_results">No results found.</string>
     <string name="play_via_torrent_magnet">Play via Torrent / Magnet</string>
 
-    <string name="repo" translatable="false">StarnoxOn90Ping/Kiwami</string>
     <string name="preference_file_key" translatable="false">kiwamiprefs</string>
 
     <string name="app_name" translatable="false">Kiwami</string>
@@ -44,8 +41,6 @@
     <string name="manga_list">Manga List</string>
 
     <string name="sad">X(</string>
-    <string name="oh">:o</string>
-    <string name="colon">" : "</string>
 
     <string name="no_internet">No Internet Connection</string>
     <string name="refresh">Refresh</string>
@@ -54,10 +49,8 @@
     <string name="search_manga">Search manga</string>
     <string name="search_results">Search Results</string>
     <string name="sort_by">Sort By</string>
-    <string name="genre">Genre</string>
     <string name="top_score">Top Score</string>
     <string name="updated">Recently Updated</string>
-    <string name="trending_anime">Trending Anime</string>
     <string name="popular_anime">Popular Anime</string>
     <string name="trending_manga">Trending Manga</string>
     <string name="trending_novel">Trending Novel</string>
@@ -81,7 +74,6 @@
 
     <string name="add_list">Add to List</string>
     <string name="list_editor">List Editor</string>
-    <string name="add_fav">Add to Favourites</string>
     <string name="notifications">Notifications</string>
     <string-array name="keys">
         <item>Reading</item>
@@ -136,21 +128,14 @@
 
     <string name="name">Name</string>
     <string name="name_romaji">Name Romaji</string>
-    <string name="mean_score">Mean Score</string>
     <string name="format">Format</string>
     <string name="status_title">Status</string>
     <string name="total_eps">Total Episodes</string>
-    <string name="episodes"> Episode(s)</string>
     <string name="chapters"> Chapter(s)</string>
     <string name="total_divider"> | %1$s</string>
-    <string name="total_chaps">Total Chapters</string>
-    <string name="ep_duration">Average Duration</string>
-    <string name="min">" min"</string>
     <string name="season">Season</string>
     <string name="all_seasons">All Seasons</string>
     <string name="all_scanlators">All Scanlators</string>
-    <string name="start_date">Start Date</string>
-    <string name="end_date">End Date</string>
     <string name="source">Source</string>
     <string name="main_studio">Studio</string>
     <string name="producers">Producers</string>
@@ -170,9 +155,7 @@
 
     <string name="play_yt">Play on Youtube</string>
     <string name="eps">Episodes</string>
-    <string name="ep">Episode</string>
     <string name="chaps">Chapters</string>
-    <string name="chap">Chapter</string>
     <string name="wrong"><u>Wrong Title?</u></string>
     <string name="source_not_found">
         Nothing came up from this source.\n
@@ -189,7 +172,6 @@
     <string name="filler">Filler</string>
     <string name="adult">Adult</string>
     <string name="list_only">List Only</string>
-    <string name="tag">Tag</string>
     <string name="tags">Tags</string>
     <string name="synonyms">Synonyms</string>
     <string name="trailer">Trailer</string>
@@ -213,19 +195,15 @@
     <string name="external_player_failed">Couldn\'t open %1$s, using the built in player</string>
     <string name="recentlyListOnly">Only show my content in \"Recently Updated\"</string>
     <string name="download_manager_select">Download Manager</string>
-    <string name="downloadInSd">Download in SD card</string>
-    <string name="noSdFound">No SD card was Found.</string>
     <string name="reader_settings">Reader Settings</string>
     <string name="default_source">Default Source</string>
     <string name="show_yt">Youtube Link</string>
     <string name="default_ep_view">Default Episode Layout</string>
     <string name="default_chp_view">Default Chapter Layout</string>
-    <string name="ui">User Interface</string>
     <string name="common">Common</string>
     <string name="theme">Theme</string>
     <string name="ui_settings">UI Settings</string>
     <string name="about">About</string>
-    <string name="desc">"Kiwami is an AniList client for Android, made for people who love tracking and enjoying anime and manga. It keeps your lists in sync with AniList. The app further has a lot of customisations you can do to make it completely your own.\nKiwami (極み) means \"the pinnacle\" or \"the utmost\" in Japanese, and that\'s the standard it aims for. It\'s built on Dantotsu."</string>
     <string name="devs">Developers/Helpers</string>
     <string name="disclaimer">Disclaimer</string>
     <string name="full_disclaimer">Kiwami is an anime and manga tracker. Here\'s what that means for you:\n\n- Kiwami doesn\'t host, store or distribute any anime, manga or novels. Nothing you watch or read comes from Kiwami itself.\n\n- Titles, covers and details come from public services such as AniList, MyAnimeList and Kitsu.\n\n- Anything you can stream, read or download comes through extensions and add-ons built by third parties. Kiwami doesn\'t make, run or endorse them, and has no affiliation with the websites they connect to.\n\n- Optional features like comments run on a third-party server that Kiwami doesn\'t control. The Privacy Policy has the details.\n\n- What you do with extensions is on you. Follow the copyright laws where you live, and don\'t use Kiwami to download or stream content you have no right to access.\n\n- The developer isn\'t liable for the content you reach through extensions, or for anything that happens to your accounts (AniList, Discord or otherwise) while using the app.\n\n- If you believe some content infringes your rights, contact the website that hosts it. Kiwami has no control over those sites and can\'t take anything down.</string>
@@ -255,12 +233,8 @@
     </string-array>
 
     <string name="video">Video</string>
-    <string name="video_info">Show Video Info</string>
     <string name="source_info">Show Source Name</string>
-    <string name="video_info_info">Shows what the Resolution of the current video playing, useful for <b>\"Multi Quality\"</b> servers.</string>
     <string name="default_quality">Auto Quality Selection</string>
-    <string name="height">Height</string>
-    <string name="width">Width</string>
     <string name="default_quality_info">Automatically uses the closest quality provided by default, ONLY applied for \"Multi Quality\" Servers. Auto changes upon playing a video.</string>
     <string name="default_playback_speed">Default Playback Speed : %1$s</string>
     <string name="cursed_speeds">Cursed Speeds</string>
@@ -279,7 +253,6 @@
     <string name="sub_font_select">Subtitle Font</string>
     <string name="subtitle_font_size">Subtitle Size</string>
 
-    <string name="auto">Auto</string>
     <string name="auto_play_next_episode">Autoplay Next Episode</string>
     <string name="auto_play_next_episode_info">Automatically disables if there is no interaction with player after 1 hour.</string>
     <string name="auto_skip_fillers">Auto Skip Fillers</string>
@@ -310,14 +283,11 @@
     <string name="skip_time">Skip Time</string>
     <string name="skip_time_info">Setting to 0, hides the Skip Button.</string>
     <string name="show_cast_button">Show Cast Button</string>
-    <string name="show_cast_button_info">Requires \"Web Video Caster\" app to cast.</string>
     <string name="picture_in_picture">Picture in Picture</string>
-    <string name="always_minimize">Always Minimize</string>
     <string name="always_minimize_info">Requires PiP to be enabled, makes the player behave like Youtube Player but better.\nAlso hides the PiP button.</string>
 
     <string name="app">App</string>
     <string name="immersive_mode">Hide Status Bar</string>
-    <string name="immersive_modelist">Hide Status Bar for list</string>
     <string name="immersive_mode_info">Requires App restart to fully apply.</string>
     <string name="home_continue_episode">Continue · Ep %1$d</string>
     <string name="home_continue_chapter">Continue · Ch %1$d</string>
@@ -373,20 +343,17 @@
     <string name="empty_fav">Looks like you don\'t like anything,\nTry liking a show to keep it here.</string>
     <string name="fav_anime">Favourite Anime</string>
     <string name="fav_manga">Favourite Manga</string>
-    <string name="restart_app">Restart the app?</string>
     <string name="restart_app_extra">Restart the app to apply changes</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
     <string name="current_page">Current Page</string>
     <string name="dubbed">Dubbed</string>
     <string name="filter_dubbed">Filter dubbed shows</string>
-    <string name="subbed">Subbed</string>
     <string name="prefer_dub">Prefer Dubbed Anime</string>
     <string name="none">None</string>
     <string name="selected_dns">Selected DNS</string>
     <string name="anime_manga">Anime and Manga</string>
     <string name="list_settings">List Settings</string>
-    <string name="dns_info">Change if your ISP blocks any source</string>
     <string name="selected_title_language">Selected Title Language</string>
     <string name="selected_staff_language">Selected Staff Language</string>
     <string name="selected_merge_time">Activity Merge Time</string>
@@ -434,11 +401,8 @@
     <string name="apply">Apply</string>
     <string name="cancel">Cancel</string>
     <string name="edit">Edit</string>
-    <string name="publish">Publish</string>
     <string name="reply_hint">Write a response…</string>
     <string name="this_season">This Season</string>
-    <string name="next_season">Next Season</string>
-    <string name="previous_season">Previous Season</string>
     <string name="previous_season_short">Previous</string>
     <string name="next_season_short">Next</string>
     <string name="include_media_in_list">Include List</string>
@@ -447,8 +411,6 @@
     <string name="planned_manga">Planned Manga</string>
     <string name="image_long_clicking">Open image by Long Clicking</string>
     <string name="always_continue_content">Always continue previous items</string>
-    <string name="open_animanga_directly">Open Anime/Manga search directly</string>
-    <string name="open_animanga_directly_info">Open Anime/Manga search on their respective pages directly</string>
     <string name="search_source_list">Search next available source</string>
     <string name="timestamp_proxy_desc">Useful if you are getting Handshake Fails</string>
     <string name="timestamp_proxy">Use Proxy for Timestamps</string>
@@ -457,7 +419,6 @@
     <string name="faq">FAQ</string>
     <string name="accounts">Accounts</string>
     <string name="addons">Add-ons</string>
-    <string name="login_with_anilist">Login with Anilist!</string>
     <string name="anilist">Anilist</string>
     <string name="notification_for_checking_subscriptions">Checking Subscriptions notification</string>
     <string name="subscription_prompt_at_end">Subscription popup at media end</string>
@@ -467,7 +428,6 @@
     <string name="use">Use</string>
     <string name="remove_all_subscriptions">Remove All Subscriptions</string>
     <string name="remove_all_subscriptions_desc">Are you sure you want to remove all subscriptions for %1$s?</string>
-    <string name="checking_subscriptions">Notification for Checking Subscriptions</string>
     <string name="subscriptions_checking_time_s">Subscriptions Update Frequency : %1$s</string>
     <string name="subscriptions_checking_time">Subscriptions Update Frequency</string>
     <string name="subscriptions_info">Amount of time for Kiwami to periodically check for new Episodes/Chapters\n(Less time will cause more battery consumption)</string>
@@ -477,7 +437,6 @@
     <string name="crop_borders">Crop Borders</string>
     <string name="note">NOTE</string>
 
-    <string name="manage_extension_repos">Manage Extension Stores</string>
     <string name="installing_extension">Installing extension</string>
     <string name="installation_failed">Installation failed: %1$s</string>
     <string name="installation_complete">Installation complete</string>
@@ -489,25 +448,13 @@
     <string name="review">Review</string>
     <string name="reviews">Reviews</string>
     <string name="discord_nothing_button">Display only the first button</string>
-    <string name="discord_anilist_button">Display your AniList profile instead</string>
     <string name="discord_rich_presence">Discord Rich Presence</string>
-    <string name="view_my_anilist">View My AniList</string>
-    <string name="discord_preview">Preview</string>
-    <string name="discord_playing_game">Playing a game</string>
-    <string name="discord_just_now">Just Now</string>
-    <string name="discord_select_service">Select Icon Service &amp; Links</string>
     <string name="discord_anilist_mode">AniList Mode</string>
-    <string name="discord_anime_presence">Anime Presence</string>
-    <string name="discord_manga_presence">Manga Presence</string>
     <string name="discord_disable_adult_media_rpc">Disable RPC on adult media</string>
-    <string name="discord_no_tracker_link">No Tracker Link (Hidden)</string>
     <string name="view_profile_in_kiwami">Kiwami Profile</string>
-    <string name="discord_view_profile">View Profile</string>
 
     <string name="jobless_message">DAMN! YOU TRULY ARE JOBLESS\nYOU REACHED THE END</string>
-    <string name="file_manager_not_found">Couldn\'t find a File Manager to open SD card</string>
     <string name="error_loading_data">Error loading data %1$s</string>
-    <string name="long_click_to_check_update">Long click to check for app updates</string>
     <string name="saved_to_path">Saved to:\n%s</string>
     <string name="setting_progress">Setting progress to %1$d</string>
     <string name="login_anilist_account">Please Login into AniList account!</string>
@@ -515,7 +462,6 @@
     <string name="please_reload">Please Reload.</string>
     <string name="copied_text">Copied "%1$s"</string>
     <string name="back_to_exit">Press BACK again to exit</string>
-    <string name="no_internet_connection">No Internet Connection</string>
     <string name="anilist_not_found">Seems like that wasn\'t found on Anilist.</string>
     <string name="disabled_auto_skip">Disabled Auto Skipping OP &amp; ED</string>
     <string name="auto_skip">Auto Skipping OP &amp; ED</string>
@@ -533,9 +479,7 @@
     <string name="auto_select_server_error">Couldn\'t auto select the server, Please try again!</string>
     <string name="empty_episodes_list">Episode list is empty, Please try again!</string>
     <string name="stream_selection_empty">No streams available! Try another source.</string>
-    <string name="getting_user_data">Getting User Data</string>
     <string name="no_next_episode">No next episode found!</string>
-    <string name="enable_banner_animations">Try enabling \"Banner Animations\" in settings</string>
     <string name="please_login_anilist">Please Login with Anilist!</string>
     <string name="auto_update_reset">Auto Update progress has now been reset-ed</string>
     <string name="cant_wait">Can\'t wait, huh? fine X(</string>
@@ -545,7 +489,6 @@
     <string name="adult_stuff">Adult Stuff?&#40; &#865;&#176; &#860;&#662; &#865;&#176; &#41;</string>
     <string name="what_did_you_open">What did you even open?</string>
     <string name="error_getting_data">Error getting data from Anilist.</string>
-    <string name="empty_response">Empty response! Does your internet suck, perhaps?</string>
     <string name="error_loading_anilist_user_data">Error loading Anilist user data</string>
     <string name="episode_not_found">Couldn\'t find episode : %1$s</string>
     <string name="list_updated">List Updated</string>
@@ -555,8 +498,6 @@
     <string name="dont_show_again">Don\'t show again for version %1$s</string>
     <string name="no_update_found">No Update Found</string>
     <string name="downloading_update">Downloading Update %1$s</string>
-    <string name="permission_required">Please give permission to access Files &amp; Folders from Settings, &amp; Try again.</string>
-    <string name="started_downloading">Started Downloading\n%1$s</string>
     <string name="install_1dm">Please install 1DM</string>
     <string name="install_adm">Please install ADM</string>
     <string name="error_getting_image_data">Error getting image data</string>
@@ -564,10 +505,7 @@
     <string name="copied_device_info">Copied device info</string>
     <string name="anilist_down">Seems like Anilist is down, maybe try using a VPN or you can wait for it to come back.</string>
     <string name="failed_to_load_data">Failed to load saved data of %1$d</string>
-    <string name="refreshing_token_failed">Refreshing Token Failed</string>
     <string name="episode_release_countdown">Episode %1$d will be released in</string>
-    <string name="chapter_number">Chapter %1$d</string>
-    <string name="chapter_release_timeout">%1$s has been available for</string>
     <string name="time_format">%1$d days %2$d hrs %3$d mins %4$d secs</string>
     <string-array name="sort_by">
         <item>Score</item>
@@ -610,7 +548,6 @@
     <string name="continue_chapter">Continue : %1$s\n%2$s</string>
     <string name="episode">"Episode "</string>
     <string name="episode_num">"Episode %1$s"</string>
-    <string name="chapter">"Chapter "</string>
     <string name="chapter_num">"Chapter %1$s"</string>
     <string name="just_released">- Newly released!</string>
     <string name="checking_subscriptions_title">Checking Subscriptions</string>
@@ -618,9 +555,7 @@
 
     <string name="speed">Speed</string>
     <string name="auto_update">Auto Update progress for %1$s?</string>
-    <string name="continue_from">Continue from %1$s?</string>
     <string name="title_update_progress">Update progress on AniList?</string>
-    <string name="incognito_will_not_update">Incognito mode will still ignore progress.</string>
     <string name="dont_ask_again">"Don\'t ask again for %1$s"</string>
     <string name="default_speed">Default Speed</string>
     <string name="default_resize_mode">Default Resize Mode</string>
@@ -641,12 +576,6 @@
     <string name="lets_go">Let\'s Go</string>
     <string name="cope">Cope</string>
 
-    <string name="watched_num">"Watched "</string>
-    <string name="read_num">"Read "</string>
-    <string name="episodes_out_of">" out of "</string>
-    <string name="chapters_out_of">" out of "</string>
-    <string name="episodes_total_of">"Total of "</string>
-    <string name="chapters_total_of">"Total of "</string>
     <string name="no_description_available">"No Description Available"</string>
 
     <string-array name="manga_directions">
@@ -676,53 +605,28 @@
     <string name="female">Female</string>
 
     <string name="question_1">What is Kiwami?</string>
-    <string name="answer_1">Kiwami is an AniList tracking client made for Android with a clean, modern interface. It also has many more features such as airing notifications, achievements, streams, etc.\nIn Japanese, Kiwami (極み) means \"the pinnacle\" or \"the utmost\". That\'s the standard we aim for. It\'s built on Dantotsu.</string>
+    <string name="answer_1">Kiwami is an AniList tracking client made for Android with a clean, modern, and elegant interface. It stems from Dantotsu and adds a greater arsenal of features. In Japanese, Kiwami (極み) means \"the pinnacle\" or \"the utmost\". That\'s the standard we aim for.</string>
 
-    <string name="question_2">What does Kiwami actually do?</string>
-    <string name="answer_2">The short version:\n\n- Keeps your anime and manga lists in sync with AniList, in real time.\n- Lets you watch anime and read manga and light novels through extensions, with no ads.\n- Shows trending, popular and currently airing titles, plus a countdown to the next episode.\n- Has an airing calendar for the shows on your list, a streak counter and a downloads screen.\n- Can show what you\'re watching on your Discord profile.\n- Supports add-ons for downloading and torrents.\n- Comes with themes, widgets and a lot of settings, so you can make it look like yours.\n\nThe full list is longer. Poke around, there\'s a lot hiding in Settings.</string>
+    <string name="question_3">Why the Pre Release and when will the Release Build come?</string>
+    <string name="answer_3">We have a long never-ending list of things we want to add to the app. If we were to start adding all those things, it would\'ve taken idk like 2 or 3 months maybe? So we thought it\'d be better to release a stable build as Pre Release while simultaneously working on the Release build. It already has quite some features, check them out. There\'s currently no ETA on when the actual Release is going to be announced.</string>
 
-    <string name="question_3">Stable, beta or alpha: which one should I install?</string>
-    <string name="answer_3">Stable is the one most people want. It\'s had the most testing.\n\nBeta is where new features go before they reach stable. It\'s usually fine, with the occasional rough edge.\n\nAlpha is the experimental pile: the newest changes, the least testing, and the most likely to break.\n\nBeta and alpha install as a separate app with their own icon, so they won\'t overwrite your stable one. If you just want something that works, install Stable and forget the other two exist.</string>
-
-    <string name="question_4">Can I use Kiwami on my PC?</string>
-    <string name="answer_4">Not natively. There\'s no Windows or Linux version and no date for one. An Android emulator will run it just fine, it\'s simply a phone app in a window.</string>
+    <string name="question_4">Can I use Kiwami on PC?</string>
+    <string name="answer_4">Currently no but we have thought about it. Who knows maybe one day you can. Till then, just use an emulator for that :)</string>
 
     <string name="question_5">Is Kiwami available for iOS?</string>
-    <string name="answer_5">No. The closest thing is a friend with an Android phone.</string>
+    <string name="answer_5">Not right now, but it is planned. For now, the closest thing is a friend with an Android phone.</string>
 
-    <string name="question_6">My AniList stats look outdated</string>
-    <string name="answer_6">AniList refreshes statistics on its own schedule, roughly every 48 hours, so an entry you just updated won\'t show up in your stats right away. If you can\'t wait, try forcing a refresh from AniList\'s [list settings page](https://anilist.co/settings/lists).</string>
-
-    <string name="question_7">How do I download episodes?</string>
-    <string name="answer_7">There are two ways: inside Kiwami, or with an external download manager.\n\nInside Kiwami\n1. Tap the download button on an episode.\n2. The first time, choose a folder for your downloads. Everything is saved there.\n3. Pick a server and a quality.\nDownloads made this way show up in the app and your progress is tracked as usual.\n\nWith an external manager\n1. Install a download manager such as 1DM or ADM from the Play Store, give it storage access and set it up how you like.\n2. In Kiwami, open Settings &gt; Common &gt; Download Manager and select it.\n3. Tap the download icon next to any server on an episode. If the manager asks you to confirm, accept.\nExternal downloads are saved wherever the manager puts them, and Kiwami can\'t play them back.\n\nGood to know: downloads made inside Kiwami are stored in {your download folder}/Kiwami/Anime/. If you change the download folder later, earlier downloads won\'t show up in the app anymore.</string>
-
-    <string name="question_9">How do I turn on NSFW content?</string>
-    <string name="answer_9">Two switches control it, and you need both:\n\n1. On AniList: enable 18+ Content, either in Kiwami\'s AniList settings (Settings &gt; Accounts) or on AniList\'s [media settings page](https://anilist.co/settings/media).\n2. In Kiwami: open Settings &gt; Extensions and enable NSFW Extensions, so 18+ sources appear in search.\n\nTurn on only one and you\'ll see only half of what you were looking for.</string>
-
-
-    <string name="question_12">A title is missing from search. Is it just me?</string>
-    <string name="answer_12">Probably not. Search results come straight from AniList, so if AniList doesn\'t list a title, Kiwami can\'t find it either. Nothing in the app can change that.\n\nIf the title exists on AniList but your source doesn\'t show it, that\'s a source problem. See \"A source opened the wrong show\" or switch to another source.</string>
-
-    <string name="question_13">A source opened the wrong show</string>
-    <string name="answer_13">Kiwami doesn\'t host anything. It asks your source to search for the title and takes the first result, which is sometimes confidently wrong.\n\nUnder the source name there\'s a \'Wrong Title?\' button. Tap it, pick the right result from the list, and the correct episodes or chapters will load.</string>
-
-    <string name="question_14">Is there a coloured version of my manga?</string>
-    <string name="answer_14">For a small number of titles, yes. Open the manga, choose a source, tap \'Wrong Title?\' and look through the results for an entry with \"colored\" in the name.\n\nMost sources only carry the black and white version, so if you can\'t find it, try a different source. If none of them have it, a coloured edition probably doesn\'t exist.</string>
+    <string name="question_6">Are there going to be more trackers added soon?</string>
+    <string name="answer_6">Yes, it\'s in the list, it\'s a long list. It will be added, fret not my child, but it\'ll be added with a major twist which you might actually love.</string>
 
     <string name="question_15">The player says handshake failed, or timestamps won\'t load</string>
     <string name="answer_15">Enable Use Proxy for Timestamps: Settings &gt; Anime &gt; Player Settings &gt; Segments. That clears the handshake error for most people.\n\nIf the error is gone but you still get no skip buttons, that episode just doesn\'t have timestamps yet.</string>
 
-    <string name="question_16">A source shows nothing</string>
-    <string name="answer_16">Work through these in order and stop when it starts working:\n\n1. Update your extensions.\n2. Open the source\'s Web View and let the page finish loading, then go back. If the Web View shows a 404 or something similar, the source itself is down.\n3. Change the DNS in Settings &gt; Common &gt; Selected DNS. Some ISPs block sources.\n4. Try a VPN you trust, then repeat step 2.\n\nStill nothing? Switch to another source, or ask in our [Discord](https://discord.gg/xfwCAmYWFc).</string>
-
     <string name="question_17">Little things worth knowing</string>
-    <string name="answer_17">- Long-press the logo at the top of Settings to check for updates.\n\n- Long-press an error message, tag, synonym or title to copy it.\n\n- Long-press a server on any episode to open it in another app, like an external player or a download manager.\n\n- You can create custom lists on [AniList](https://anilist.co/settings/lists) once you\'re signed in.\n\n- If watching or reading doesn\'t update your progress by itself, long-press the status button (planning, repeating, watching) on that entry. Next time you finish an episode or start a chapter, Kiwami will ask whether to update it. Say yes.\n\n- Tap the logo in Settings a few times if you\'re bored. It has things to say.</string>
+    <string name="answer_17">Kiwami is currently in Pre-Release state. This means that there are a ton of things that are planned to be added. The Pre-Release build was created only to unveil the project to the public as a test run and till the time being the whole project is completely finished. We have a lot of things to do after which we can confidently declare it a proper release. The Pre-Release version is polished to run in a smoothly but you might experience bugs or some minor issues here and there. Feel free to join our discord and report them to us.</string>
 
-    <string name="question_18">I can\'t sign in to AniList</string>
-    <string name="answer_18">Sign-in happens in your browser, and it works best with Chrome. Set Chrome as your default browser, try again, and give the login button a few seconds to react when you come back to Kiwami.\n\nStill stuck? Check whether AniList itself is reachable by opening [AniList](https://anilist.co) in your browser. If it won\'t load, your network or ISP is blocking it (an IP ban is possible, but unlikely) and no setting in Kiwami can fix that.</string>
-
-    <string name="question_19">Torrents: what are they and how do I use them?</string>
-    <string name="answer_19" formatted="false">Torrenting downloads a file from many people at once instead of from a single server. People who have the whole file (seeders) share it with people still downloading it (leechers), so a torrent with more seeders is usually faster. A torrent with no seeders can\'t finish at all.\n\nTo use it in Kiwami:\n1. Install the Torrent Add-on from Settings &gt; Add-ons.\n2. Use a source that provides torrents.\n3. Start the torrent from that source, like any other download.\n\nUse a VPN. Everyone in the swarm can see your IP address, some ISPs throttle torrent traffic, and downloading copyrighted material this way can land you in legal trouble depending on where you live. If you aren\'t sure what you\'re doing, don\'t do it without one.</string>
+    <string name="question_18">Why was MAL removed?</string>
+    <string name="answer_18">During development, we saw MAL used as a backup throughout the code so it wasn\'t really reliable to use as a primary tracker. The main reason it was removed was because we had another feature in mind which you\'ll see in the release build ;). Who uses mal tho 😭</string>
 
     <string name="subscribed_notification">Subscribed! Receiving notifications, when new episodes are released on %1$s.</string>
     <string name="subscribe_prompt_title">Subscribe for updates?</string>
@@ -809,20 +713,12 @@
     <string name="no_anilist_id_found">No Anilist ID found</string>
     <string name="error_loading_image">Error loading image</string>
     <string name="discord_logout_success">Successfully Logged Out</string>
-    <string name="discord_try_again">Try logging-in again</string>
-    <string name="error_loading_discord_user_data">Error loading Discord User Data</string>
     <string name="discord_warning"><![CDATA[By logging in, your discord will now show what you are watching & reading on Kiwami\n\nIf you are on invisible mode, logging in will make you online, when you open Kiwami.\n\nThis does break the Discord TOS. \nAlthough Discord has never banned anyone for using Custom Rich Presence(what Kiwami uses), You have still been warned.\n\nKiwami is not responsible for anything that happens to your account.]]></string>
     <string name="warning">Warning</string>
-    <string name="view_anime" translatable="false">View Anime</string>
-    <string name="view_manga" translatable="false">View Manga</string>
-    <string name="force_legacy_installer">Force Legacy Installer</string>
-    <string name="extensions_settings">Extensions</string>
     <string name="NSFWExtention">NSFW Extensions</string>
     <string name="skip_loading_extension_icons">Skip loading extension icons</string>
     <string name="use_material_you">Material You</string>
     <string name="use_app_theme">Use App Theme</string>
-    <string name="extension_specific_dns">Extension-specific DNS</string>
-    <string name="theme_">Theme:</string>
     <string name="user_agent">User Agent</string>
     <string name="custom_theme">Custom Theme:</string>
     <string name="use_custom_theme">Custom theme</string>
@@ -833,27 +729,18 @@
     <string name="download_wifi_only">Download on Wi-Fi Only</string>
     <string name="download_wifi_only_desc">Only download when connected to Wi-Fi to save mobile data</string>
     <string name="download_wifi_only_warning">Wi-Fi only is enabled. Connect to Wi-Fi to download.</string>
-    <string name="installed_anime">Installed Anime</string>
-    <string name="available_anime">Available Anime</string>
-    <string name="installed_manga">Installed Manga</string>
     <string name="color_picker">Color Picker</string>
     <string name="random_selection">Random Selection</string>
     <string name="listed_in_library">Listed in Library</string>
     <string name="incognito_mode">Incognito Mode</string>
-    <string name="appwidget_text">EXAMPLE</string>
     <string name="configure">Configure</string>
     <string name="add_widget">Add widget</string>
-    <string name="app_widget_description">This is an app widget description</string>
     <string name="upcoming_anime">Upcoming Anime</string>
     <string name="airing_image">Airing Image</string>
-    <string name="anime_downloads">animeDownloads</string>
     <string name="purge_anime_downloads">Delete all Anime downloads</string>
     <string name="purge_manga_downloads">Delete all Manga Downloads</string>
     <string name="purge_novel_downloads">Delete all Novel Downloads</string>
-    <string name="requires_android_12">Requires Android 12+</string>
-    <string name="pinned_sources">Pinned Sources</string>
     <string name="backup_restore">Backup and Restore</string>
-    <string name="restore_settings">Import Settings</string>
     <string name="restore_settings_underline"><u>Restore Settings</u></string>
     <string name="try_internal_cast_experimental">Try Internal Cast (Experimental)</string>
     <string name="comments_button">Enable Comments</string>
@@ -865,20 +752,14 @@
     <string name="highest_rated">Highest rated</string>
     <string name="lowest_rated">Lowest rated</string>
     <string name="compare"><u>Compare</u></string>
-    <string name="view_following">View Following</string>
     <string name="menu">menu</string>
-    <string name="view_followers">View Followers</string>
-    <string name="no_fav_anime">User has no favorite Anime</string>
-    <string name="no_fav_manga">User has no favorite Manga</string>
     <string name="fav_character">Favourite Characters</string>
     <string name="fav_staff">Favorite Staff</string>
 
     <string name="stats">Stats</string>
     <string name="days_watched">Days watched</string>
-    <string name="total_anime">Total Anime</string>
     <string name="anime_mean_score">Anime Mean Score</string>
     <string name="volume_read">Volume read</string>
-    <string name="total_manga">Total Manga</string>
     <string name="manga_mean_score">Manga Mean Score</string>
     <string name="about_me">About me</string>
     <string name="follow">Follow</string>
@@ -900,10 +781,7 @@
     <string name="default_manga_settings">Default Manga Settings</string>
     <string name="use_dark_theme">Use Dark Theme</string>
     <string name="use_oled_theme">Use OLED Theme</string>
-    <string name="scanlators">Scanlators</string>
     <string name="exporting_requires_encryption">Exporting credentials requires a password for encryption.</string>
-    <string name="manga_queue">Manga Queue (WIP)</string>
-    <string name="anime_queue">Anime Queue (WIP)</string>
     <string name="sort">Sort</string>
     <string name="download">Download</string>
     <string name="scanlator">Scanlator</string>
@@ -920,10 +798,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
 </string>
     <string name="log_to_file">Log to File</string>
     <string name="logging_warning">Logging to a file will slow down the app. Only enable if you are experiencing issues.</string>
-    <string name="radius">Radius</string>
-    <string name="sampling">Sampling</string>
-    <string name="blur_banners">Blur Banners</string>
-    <string name="blur">Blur</string>
     <string name="hide_scroll_bar">Hide Scroll Bar</string>
     <string name="view_on_anilist" translatable="false">View on AniList</string>
     <string name="share_profile">Share Profile</string>
@@ -942,7 +816,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="download_manager">Download Manager</string>
     <string name="enter_password">Enter Password</string>
 
-    <string name="you_cursed">youwu have been cuwsed :pwayge:</string>
     <string name="cursed_yt" translatable="false">https://www.youtube.com/watch?v=dQw4w9WgXcQ</string>
     <string name="purge_confirm">Are you sure you want to purge all %1$s downloads?</string>
 
@@ -950,7 +823,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="delete_fail">Failed to delete</string>
     <string name="hide_replies">Hide replies</string>
     <string name="view_reply">View reply</string>
-    <string name="view_replies">View replies</string>
     <string name="view_replies_count">View %1$d replies</string>
     <string name="replying_to">Replying to %1$s</string>
 
@@ -978,12 +850,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="button_restore">Restore</string>
     <string name="button_backup">Backup</string>
     <string name="no_location_selected">No location selected</string>
-    <string name="enjoying_app">Enjoying the App?</string>
-    <string name="consider_donating">Consider donating!</string>
-    <string name="no_moners">no moners :(</string>
-    <string name="you_be_rich">That\'s alright, you\'ll be a rich man soon :prayge:</string>
-    <string name="donate">donate :)</string>
-    <string name="do_it">Do it!</string>
     <string name="password">Password</string>
 
     <string name="profile_stats_widget">Track progress directly from your home screen</string>
@@ -1006,8 +872,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="anime_add_repository">Add Anime Store</string>
     <string name="manga_add_repository">Add Manga Store</string>
     <string name="novel_add_repository">Add Novel Store</string>
-    <string name="edit_repositories">Edit stores</string>
-    <string name="rem_repository">Remove store?</string>
 
     <string name="see_all">See all ›</string>
     <string name="quick_load">Quick Load</string>
@@ -1032,14 +896,11 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="ban">Ban</string>
     <string name="voice_actors">Voice Actors</string>
     <string name="download_permission_required">Permission is required to download</string>
-    <string name="media">Media</string>
     <string name="users">Users</string>
-    <string name="social">Social</string>
     <string name="auto_skip_recap">Auto Skip Recap</string>
     <string name="use_anilist_icon">Use AniList Icon</string>
     <string name="audio_tracks">Audio Tracks</string>
     <string name="disabled_track">Disabled</string>
-    <string name="invalid_track">Invalid</string>
     <string name="unknown_track">\[%1$s\] Unknown</string>
     <string name="accounts_desc">Anilist and Discord.\nWhat more could you need?</string>
     <string name="theme_desc">Change the vibe of your app</string>
@@ -1047,7 +908,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="anime_desc">Choose how you watch</string>
     <string name="manga_desc">Choose how you read</string>
     <string name="extensions_desc">Manage your reliable stores</string>
-    <string name="addons_desc">Get more features out of your app</string>
     <string name="alsettings_desc">Change your AniList settings</string>
     <string name="airing_notifications">Airing Anime notifications</string>
     <string name="airing_notifications_desc">Get notified whenever a new episode drops</string>
@@ -1062,7 +922,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="check_app_updates_desc">Check Github for app updates</string>
     <string name="devs_desc">The people who keep Kiwami running, mostly out of stubbornness</string>
     <string name="disclaimer_desc">Something to keep in mind</string>
-    <string name="enable_torrent_desc">This will run a torrent server in the background</string>
     <string name="player_settings_desc">All the player related settings</string>
     <string name="purge_anime_downloads_desc">Delete all downloaded Anime</string>
     <string name="prefer_dub_desc">Select Dub media by default</string>
@@ -1080,7 +939,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="manga_add_repository_desc">Add Manga Extensions from various stores</string>
     <string name="novel_add_repository_desc">Add Novel Extensions from various stores</string>
     <string name="user_agent_desc">Change your default user agent</string>
-    <string name="force_legacy_installer_desc">Use the legacy installer to install extensions (For older android phones)</string>
     <string name="skip_loading_extension_icons_desc">Don\'t load icons of extensions on the extension page</string>
     <string name="NSFWExtention_desc">Enable 18+ extensions from search (May remove some useful extensions)</string>
     <string name="reader_settings_desc">All the Reader related settings</string>
@@ -1100,15 +958,9 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="color_picker_desc">Choose a color</string>
     <string name="hide_private">Hide private Media from home screen</string>
     <string name="hide_private_desc">Long click "Continue Watching" to access</string>
-    <string name="torrent_addon">Torrent Add-on</string>
-    <string name="enable_torrent">Enable Torrent</string>
-    <string name="anime_downloader_addon">Anime Downloader Add-on</string>
-    <string name="install_torrent_addon">Install Torrent Add-on</string>
     <string name="loaded_successfully">Loaded Successfully</string>
     <string name="not_installed">Not Installed</string>
-    <string name="torrent_extension_not_supported">Torrent Add-on not supported on this device</string>
     <string name="update_addon">Add-on update available</string>
-    <string name="install_addon">Install Add-on</string>
     <string name="download_addon_not_found">Add-on not found</string>
 
     <string name="image">Image</string>
@@ -1120,7 +972,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="cover">%1$s\ [Cover]</string>
     <string name="banner">%1$s\ [Banner]</string>
     <string name="your_story">Your Story</string>
-    <string name="your_progress">Your Progress</string>
     <string name="you">You</string>
     <string name="logout_confirm">Are you sure you want to logout?</string>
     <string name="app_died">APP DIED</string>
@@ -1139,9 +990,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="no_subtitles_available">No subtitles available</string>
     <string name="vote_out_of_total">(%1$s out of %2$s liked this review)</string>
     <string name="create_new_activity">Create New Activity</string>
-    <string name="create_new_review">Create New Review</string>
-    <string name="create_new_reply">Create New Reply</string>
-    <string name="create_new_message">Create New Message</string>
     <string name="review_summary">Review Summary (20-120 chars)</string>
     <string name="review_score">Score (0-100)</string>
     <string name="review_summary_length_error">Summary must be between 20 and 120 characters</string>
@@ -1149,18 +997,13 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="delete_reply_confirm">Are you sure you want to delete this reply?</string>
     <string name="delete_review_confirm">Are you sure you want to delete this review?</string>
     <string name="delete_thread_confirm">Are you sure you want to delete this thread?</string>
-    <string name="subscribed">Subscribed</string>
-    <string name="unsubscribed">Unsubscribed</string>
     <string name="thread_title">Thread Title</string>
     <string name="thread_title_length_error">Thread title must be at least 6 characters</string>
     <string name="create_thread">Create Thread</string>
     <string name="forum">Forum</string>
     <string name="forum_category">Category</string>
     <string name="review_body_min_length_error">Review body must be at least 2200 characters (current: %1$d)</string>
-    <string name="recommend">Recommend</string>
-    <string name="recommend_media">Recommend Similar Anime / Manga</string>
     <string name="edit_bio">Edit Profile Bio</string>
-    <string name="create">Create</string>
     <string name="preview">Preview</string>
     <string name="cannot_be_empty">Text cannot be empty</string>
     <string name="reply">Reply</string>
@@ -1184,7 +1027,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="no_extensions_selected">No extensions selected</string>
     <string name="ping_success">Ping successful: %1$s ms</string>
     <string name="ping_error">Ping failed. Code: %1$s, Message: %2$s</string>
-    <string name="test_not_supported">Test not supported for this extension</string>
     <string name="no_results_found">No results found. Extension may be broken</string>
     <string name="results_found">%1$s results found</string>
     <string name="title_search_test">Title Search Test: %1$s</string>
@@ -1249,7 +1091,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="no_anime_progress">No anime progress activities</string>
     <string name="no_manga_progress">No manga progress activities</string>
     <string name="no_all_progress">No list progress activities</string>
-    <string name="no_status_activities">No status activities</string>
     <string name="no_messages">No messages</string>
     <string name="no_text_activities">No text activities</string>
     <string name="no_pinned_activities">No pinned activities</string>
@@ -1277,15 +1118,11 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="torrent_wifi_only">WiFi Only</string>
     <string name="torrent_wifi_only_desc">Only stream and download torrents when connected to WiFi</string>
     <string name="torrent_download_speed">Download Speed Limit</string>
-    <string name="torrent_download_speed_desc">Limit maximum download rate in KB/s (0 = unlimited)</string>
     <string name="torrent_upload_speed">Upload Speed Limit</string>
-    <string name="torrent_upload_speed_desc">Limit maximum upload rate in KB/s (0 = unlimited)</string>
     <string name="torrent_max_connections">Max Connections Limit</string>
-    <string name="torrent_max_connections_desc">Limit maximum number of active peer connections</string>
     <string name="torrent_battery_saving">Battery Saving</string>
     <string name="torrent_battery_saving_desc">Pause torrent service when battery is low or not charging</string>
     <string name="torrent_port">Incoming Port</string>
-    <string name="torrent_port_desc">Set a custom port for incoming peer connections (0 = random/auto)</string>
     <string name="torrent_disable_utp">Disable UDP (uTP)</string>
     <string name="torrent_disable_utp_desc">Disable UDP socket connections to save CPU and reduce heating. Forces TCP-only connections.</string>
 
@@ -1295,19 +1132,14 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="download_queue_desc">Downloads in progress and waiting</string>
     <string name="clear_queue">Clear Queue</string>
     <string name="clear_queue_confirm">Are you sure you want to clear the download queue?</string>
-    <string name="no_active_downloads">No active downloads</string>
     <string name="auto_delete_downloads">Auto Delete Watched/Read Stuff</string>
     <string name="auto_delete_downloads_desc">Automatically clean up downloaded anime or manga once you’ve watched or read it</string>
-    <string name="download_insights_header">Downloaded Content</string>
     <string name="download_storage">Download storage</string>
     <string name="download_storage_desc">See how much space each download takes</string>
     <string name="download_storage_row_desc">%1$s used by downloads</string>
-    <string name="download_storage_summary">%1$s total • %2$s %3$s (%4$d titles)</string>
-    <string name="download_queue_header">Queue</string>
     <string name="download_queue_tab_manga_novel">Manga &amp; Novel</string>
     <string name="download_queue_empty">Nothing is downloading right now.\nDownloads you start will show up here.</string>
     <string name="download_queue_status">Downloading: %1$d • Queued: %2$d</string>
-    <string name="download_state_downloading">Downloading</string>
     <string name="download_state_queued">Queued</string>
     <string name="download_state_paused">Paused</string>
     <string name="download_state_failed">Failed</string>
@@ -1323,7 +1155,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="clear_media_confirm">Are you sure you want to delete all downloaded content for %1$s?</string>
 
     <string name="search_settings">Search settings</string>
-    <string name="search_settings_hint">Search settings by name, description, or category…</string>
     <string name="no_settings_found">No matching settings found</string>
     <string name="search_settings_no_results_desc">Try searching for different keywords or checking for spelling</string>
 
@@ -1344,7 +1175,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="no_local_subtitles">No local subtitles</string>
     <string name="no_local_subtitles_desc">Tap \'Import Subtitle\' above to load a subtitle file from your storage</string>
     <string name="current_server_subs">Current Server</string>
-    <string name="other_server_subs">Other Servers for Ep</string>
     <string name="embedded_stream_subs">Embedded Video Tracks</string>
     <string name="searching_subtitles">Searching subtitles…</string>
     <string name="active_sub_prefix">Active: %1$s</string>
@@ -1368,7 +1198,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="all_providers">All</string>
     <string name="time">Time</string>
     <string name="status_sub_off">Subtitles: Off</string>
-    <string name="cloudflare_protection_toast">Cloudflare protection detected. Please bypass Cloudflare via WebView.</string>
 
     <string name="torrent_folder_hint">Folder / Season</string>
     <string name="torrent_folder_all">All Folders</string>
@@ -1381,7 +1210,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="torrent_unlink_all_button">Unlink All</string>
     <string name="torrent_seasons_linked">%1$d seasons linked</string>
     <string name="torrent_select_season_to_link">Select a season above to manage links</string>
-    <string name="screenshot">Screenshot</string>
     <string name="screenshot_saved">Screenshot saved to Pictures/Kiwami</string>
     <string name="video_not_ready">Video not ready</string>
 
@@ -1394,7 +1222,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
 
     <!-- Manga Reader Overhaul & Tabs -->
     <string name="tab_layout">Layout</string>
-    <string name="manga_layouts">Layout</string>
     <string name="tab_navigation">Navigation</string>
     <string name="tab_display">Display</string>
     <string name="tab_data_preload">Data</string>
@@ -1424,9 +1251,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="preload_amount">Page Preload Amount</string>
     <string name="always_show_chapter_transition">Always Show Chapter Transition</string>
     <string name="manga_translator">Manga Translator</string>
-    <string name="detected_text">Detected Text</string>
-    <string name="translated_text">Translated Text</string>
-    <string name="copy_translation">Copy Translation</string>
     <string name="translating_page">Recognizing &amp; translating page text…</string>
     <string name="no_text_detected">No text detected on page</string>
     <string name="transition_finished">Finished:</string>
@@ -1446,7 +1270,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="default_extension_none">None (first in the list)</string>
     <string name="resolution_priority_hint">Press and hold a resolution, then drag it up or down. The top one has the highest priority. This order is used for stream lists and downloads.</string>
     <string name="preferred_download_resolutions">Preferred Download Resolutions</string>
-    <string name="preferred_download_resolutions_desc">Priority list of video resolutions for downloads. If a resolution is missing, the next one is picked automatically.</string>
     <string name="auto_select_server_title">Auto Server Selection</string>
     <string name="auto_select_server_desc">Automatically select the highest quality server without waiting for choice</string>
     <string name="custom_extension_resolution_priority">Download Resolution Priority</string>
@@ -1459,7 +1282,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
 
     <!-- Spoiler Tags -->
     <string name="hide_spoiler_tags">Hide Spoiler Tags</string>
-    <string name="hide_spoiler_tags_desc">Mask spoiler tags on anime and manga details until tapped</string>
     <string name="spoiler_tag_placeholder">Spoiler</string>
     <string name="show_spoilers">Show Spoilers</string>
     <string name="hide_spoilers">Hide Spoilers</string>
@@ -1474,7 +1296,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="cache_cleared">Cleared %1$s of cached data</string>
     <string name="cache_calculating">Calculating…</string>
     <string name="auto_backup">Automatic Backup</string>
-    <string name="auto_backup_desc">Periodically create backups in the background</string>
     <string name="auto_backup_interval">Backup Frequency</string>
     <string name="auto_backup_interval_off">Off</string>
     <string name="auto_backup_interval_6h">Every 6 hours</string>
@@ -1497,7 +1318,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
 
     <!-- Downloads hub + release calendar (home side buttons) -->
     <string name="hub_back">Back</string>
-    <string name="hub_open_queue">Open download queue</string>
     <string name="hub_refresh_downloads">Refresh downloaded info</string>
     <string name="hub_refreshing">Refreshing %1$d / %2$d</string>
     <string name="hub_refresh_done">Refreshed %1$d of %2$d titles</string>
@@ -1536,7 +1356,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="cal_status_paused">Paused</string>
     <string name="cal_status_completed">Completed</string>
     <string name="cal_status_dropped">Dropped</string>
-    <string name="cal_status_not_listed">Not in list</string>
     <string name="cal_status_reading">Reading</string>
     <string name="cal_status_rereading">Rereading</string>
     <string name="cal_chapter_expected">Chapter %1$d · Expected</string>
@@ -1564,13 +1383,10 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="cal_episode_at">Episode %1$d · %2$s</string>
     <string name="cal_episodes_count">%1$d episodes</string>
     <string name="cal_episode_count_one">1 episode</string>
-    <string name="cal_aired">aired</string>
     <string name="cal_left">left</string>
     <string name="cal_ago">ago</string>
-    <string name="cal_now">now</string>
     <string name="cal_progress_at">You\'re on ep %1$d</string>
     <string name="cal_progress_behind">%1$d behind</string>
-    <string name="cal_progress_caught_up">caught up</string>
     <string name="cal_summary_today">%1$s today</string>
     <string name="cal_summary_nothing_today">Nothing airing today</string>
     <string name="cal_summary_next">Next up: %1$s · Ep %2$d · %3$s</string>
@@ -1608,7 +1424,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="themes_show_less">Show less</string>
     <string name="themes_cant_play">Couldn\'t play this song</string>
     <string name="themes_open_browser">Open in browser</string>
-    <string name="themes_video_not_found">Couldn\'t find this song\'s video</string>
     <string name="themes_finding">Finding the video…</string>
     <string name="themes_failed_title">Couldn\'t play this song</string>
     <string name="themes_failed_message">The video couldn\'t be loaded%1$s. Search it on YouTube instead?</string>

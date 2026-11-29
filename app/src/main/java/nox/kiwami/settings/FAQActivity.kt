@@ -22,11 +22,6 @@ class FAQActivity : AppCompatActivity() {
             ),
             Triple(
                 R.drawable.ic_round_auto_awesome_24,
-                currContext()?.getString(R.string.question_2) ?: "",
-                currContext()?.getString(R.string.answer_2) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_auto_awesome_24,
                 currContext()?.getString(R.string.question_17) ?: "",
                 currContext()?.getString(R.string.answer_17) ?: ""
             ),
@@ -34,11 +29,6 @@ class FAQActivity : AppCompatActivity() {
                 R.drawable.ic_download_24,
                 currContext()?.getString(R.string.question_3) ?: "",
                 currContext()?.getString(R.string.answer_3) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_help_24,
-                currContext()?.getString(R.string.question_16) ?: "",
-                currContext()?.getString(R.string.answer_16) ?: ""
             ),
             Triple(
                 R.drawable.ic_round_dns_24,
@@ -51,7 +41,7 @@ class FAQActivity : AppCompatActivity() {
                 currContext()?.getString(R.string.answer_5) ?: ""
             ),
             Triple(
-                R.drawable.ic_anilist,
+                R.drawable.ic_round_help_24,
                 currContext()?.getString(R.string.question_18) ?: "",
                 currContext()?.getString(R.string.answer_18) ?: ""
             ),
@@ -59,36 +49,6 @@ class FAQActivity : AppCompatActivity() {
                 R.drawable.ic_anilist,
                 currContext()?.getString(R.string.question_6) ?: "",
                 currContext()?.getString(R.string.answer_6) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_movie_filter_24,
-                currContext()?.getString(R.string.question_7) ?: "",
-                currContext()?.getString(R.string.answer_7) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_magnet_24,
-                currContext()?.getString(R.string.question_19) ?: "",
-                currContext()?.getString(R.string.answer_19) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_lock_open_24,
-                currContext()?.getString(R.string.question_9) ?: "",
-                currContext()?.getString(R.string.answer_9) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_info_24,
-                currContext()?.getString(R.string.question_12) ?: "",
-                currContext()?.getString(R.string.answer_12) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_help_24,
-                currContext()?.getString(R.string.question_13) ?: "",
-                currContext()?.getString(R.string.answer_13) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_art_track_24,
-                currContext()?.getString(R.string.question_14) ?: "",
-                currContext()?.getString(R.string.answer_14) ?: ""
             ),
             Triple(
                 R.drawable.ic_round_video_settings_24,
