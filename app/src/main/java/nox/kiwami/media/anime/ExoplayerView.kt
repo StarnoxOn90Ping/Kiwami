@@ -1923,21 +1923,6 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
             } catch (e: Exception) {
                 Logger.log(e)
             }
-            try {
-                val torrentManager = uy.kohesive.injekt.Injekt.get<nox.kiwami.torrent.TorrentServerManager>()
-                if (torrentManager.isRunning()) {
-                    torrentManager.pauseActiveTorrent()
-                    torrentManager.pruneCache()
-                    torrentManager.stop()
-                }
-            } catch (e: Exception) {
-                Logger.log(e)
-            }
-            try {
-                nox.kiwami.addons.torrent.TorrentServerService.stop()
-            } catch (e: Exception) {
-                Logger.log(e)
-            }
         }
         if (this::aniSkipManager.isInitialized) aniSkipManager.stopTracking()
         if (this::progressManager.isInitialized) progressManager.stopTracking()

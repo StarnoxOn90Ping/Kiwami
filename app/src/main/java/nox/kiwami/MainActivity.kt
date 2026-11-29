@@ -31,8 +31,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import androidx.viewpager2.adapter.FragmentStateAdapter
-import nox.kiwami.torrent.TorrentServerManager
-import nox.kiwami.addons.torrent.TorrentServerService
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
 import nox.kiwami.databinding.ActivityMainBinding
@@ -442,14 +440,6 @@ class MainActivity : AppCompatActivity() {
             AudioHelper.run(this, R.raw.audio)
             PrefManager.setVal(PrefName.OC, false)
         }
-        val torrentManager = Injekt.get<TorrentServerManager>()
-        if (torrentManager.isAvailable() && PrefManager.getVal(PrefName.TorrentEnabled)) {
-            launchIO {
-                if (!TorrentServerService.isRunning()) {
-                    TorrentServerService.start()
-                }
-            }
-        }
     }
 
     override fun onRestart() {
@@ -478,11 +468,6 @@ class MainActivity : AppCompatActivity() {
             }
             val isRepoHost = uri.host == "add-repo" || uri.host == "extension-store"
             val schemeLower = uri.scheme?.lowercase() ?: ""
-            if (schemeLower == "magnet" || uri.toString().endsWith(".torrent", ignoreCase = true) || intent.type == "application/x-bittorrent") {
-                nox.kiwami.torrent.DirectTorrentBottomSheet.newInstance(uri.toString())
-                    .show(supportFragmentManager, "DirectTorrentBottomSheet")
-                return
-            }
             if (isRepoHost && (schemeLower == "tachiyomi" || schemeLower == "aniyomi" || schemeLower == "novelyomi" || schemeLower == "mihon" || schemeLower == "kiwami")) {
                 val url = uri.getQueryParameter("url") ?: throw Exception("No url for repo import")
                 val (prefName, name) = when (schemeLower) {

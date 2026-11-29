@@ -81,8 +81,6 @@ class AddonLoader {
             val instance = loadedClass.getDeclaredConstructor().newInstance()
 
             return when (type) {
-                AddonType.TORRENT -> null
-
                 AddonType.DOWNLOAD -> {
                     val extension = instance as? DownloadAddonApiV2
                         ?: throw IllegalStateException("Extension is not a DownloadAddonApiV2")
@@ -103,8 +101,6 @@ class AddonLoader {
         fun loadFromPkgName(context: Context, packageName: String, type: AddonType): LoadResult? {
             return try {
                 when (type) {
-                    AddonType.TORRENT -> null
-
                     AddonType.DOWNLOAD -> loadExtension(
                         context,
                         packageName,

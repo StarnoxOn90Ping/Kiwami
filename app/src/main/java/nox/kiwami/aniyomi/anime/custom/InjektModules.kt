@@ -8,7 +8,6 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import nox.kiwami.addons.download.DownloadAddonManager
-import nox.kiwami.torrent.TorrentServerManager
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.media.manga.MangaCache
 import nox.kiwami.parsers.novel.NovelExtensionManager
@@ -47,7 +46,6 @@ class AppModule(val app: Application) : InjektModule {
         addSingletonFactory { AnimeExtensionManager(app, get()) }
         addSingletonFactory { MangaExtensionManager(app, get()) }
         addSingletonFactory { NovelExtensionManager(app) }
-        addSingletonFactory { TorrentServerManager(app) }
         addSingletonFactory { DownloadAddonManager(app) }
 
         addSingletonFactory<AnimeSourceManager> { AndroidAnimeSourceManager(app, get()) }

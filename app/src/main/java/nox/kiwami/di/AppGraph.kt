@@ -12,7 +12,6 @@ import nox.kiwami.di.injekt.MetroInteropModule
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.media.manga.MangaCache
 import nox.kiwami.parsers.novel.NovelExtensionManager
-import nox.kiwami.torrent.TorrentServerManager
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
@@ -48,7 +47,6 @@ interface AppGraph {
     val animeExtensionManager: AnimeExtensionManager
     val mangaExtensionManager: MangaExtensionManager
     val novelExtensionManager: NovelExtensionManager
-    val torrentServerManager: TorrentServerManager
     val downloadAddonManager: DownloadAddonManager
     val animeSourceManager: AnimeSourceManager
     val mangaSourceManager: MangaSourceManager

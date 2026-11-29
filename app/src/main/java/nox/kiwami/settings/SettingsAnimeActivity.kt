@@ -364,7 +364,7 @@ object DefaultSourceDialog {
         onUpdated: () -> Unit
     ) {
         val pref = if (anime) PrefName.DefaultAnimeSource else PrefName.DefaultMangaSource
-        val special = setOf("Torrent", "Local", "Downloaded")
+        val special = setOf("Local", "Downloaded")
         val names = (if (anime) nox.kiwami.parsers.AnimeSources.list else nox.kiwami.parsers.MangaSources.list)
             .map { it.name }
             .filter { it !in special }

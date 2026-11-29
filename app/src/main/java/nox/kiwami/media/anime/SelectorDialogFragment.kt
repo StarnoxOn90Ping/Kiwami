@@ -24,7 +24,6 @@ import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.R
 import nox.kiwami.addons.download.DownloadAddonManager
-import nox.kiwami.torrent.TorrentServerManager
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.copyToClipboard
 import nox.kiwami.currActivity
@@ -424,53 +423,7 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
                                     snackString(R.string.no_video_selected)
                                 }
                             }
-                            val torrentUrl = selectedVideo?.file?.url
-                                ?.takeIf { it.startsWith("magnet:") || it.endsWith(".torrent") }
-                            if (torrentUrl != null && selectedVideo != null) {
-                                val torrentManager = Injekt.get<TorrentServerManager>()
-                                if (!torrentManager.isAvailable()) {
-                                    toast(R.string.torrent_addon_not_available)
-                                    return false
-                                }
-                                toast("Preparing torrent...")
-                                MainScope().launch {
-                                    try {
-                                        withContext(Dispatchers.IO) {
-                                            torrentManager.activeTorrentHash?.let {
-                                                torrentManager.removeTorrent(it)
-                                            }
-                                            val index = if (torrentUrl.contains("index=")) {
-                                                torrentUrl.substringAfter("index=")
-                                                    .toIntOrNull() ?: 0
-                                            } else 0
-                                            Logger.log("Sending: ${torrentUrl}, ${selectedVideo.quality}, $index")
-                                            val currentTorrent = torrentManager.addTorrent(
-                                                torrentUrl,
-                                                selectedVideo.quality.toString(),
-                                                "",
-                                                "",
-                                                false
-                                            )
-                                            torrentManager.activeTorrentHash =
-                                                currentTorrent.hash
-
-                                            torrentManager.prebuffer(currentTorrent.hash!!, index)
-
-                                            selectedVideo.file.url =
-                                                torrentManager.getLink(currentTorrent, index)
-                                            Logger.log("Received: ${selectedVideo.file.url}")
-                                        }
-                                        startDownload()
-                                    } catch (e: Exception) {
-                                        Injekt.get<CrashlyticsInterface>()
-                                            .logException(e)
-                                        Logger.log(e)
-                                        toast("Error starting video: ${e.message}")
-                                    }
-                                }
-                            } else {
-                                startDownload()
-                            }
+                            startDownload()
                         }
                         return true
                     }
@@ -670,23 +623,6 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
         Logger.log(result.data.toString())
     }
 
-    private fun exportMagnetIntent(episode: Episode, video: Video): Intent {
-        val amnis = "com.amnis"
-        return Intent(Intent.ACTION_VIEW).apply {
-            component = ComponentName(amnis, "$amnis.gui.player.PlayerActivity")
-            data = Uri.parse(video.file.url)
-            putExtra("title", "${media?.name} - ${episode.title}")
-            putExtra("position", 0)
-            putExtra(Intent.EXTRA_RETURN_RESULT, true)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            putExtra("secure_uri", true)
-            val headersArray = arrayOf<String>()
-            video.file.headers.forEach {
-                headersArray.plus(arrayOf(it.key, it.value))
-            }
-            putExtra("headers", headersArray)
-        }
-    }
 
     @OptIn(DelicateCoroutinesApi::class)
     @SuppressLint("UnsafeOptInUsageError")
@@ -741,92 +677,6 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
 
         episode?.let { ep ->
             ep.dropNullExtractors()
-            val video = ep.extractors?.find {
-                it.server.name == ep.selectedExtractor
-            }?.videos?.getOrNull(ep.selectedVideo)
-            video?.file?.url?.let { url ->
-                val isTorrent = url.startsWith("magnet:") || url.endsWith(".torrent") ||
-                        url.contains("/stream?hash=") || url.contains("127.0.0.1") ||
-                        ep.extra?.containsKey("torrentHash") == true
-                if (isTorrent) {
-                    val torrentManager = Injekt.get<TorrentServerManager>()
-                    if (torrentManager.isAvailable()) {
-                        val activity = activity ?: currActivity()
-                        launchIO {
-                            try {
-                                nox.kiwami.addons.torrent.TorrentServerService.start()
-                                torrentManager.start()
-                                val torrentHash = ep.extra?.get("torrentHash")
-                                    ?: (if (url.contains("hash=")) url.substringAfter("hash=").substringBefore("&") else null)
-                                val index = ep.extra?.get("fileId")?.toIntOrNull()
-                                    ?: (if (url.contains("index=")) url.substringAfter("index=").substringBefore("&").toIntOrNull() else null)
-                                    ?: 0
-
-                                if (torrentHash != null) {
-                                    torrentManager.activeTorrentHash = torrentHash
-                                    torrentManager.prebuffer(torrentHash, index)
-                                } else if (url.startsWith("magnet:") || url.endsWith(".torrent")) {
-                                    torrentManager.activeTorrentHash?.let {
-                                        torrentManager.removeTorrent(it)
-                                    }
-                                    val currentTorrent = torrentManager.addTorrent(
-                                        url, video.quality.toString(), "", "", false
-                                    )
-                                    torrentManager.activeTorrentHash = currentTorrent.hash
-                                    torrentManager.prebuffer(currentTorrent.hash!!, index)
-                                    video.file.url = torrentManager.getLink(currentTorrent, index)
-                                }
-
-                                if (launch == true) {
-                                    if (!openInExternalPlayer(activity, media, ep, video)) {
-                                        Intent(activity, ExoplayerView::class.java).apply {
-                                            ExoplayerView.media = media
-                                            ExoplayerView.initialized = true
-                                            startActivity(this)
-                                        }
-                                    }
-                                } else {
-                                    val epKey = media.anime?.selectedEpisode
-                                    val targetEp = media.anime?.episodes?.getEpisode(epKey) ?: ep
-                                    if (targetEp != null) {
-                                        model.setEpisode(targetEp, "startExo no launch")
-                                    }
-                                }
-                                dismissAllowingStateLoss()
-                            } catch (e: Exception) {
-                                Injekt.get<CrashlyticsInterface>().logException(e)
-                                Logger.log(e)
-                                toast("Error starting video: ${e.message}")
-                                dismissAllowingStateLoss()
-                            }
-                        }
-                        return
-                    }
-                } else if (url.startsWith("magnet:")) {
-                    try {
-                        externalPlayerResult.launch(exportMagnetIntent(ep, video))
-                    } catch (e: ActivityNotFoundException) {
-                        val amnis = "com.amnis"
-                        try {
-                            startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("market://details?id=$amnis")
-                                )
-                            )
-                            dismissAllowingStateLoss()
-                        } catch (e: ActivityNotFoundException) {
-                            startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://play.google.com/store/apps/details?id=$amnis")
-                                )
-                            )
-                        }
-                    }
-                    return
-                }
-            }
         }
 
         val externalEpisode = episode
@@ -1047,15 +897,6 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
                         }
                         dismissAllowingStateLoss()
                         return@setSafeOnClickListener
-                    }
-                    selectedVideo?.file?.url?.let { url ->
-                        if (url.startsWith("magnet:") || url.endsWith(".torrent")) {
-                            val torrentManager = Injekt.get<TorrentServerManager>()
-                            if (!torrentManager.isAvailable()) {
-                                toast(R.string.torrent_addon_not_available)
-                                return@setSafeOnClickListener
-                            }
-                        }
                     }
 
                     val subtitleNames = subtitles.map { it.language }

@@ -290,67 +290,57 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
             if (loadedEpisodes != null) {
                 val episodes = loadedEpisodes[media.selected!!.sourceIndex]
                 if (episodes != null) {
-                    val currentSourceName = model.watchSources?.get(media.selected!!.sourceIndex)?.name ?: ""
-                    val isTorrentSource = currentSourceName.equals("Torrent", ignoreCase = true) ||
-                        episodes.values.any { it.extra?.containsKey("torrentHash") == true }
-
                     val metadataPriority = PrefManager.getVal<Int>(PrefName.EpisodeMetadataSource)
                     episodes.forEach { (i, episode) ->
                         val epNum = episode.number
-                        if (!isTorrentSource) {
-                            if (media.anime?.fillerEpisodes != null) {
-                                val fillerEp = media.anime!!.fillerEpisodes!![epNum]
-                                    ?: media.anime!!.fillerEpisodes!!.getEpisode(epNum)
-                                if (fillerEp != null) {
-                                    episode.filler = fillerEp.filler
-                                    episode.date = fillerEp.date ?: episode.date
-                                }
-                            }
-
-                            val applyKitsu = {
-                                if (media.anime?.kitsuEpisodes != null) {
-                                    val kitsuEp = media.anime!!.kitsuEpisodes!![epNum]
-                                        ?: media.anime!!.kitsuEpisodes!!.getEpisode(epNum)
-                                    if (kitsuEp != null) {
-                                        episode.desc = kitsuEp.desc ?: episode.desc
-                                        episode.thumb = kitsuEp.thumb ?: episode.thumb
-                                    }
-                                }
-                            }
-
-                            val applyAniZip = {
-                                if (media.anime?.anifyEpisodes != null) {
-                                    val anifyEp = media.anime!!.anifyEpisodes!![epNum]
-                                        ?: media.anime!!.anifyEpisodes!!.getEpisode(epNum)
-                                    if (anifyEp != null) {
-                                        episode.desc = anifyEp.desc ?: episode.desc
-                                        episode.thumb = anifyEp.thumb ?: episode.thumb
-                                        episode.rating = anifyEp.extra?.get("rating") ?: episode.rating
-                                        val airDate = anifyEp.extra?.get("airDate")
-                                        if (!airDate.isNullOrBlank()) {
-                                            episode.date = airDate.substringBefore("T")
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (metadataPriority == 0) {
-                                applyAniZip()
-                                applyKitsu()
-                            } else {
-                                applyKitsu()
-                                applyAniZip()
-                            }
-
-                            val anifyTitle = cleanTitle((media.anime?.anifyEpisodes?.get(epNum) ?: media.anime?.anifyEpisodes?.getEpisode(epNum))?.title)
-                            val kitsuTitle = cleanTitle((media.anime?.kitsuEpisodes?.get(epNum) ?: media.anime?.kitsuEpisodes?.getEpisode(epNum))?.title)
-                            val jikanTitle = cleanTitle((media.anime?.fillerEpisodes?.get(epNum) ?: media.anime?.fillerEpisodes?.getEpisode(epNum))?.title)
-                            episode.title = anifyTitle ?: kitsuTitle ?: jikanTitle ?: buildFallbackEpisodeTitle(i, episode)
-                        } else {
-                            if (episode.title.isNullOrBlank()) {
-                                episode.title = episode.sEpisode?.name ?: buildFallbackEpisodeTitle(i, episode)
+                        if (media.anime?.fillerEpisodes != null) {
+                            val fillerEp = media.anime!!.fillerEpisodes!![epNum]
+                                ?: media.anime!!.fillerEpisodes!!.getEpisode(epNum)
+                            if (fillerEp != null) {
+                                episode.filler = fillerEp.filler
+                                episode.date = fillerEp.date ?: episode.date
                             }
                         }
+
+                        val applyKitsu = {
+                            if (media.anime?.kitsuEpisodes != null) {
+                                val kitsuEp = media.anime!!.kitsuEpisodes!![epNum]
+                                    ?: media.anime!!.kitsuEpisodes!!.getEpisode(epNum)
+                                if (kitsuEp != null) {
+                                    episode.desc = kitsuEp.desc ?: episode.desc
+                                    episode.thumb = kitsuEp.thumb ?: episode.thumb
+                                }
+                            }
+                        }
+
+                        val applyAniZip = {
+                            if (media.anime?.anifyEpisodes != null) {
+                                val anifyEp = media.anime!!.anifyEpisodes!![epNum]
+                                    ?: media.anime!!.anifyEpisodes!!.getEpisode(epNum)
+                                if (anifyEp != null) {
+                                    episode.desc = anifyEp.desc ?: episode.desc
+                                    episode.thumb = anifyEp.thumb ?: episode.thumb
+                                    episode.rating = anifyEp.extra?.get("rating") ?: episode.rating
+                                    val airDate = anifyEp.extra?.get("airDate")
+                                    if (!airDate.isNullOrBlank()) {
+                                        episode.date = airDate.substringBefore("T")
+                                    }
+                                }
+                            }
+                        }
+
+                        if (metadataPriority == 0) {
+                            applyAniZip()
+                            applyKitsu()
+                        } else {
+                            applyKitsu()
+                            applyAniZip()
+                        }
+
+                        val anifyTitle = cleanTitle((media.anime?.anifyEpisodes?.get(epNum) ?: media.anime?.anifyEpisodes?.getEpisode(epNum))?.title)
+                        val kitsuTitle = cleanTitle((media.anime?.kitsuEpisodes?.get(epNum) ?: media.anime?.kitsuEpisodes?.getEpisode(epNum))?.title)
+                        val jikanTitle = cleanTitle((media.anime?.fillerEpisodes?.get(epNum) ?: media.anime?.fillerEpisodes?.getEpisode(epNum))?.title)
+                        episode.title = anifyTitle ?: kitsuTitle ?: jikanTitle ?: buildFallbackEpisodeTitle(i, episode)
                     }
                     media.anime?.episodes = episodes
                     headerAdapter.options = getScanlators(episodes)
@@ -836,58 +826,6 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         }
         model.saveSelected(media.id, media.selected!!)
         model.onEpisodeClick(media, i, requireActivity().supportFragmentManager)
-    }
-
-    fun openDirectTorrent() {
-        val clipboard = ContextCompat.getSystemService(requireContext(), android.content.ClipboardManager::class.java)
-        val clipText = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim()
-        val clipTorrentUrl = if (clipText != null && (
-                clipText.startsWith("magnet:?xt=", ignoreCase = true) ||
-                clipText.endsWith(".torrent", ignoreCase = true) ||
-                (clipText.startsWith("http", ignoreCase = true) && clipText.contains(".torrent", ignoreCase = true))
-            )) {
-            clipText
-        } else null
-
-        val savedUrl = PrefManager.getNullableCustomVal("${media.id}_torrent_url", null, String::class.java)
-            ?.takeIf { it.isNotBlank() }
-
-        val torrentUrl = clipTorrentUrl ?: savedUrl
-
-        val sheet = nox.kiwami.torrent.DirectTorrentBottomSheet.newInstanceLinked(media, torrentUrl)
-        sheet.onTorrentSelected = { chosenUrl ->
-            PrefManager.setCustomVal("${media.id}_torrent_url", chosenUrl)
-            val torrentIndex = model.watchSources?.names?.indexOf("Torrent") ?: -1
-            if (torrentIndex != -1) {
-                val torrentParser = model.watchSources?.get(torrentIndex)
-                val title = media.userPreferredName.ifBlank { media.mainName() }
-                val sAnime = eu.kanade.tachiyomi.animesource.model.SAnime.create().apply {
-                    this.title = title
-                    this.url = chosenUrl
-                }
-                val showResponse = nox.kiwami.parsers.ShowResponse(
-                    name = title,
-                    link = chosenUrl,
-                    coverUrl = nox.kiwami.FileUrl(media.cover ?: media.banner ?: ""),
-                    sAnime = sAnime
-                )
-                torrentParser?.saveShowResponse(media.id, showResponse, true)
-
-                media.selected!!.scanlators = null
-                media.selected!!.sourceIndex = torrentIndex
-                model.saveSelected(media.id, media.selected!!)
-                model.invalidateSource(torrentIndex)
-                headerAdapter.hiddenScanlators.clear()
-                headerAdapter.options = emptyList()
-                onSourceChange(torrentIndex)
-                headerAdapter.updateSelectedSource(torrentIndex)
-                lifecycleScope.launch(Dispatchers.IO) {
-                    model.overrideEpisodes(torrentIndex, showResponse, media.id)
-                }
-                toast(getString(R.string.play_via_torrent_magnet))
-            }
-        }
-        sheet.show(parentFragmentManager, "DirectTorrentBottomSheet")
     }
 
     fun onAnimeEpisodesDownload(episodesToDownload: ArrayList<String>) {

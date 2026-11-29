@@ -255,11 +255,4 @@ dependencies {
     implementation(libs.libarchive)
     implementation(libs.xmlutil.core)
     implementation(libs.xmlutil.serialization)
-
-    // libtorrent
-    implementation(libs.libtorrent4j)
-    implementation(libs.libtorrent4j.android.arm)
-    implementation(libs.libtorrent4j.android.arm64)
-    implementation(libs.libtorrent4j.android.x86)
-    implementation(libs.libtorrent4j.android.x86.x64)
 }

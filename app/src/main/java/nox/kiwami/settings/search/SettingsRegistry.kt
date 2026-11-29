@@ -18,7 +18,6 @@ import nox.kiwami.settings.SettingsExtensionsActivity
 import nox.kiwami.settings.SettingsNotificationActivity
 import nox.kiwami.settings.SettingsThemeActivity
 import nox.kiwami.settings.StreakSettingsActivity
-import nox.kiwami.settings.TorrentSettingsActivity
 import nox.kiwami.settings.UserInterfaceSettingsActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -543,40 +542,6 @@ object SettingsRegistry {
                 targetActivity = SettingsExtensionsActivity::class.java,
                 isVisible = PrefManager.getVal(PrefName.ExtensionsEnabled),
                 highlightKey = context.getString(R.string.NSFWExtention)
-            )
-        )
-
-        list.add(
-            SearchableSetting(
-                title = context.getString(R.string.torrent_settings),
-                desc = context.getString(R.string.torrent_settings_desc),
-                icon = R.drawable.lan_24,
-                category = context.getString(R.string.addons),
-                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)}",
-                targetActivity = TorrentSettingsActivity::class.java,
-                highlightKey = context.getString(R.string.torrent_settings)
-            )
-        )
-        list.add(
-            SearchableSetting(
-                title = context.getString(R.string.torrent_encryption),
-                desc = context.getString(R.string.torrent_encryption_desc),
-                icon = R.drawable.ic_round_lock_24,
-                category = context.getString(R.string.torrent_settings),
-                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)} > ${context.getString(R.string.torrent_settings)}",
-                targetActivity = TorrentSettingsActivity::class.java,
-                highlightKey = context.getString(R.string.torrent_encryption)
-            )
-        )
-        list.add(
-            SearchableSetting(
-                title = context.getString(R.string.torrent_wifi_only),
-                desc = context.getString(R.string.torrent_wifi_only_desc),
-                icon = R.drawable.lan_24,
-                category = context.getString(R.string.torrent_settings),
-                breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.addons)} > ${context.getString(R.string.torrent_settings)}",
-                targetActivity = TorrentSettingsActivity::class.java,
-                highlightKey = context.getString(R.string.torrent_wifi_only)
             )
         )
 

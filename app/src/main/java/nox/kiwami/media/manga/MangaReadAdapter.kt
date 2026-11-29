@@ -235,8 +235,6 @@ class MangaReadAdapter(
             }
         }
 
-        binding.mediaTorrentButton.visibility = View.GONE
-
         binding.mediaNestedButton.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             val dialogBinding = DialogLayoutBinding.inflate(fragment.layoutInflater)

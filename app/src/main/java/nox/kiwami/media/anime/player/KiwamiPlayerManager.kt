@@ -106,7 +106,6 @@ class KiwamiPlayerManager(
     ): Pair<MediaSource, MediaItem> {
         val videoUri = runCatching { video.file.url.toUri() }.getOrNull()
         val isLocalhost = StreamTypeDetector.isLocalhost(videoUri)
-        val isLocalhostTorrent = StreamTypeDetector.isTorrentStream(videoUri)
         val isLocalhostMp4 = StreamTypeDetector.isLocalMp4(videoUri)
 
         val headers = mutableMapOf<String, String>()
@@ -242,7 +241,7 @@ class KiwamiPlayerManager(
         }?.build() ?: MediaItem.Builder()
             .setUri(video.file.url.toUri())
             .apply {
-                val effectiveMimeType = mimeType ?: if (isLocalhost && !isLocalhostTorrent && !isLocalhostMp4 && video.format != VideoType.DASH && video.format != VideoType.CONTAINER) {
+                val effectiveMimeType = mimeType ?: if (isLocalhost && !isLocalhostMp4 && video.format != VideoType.DASH && video.format != VideoType.CONTAINER) {
                     androidx.media3.common.MimeTypes.APPLICATION_M3U8
                 } else null
                 if (effectiveMimeType != null) setMimeType(effectiveMimeType)
@@ -277,8 +276,8 @@ class KiwamiPlayerManager(
             DefaultMediaSourceFactory(localDataSourceFactory, extractorsFactory)
                 .setSubtitleParserFactory(assParserFactory)
                 .setDrmSessionManagerProvider(drmProvider)
-        } else if (isLocalhostTorrent || isLocalhost) {
-            // Direct upstream for localhost streams (torrents and local extension proxies)
+        } else if (isLocalhost) {
+            // Direct upstream for localhost streams from local extension proxies
             // - avoids double writing to flash via VideoCache and avoids Range request issues with NanoHTTPD
             DefaultMediaSourceFactory(upstream, extractorsFactory)
                 .setSubtitleParserFactory(assParserFactory)
@@ -353,19 +352,15 @@ class KiwamiPlayerManager(
     ): ExoPlayer {
         releaseExoPlayer()
 
-        val uri = currentMediaItem?.localConfiguration?.uri
-        val isTorrentStream = StreamTypeDetector.isTorrentStream(uri)
-        val targetBufferBytes = if (isTorrentStream) 48 * 1024 * 1024 else androidx.media3.common.C.LENGTH_UNSET
-        val maxBufferMs = if (isTorrentStream) 60_000 else DEFAULT_MAX_BUFFER_MS
         val loadControl = DefaultLoadControl.Builder()
             .setBackBuffer(BACK_BUFFER_DURATION_MS, false)
             .setBufferDurationsMs(
                 DEFAULT_MIN_BUFFER_MS,
-                maxBufferMs,
+                DEFAULT_MAX_BUFFER_MS,
                 BUFFER_FOR_PLAYBACK_MS,
                 BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
             )
-            .setTargetBufferBytes(targetBufferBytes)
+            .setTargetBufferBytes(androidx.media3.common.C.LENGTH_UNSET)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 

@@ -7,7 +7,6 @@ import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import nox.kiwami.addons.download.DownloadAddonManager
-import nox.kiwami.torrent.TorrentServerManager
 import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.connections.discord.Discord
@@ -61,7 +60,6 @@ class App : Application(), GraphProvider<AppGraph> {
     private lateinit var animeExtensionManager: AnimeExtensionManager
     private lateinit var mangaExtensionManager: MangaExtensionManager
     private lateinit var novelExtensionManager: NovelExtensionManager
-    private lateinit var torrentServerManager: TorrentServerManager
     private lateinit var downloadAddonManager: DownloadAddonManager
 
     init {
@@ -140,14 +138,7 @@ class App : Application(), GraphProvider<AppGraph> {
             NovelSources.init(novelExtensionManager.allInstalledExtensionsFlow)
         }
         applicationScope.launch(Dispatchers.IO) {
-            torrentServerManager = Injekt.get()
             downloadAddonManager = Injekt.get()
-            launch {
-                delay(5000)
-                if (torrentServerManager.isAvailable()) {
-                    torrentServerManager.start()
-                }
-            }
             downloadAddonManager.init()
             if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) {
                 CommentsAPI.fetchAuthToken(this@App)

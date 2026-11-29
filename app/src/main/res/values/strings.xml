@@ -1,15 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en-rUS">
 
-    <string name="play_magnet_or_torrent">Play Torrent / Magnet</string>
-    <string name="play_magnet_or_torrent_desc">Directly stream torrents and magnet links without downloading the full file</string>
-    <string name="enter_magnet_link">Enter Magnet URL or Torrent link</string>
-    <string name="torrent_link_anilist_hint">Link to AniList entry for tracking (optional)</string>
-    <string name="torrent_link_button">Link</string>
-    <string name="torrent_link_search_title">Link Torrent to Anime</string>
-    <string name="torrent_link_search_hint">Search AniList…</string>
-    <string name="torrent_linked_to">Linked: %1$s</string>
-    <string name="torrent_no_results">No results found.</string>
-    <string name="play_via_torrent_magnet">Play via Torrent / Magnet</string>
 
     <string name="preference_file_key" translatable="false">kiwamiprefs</string>
 
@@ -983,7 +973,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="no_hidden_items">No Hidden Items</string>
     <string name="download_addon_not_installed">Download Add-on not installed</string>
     <string name="would_you_like_to_install">Would you like to install it?</string>
-    <string name="torrent_addon_not_available">Torrent Add-on not available</string>
     <string name="download_subtitle">Download Subtitle</string>
     <string name="download_audio_tracks">Download Audio Tracks</string>
     <string name="no_video_selected">No video selected</string>
@@ -1110,21 +1099,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="data_saver_image_format_jpeg">Convert to JPEG</string>
     <string name="data_saver_image_format_info">When disabled, images are converted to WebP format. When enabled, images are converted to JPEG</string>
 
-    <!-- Torrent Settings -->
-    <string name="torrent_settings">Torrent Settings</string>
-    <string name="torrent_settings_desc">Configure built-in torrent engine settings</string>
-    <string name="torrent_encryption">Strict Encryption</string>
-    <string name="torrent_encryption_desc">Force encryption for all outgoing/incoming peer connections</string>
-    <string name="torrent_wifi_only">WiFi Only</string>
-    <string name="torrent_wifi_only_desc">Only stream and download torrents when connected to WiFi</string>
-    <string name="torrent_download_speed">Download Speed Limit</string>
-    <string name="torrent_upload_speed">Upload Speed Limit</string>
-    <string name="torrent_max_connections">Max Connections Limit</string>
-    <string name="torrent_battery_saving">Battery Saving</string>
-    <string name="torrent_battery_saving_desc">Pause torrent service when battery is low or not charging</string>
-    <string name="torrent_port">Incoming Port</string>
-    <string name="torrent_disable_utp">Disable UDP (uTP)</string>
-    <string name="torrent_disable_utp_desc">Disable UDP socket connections to save CPU and reduce heating. Forces TCP-only connections.</string>
 
     <string name="ext_installer_shizuku_stopped">Shizuku is not running or has stopped.</string>
 
@@ -1199,17 +1173,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="time">Time</string>
     <string name="status_sub_off">Subtitles: Off</string>
 
-    <string name="torrent_folder_hint">Folder / Season</string>
-    <string name="torrent_folder_all">All Folders</string>
-    <string name="torrent_unlinked">Unlinked</string>
-    <string name="torrent_enter_url_or_magnet">Please enter a magnet link or torrent URL</string>
-    <string name="torrent_pasted_clipboard">Pasted torrent from clipboard</string>
-    <string name="torrent_link_season_hint">Link %1$s to AniList entry</string>
-    <string name="torrent_link_season_button">Link Season</string>
-    <string name="torrent_unlink_season_button">Unlink Season</string>
-    <string name="torrent_unlink_all_button">Unlink All</string>
-    <string name="torrent_seasons_linked">%1$d seasons linked</string>
-    <string name="torrent_select_season_to_link">Select a season above to manage links</string>
     <string name="screenshot_saved">Screenshot saved to Pictures/Kiwami</string>
     <string name="video_not_ready">Video not ready</string>
 

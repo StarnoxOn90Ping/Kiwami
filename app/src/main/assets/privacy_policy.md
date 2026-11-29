@@ -6,7 +6,7 @@ Last updated: November 10, 2026
 
 This policy explains what Kiwami does with your information. Kiwami is an AniList tracking client for Android. It is an independent fork of [Dantotsu](https://git.rebelonion.dev/rebelonion/Dantotsu) and is not operated by the Dantotsu developers.
 
-The short version: Kiwami keeps what it needs on your device, talks only to the services you choose to use, and does not sell your data.
+Kiwami keeps what it needs on your device, talks only to the services you choose to use, and does not sell your data.
 
 ## Information stored on your device
 

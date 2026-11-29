@@ -7,7 +7,6 @@ import nox.kiwami.addons.download.DownloadAddonManager
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.media.manga.MangaCache
 import nox.kiwami.parsers.novel.NovelExtensionManager
-import nox.kiwami.torrent.TorrentServerManager
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences
@@ -38,7 +37,6 @@ class MetroInteropModule(
     private val animeExtensionManager: AnimeExtensionManager,
     private val mangaExtensionManager: MangaExtensionManager,
     private val novelExtensionManager: NovelExtensionManager,
-    private val torrentServerManager: TorrentServerManager,
     private val downloadAddonManager: DownloadAddonManager,
     private val animeSourceManager: AnimeSourceManager,
     private val mangaSourceManager: MangaSourceManager,
@@ -66,7 +64,6 @@ class MetroInteropModule(
         addSingleton(animeExtensionManager)
         addSingleton(mangaExtensionManager)
         addSingleton(novelExtensionManager)
-        addSingleton(torrentServerManager)
         addSingleton(downloadAddonManager)
 
         addSingleton(animeSourceManager)

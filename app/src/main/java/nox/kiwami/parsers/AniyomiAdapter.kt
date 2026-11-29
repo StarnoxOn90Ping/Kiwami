@@ -800,7 +800,7 @@ class VideoServerPassthrough(private val videoServer: VideoServer) : VideoExtrac
             if (format == null) {
                 if (StreamTypeDetector.isLocalMp4(urlObj)) {
                     format = VideoType.CONTAINER
-                } else if (StreamTypeDetector.isLocalhost(urlObj) && !StreamTypeDetector.isTorrentStream(urlObj)) {
+                } else if (StreamTypeDetector.isLocalhost(urlObj)) {
                     if (StreamTypeDetector.isLocalDash(urlObj)) {
                         format = VideoType.DASH
                     } else {
@@ -823,10 +823,7 @@ class VideoServerPassthrough(private val videoServer: VideoServer) : VideoExtrac
                 format = VideoType.CONTAINER
             }
         } catch (malformed: MalformedURLException) {
-            if (videoUrl.startsWith("magnet:") || videoUrl.endsWith(".torrent"))
-                format = VideoType.CONTAINER
-            else
-                throw malformed
+            throw malformed
         }
         val headersMap: Map<String, String> =
             aniVideo.headers?.toMultimap()?.mapValues { it.value.joinToString() } ?: mapOf()

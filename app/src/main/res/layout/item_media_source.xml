@@ -372,16 +372,6 @@
                 android:layout_weight="1" />
 
             <ImageView
-                android:id="@+id/mediaTorrentButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_source_icon_button"
-                android:padding="10dp"
-                app:srcCompat="@drawable/ic_round_magnet_24"
-                app:tint="?attr/colorOnBackground"
-                tools:ignore="ContentDescription,ImageContrastCheck" />
-
-            <ImageView
                 android:id="@+id/mediaNestedButton"
                 android:layout_width="40dp"
                 android:layout_height="40dp"

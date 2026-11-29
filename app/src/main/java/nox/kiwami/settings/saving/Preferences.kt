@@ -208,7 +208,6 @@ enum class PrefName(val data: Pref) {
     Pip(Pref(Location.Player, Boolean::class, true)),
     RotationPlayer(Pref(Location.Player, Boolean::class, true)),
     DefaultLandscapePlayer(Pref(Location.Player, Boolean::class, true)),
-    TorrentEnabled(Pref(Location.Player, Boolean::class, false)),
     UseAdditionalCodec(Pref(Location.Player, Boolean::class, false)),
     AutoSelectServer(Pref(Location.Player, Boolean::class, false)),
 
@@ -327,12 +326,4 @@ enum class PrefName(val data: Pref) {
     Socks5ProxyUsername(Pref(Location.Protected, String::class, "")),
     Socks5ProxyPassword(Pref(Location.Protected, String::class, "")),
 
-    TorrentEncryption(Pref(Location.Player, Boolean::class, false)),
-    TorrentWifiOnly(Pref(Location.Player, Boolean::class, false)),
-    TorrentDownloadSpeedLimit(Pref(Location.Player, Int::class, 0)),
-    TorrentUploadSpeedLimit(Pref(Location.Player, Int::class, 0)),
-    TorrentMaxConnections(Pref(Location.Player, Int::class, 108)),
-    TorrentBatterySaving(Pref(Location.Player, Boolean::class, false)),
-    TorrentPort(Pref(Location.Player, Int::class, 0)),
-    TorrentDisableUtp(Pref(Location.Player, Boolean::class, false)),
 }

@@ -124,7 +124,6 @@ class AnimeWatchAdapter(
         if (TrackerList.isActive()) {
             binding.sourceCardHost.isGone = true
             binding.legacyDropdownHolder.isGone = true
-            binding.mediaTorrentButton.isGone = true
         }
 
         binding.faqbutton.setOnClickListener {
@@ -264,15 +263,6 @@ class AnimeWatchAdapter(
             }
         }
 
-
-        binding.mediaTorrentButton.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            fragment.openDirectTorrent()
-        }
-        binding.mediaTorrentButton.setOnLongClickListener {
-            toast(fragment.getString(R.string.play_via_torrent_magnet))
-            true
-        }
 
         binding.mediaNestedButton.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
