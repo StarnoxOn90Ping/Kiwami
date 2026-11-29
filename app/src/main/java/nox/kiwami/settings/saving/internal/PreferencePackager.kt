@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import nox.kiwami.settings.saving.PrefManager
+import nox.kiwami.util.Logger
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
@@ -38,6 +39,7 @@ class PreferencePackager {
                         }
                     }
                 } catch (e: Exception) {
+                    Logger.log(e)
                 }
             }
             val gson = Gson()

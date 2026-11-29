@@ -15,6 +15,7 @@ import nox.kiwami.parsers.novel.isSameNovelExtension
 import nox.kiwami.parsers.novel.preferenceKey
 import nox.kiwami.snackString
 import nox.kiwami.themes.ThemeManager
+import nox.kiwami.util.Logger
 import eu.kanade.tachiyomi.PreferenceScreen
 import eu.kanade.tachiyomi.data.preference.SharedPreferencesDataStore
 import eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText.Companion.setIncognito
@@ -43,7 +44,9 @@ class NovelSourcePreferencesFragment : PreferenceFragmentCompat() {
         super.onDestroyView()
         try {
             onCloseAction?.invoke()
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Logger.log(e)
+        }
     }
 
     private fun populateNovelPreferenceScreen(): PreferenceScreen {

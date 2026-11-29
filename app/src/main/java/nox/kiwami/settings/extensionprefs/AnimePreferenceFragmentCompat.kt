@@ -14,6 +14,7 @@ import nox.kiwami.R
 import nox.kiwami.getThemeColor
 import nox.kiwami.snackString
 import nox.kiwami.themes.ThemeManager
+import nox.kiwami.util.Logger
 import eu.kanade.tachiyomi.PreferenceScreen
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.data.preference.SharedPreferencesDataStore
@@ -45,6 +46,7 @@ class AnimeSourcePreferencesFragment : PreferenceFragmentCompat() {
         try {
             onCloseAction?.invoke()
         } catch (e: Exception) {
+            Logger.log(e)
         }
     }
 

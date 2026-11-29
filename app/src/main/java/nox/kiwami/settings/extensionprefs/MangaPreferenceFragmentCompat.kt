@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText.Companion.setIncogn
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import nox.kiwami.util.Logger
 
 class MangaSourcePreferencesFragment : PreferenceFragmentCompat() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -30,6 +31,7 @@ class MangaSourcePreferencesFragment : PreferenceFragmentCompat() {
         try {
             onCloseAction?.invoke()
         } catch (e: Exception) {
+            Logger.log(e)
         }
     }
 

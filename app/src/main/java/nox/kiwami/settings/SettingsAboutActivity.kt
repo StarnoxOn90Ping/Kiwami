@@ -148,6 +148,7 @@ class SettingsAboutActivity : AppCompatActivity() {
                                             cacheFile.writeText(online)
                                         }
                                     } catch (e: Exception) {
+                                        Logger.log(e)
                                     }
                                 }
                                 val saved = if (online == null) {
