@@ -152,6 +152,12 @@
 -dontwarn ca.mpreg.webgpuviewer.**
 
 #############################################
+# Image decoder (ca.mpreg:imagedecoder)
+#############################################
+-keep class ca.mpreg.imagedecoder.** { *; }
+-dontwarn ca.mpreg.imagedecoder.**
+
+#############################################
 # libass (io.github.peerless2012:ass-media / ass-kt)
 #############################################
 # libass is native code that calls back into Kotlin/Java classes, methods and fields through JNI.
