@@ -1,5 +1,7 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.media.TrackerList
+import nox.kiwami.connections.TrackerProgressDialog
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -204,14 +206,18 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                 }
             }
         })
-        sourcePill = SourcePillController(
-            pill = binding.sourcePill,
-            nameView = binding.sourcePillName,
-            status = binding.sourcePillStatus,
-            countView = binding.sourcePillCount,
-            recycler = binding.mediaSourceRecycler,
-            onOpen = { if (::headerAdapter.isInitialized) headerAdapter.openSourcePicker() }
-        ).also { it.bind() }
+        if (TrackerList.isActive()) {
+            binding.sourcePill.visibility = View.GONE
+        } else {
+            sourcePill = SourcePillController(
+                pill = binding.sourcePill,
+                nameView = binding.sourcePillName,
+                status = binding.sourcePillStatus,
+                countView = binding.sourcePillCount,
+                recycler = binding.mediaSourceRecycler,
+                onOpen = { if (::headerAdapter.isInitialized) headerAdapter.openSourcePicker() }
+            ).also { it.bind() }
+        }
         model.scrolledToTop.observe(viewLifecycleOwner) {
             if (it) binding.mediaSourceRecycler.scrollToPosition(0)
         }
@@ -817,6 +823,14 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
 
     fun onEpisodeClick(i: String) {
         model.continueMedia = false
+        if (TrackerList.isActive()) {
+            TrackerProgressDialog.show(requireContext(), media, i) {
+                if (_binding != null && ::episodeAdapter.isInitialized) {
+                    episodeAdapter.refreshWatchState()
+                }
+            }
+            return
+        }
         model.saveSelected(media.id, media.selected!!)
         model.onEpisodeClick(media, i, requireActivity().supportFragmentManager)
     }

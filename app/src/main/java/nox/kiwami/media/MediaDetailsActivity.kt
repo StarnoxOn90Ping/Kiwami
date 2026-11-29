@@ -592,8 +592,9 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             navBar.addTab(commentTab)
         }
         if (model.continueMedia == null && media.cameFromContinue) {
-            model.continueMedia = intent.getBooleanExtra("forceContinue", false) ||
-                PrefManager.getVal(PrefName.ContinueMedia)
+            model.continueMedia = !TrackerList.isActive() &&
+                (intent.getBooleanExtra("forceContinue", false) ||
+                    PrefManager.getVal(PrefName.ContinueMedia))
         }
         if (intent.getStringExtra("FRAGMENT_TO_LOAD") != null && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) selected = 2
         if (viewPager.currentItem != selected) viewPager.post {
@@ -733,7 +734,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             1 -> when (mediaType) {
                 SupportedMedia.ANIME -> AnimeWatchFragment()
                 SupportedMedia.MANGA -> MangaReadFragment()
-                SupportedMedia.NOVEL -> NovelReadFragment()
+                SupportedMedia.NOVEL -> if (TrackerList.isActive()) MangaReadFragment() else NovelReadFragment()
             }
 
             2 -> {

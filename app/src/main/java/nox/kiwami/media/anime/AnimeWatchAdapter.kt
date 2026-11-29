@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.media.TrackerList
 import android.content.Intent
 import android.net.Uri
 import android.view.LayoutInflater
@@ -119,6 +120,11 @@ class AnimeWatchAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val binding = holder.binding
         _binding = binding
+        if (TrackerList.isActive()) {
+            binding.sourceCardHost.isGone = true
+            binding.legacyDropdownHolder.isGone = true
+            binding.mediaTorrentButton.isGone = true
+        }
 
         binding.faqbutton.setOnClickListener {
             startActivity(
@@ -645,10 +651,10 @@ class AnimeWatchAdapter(
                         binding.root.context.getString(R.string.source_not_found)
                 }
 
-                binding.sourceNotFound.isGone = sourceFound
-                binding.faqbutton.isGone = sourceFound
+                binding.sourceNotFound.isGone = sourceFound || TrackerList.isActive()
+                binding.faqbutton.isGone = sourceFound || TrackerList.isActive()
 
-                if (!sourceFound && PrefManager.getVal(PrefName.SearchSources) && autoSelect) {
+                if (!sourceFound && !TrackerList.isActive() && PrefManager.getVal(PrefName.SearchSources) && autoSelect) {
                     if (binding.mediaSource.adapter.count > media.selected!!.sourceIndex + 1) {
                         val nextIndex = media.selected!!.sourceIndex + 1
                         binding.mediaSource.setText(

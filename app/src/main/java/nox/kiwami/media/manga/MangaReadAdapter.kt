@@ -1,5 +1,6 @@
 package nox.kiwami.media.manga
 
+import nox.kiwami.media.TrackerList
 import android.content.Intent
 import android.view.LayoutInflater
 import android.view.HapticFeedbackConstants
@@ -98,6 +99,10 @@ class MangaReadAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val binding = holder.binding
         _binding = binding
+        if (TrackerList.isActive()) {
+            binding.sourceCardHost.isGone = true
+            binding.legacyDropdownHolder.isGone = true
+        }
         binding.sourceTitle.setText(R.string.chaps)
 
         binding.faqbutton.setOnClickListener {
@@ -522,11 +527,11 @@ class MangaReadAdapter(
                         binding.root.context.getString(R.string.source_not_found)
                 }
 
-                binding.sourceNotFound.isGone = sourceFound
-                binding.faqbutton.isGone = sourceFound
+                binding.sourceNotFound.isGone = sourceFound || TrackerList.isActive()
+                binding.faqbutton.isGone = sourceFound || TrackerList.isActive()
 
 
-                if (!sourceFound && PrefManager.getVal(PrefName.SearchSources) && autoSelect) {
+                if (!sourceFound && !TrackerList.isActive() && PrefManager.getVal(PrefName.SearchSources) && autoSelect) {
                     if (binding.mediaSource.adapter.count > media.selected!!.sourceIndex + 1) {
                         val nextIndex = media.selected!!.sourceIndex + 1
                         binding.mediaSource.setText(

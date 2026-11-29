@@ -1,5 +1,7 @@
 package nox.kiwami.media.manga
 
+import nox.kiwami.media.TrackerList
+import nox.kiwami.connections.TrackerProgressDialog
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
@@ -208,14 +210,18 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                 }
             }
         })
-        sourcePill = SourcePillController(
-            pill = binding.sourcePill,
-            nameView = binding.sourcePillName,
-            status = binding.sourcePillStatus,
-            countView = binding.sourcePillCount,
-            recycler = binding.mediaSourceRecycler,
-            onOpen = { if (::headerAdapter.isInitialized) headerAdapter.openSourcePicker() }
-        ).also { it.bind() }
+        if (TrackerList.isActive()) {
+            binding.sourcePill.visibility = View.GONE
+        } else {
+            sourcePill = SourcePillController(
+                pill = binding.sourcePill,
+                nameView = binding.sourcePillName,
+                status = binding.sourcePillStatus,
+                countView = binding.sourcePillCount,
+                recycler = binding.mediaSourceRecycler,
+                onOpen = { if (::headerAdapter.isInitialized) headerAdapter.openSourcePicker() }
+            ).also { it.bind() }
+        }
         model.scrolledToTop.observe(viewLifecycleOwner) {
             if (it) binding.mediaSourceRecycler.scrollToPosition(0)
         }
@@ -232,7 +238,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                 progress = View.GONE
                 binding.mediaInfoProgressBar.visibility = progress
 
-                if (media.format in setOf("MANGA", "ONE SHOT", "MANHWA", "MANHUA", "ONE_SHOT", "DOUJINSHI") || (media.format == "LOCAL" && media.manga != null)) {
+                if (media.format in setOf("MANGA", "ONE SHOT", "MANHWA", "MANHUA", "ONE_SHOT", "DOUJINSHI") || (media.format == "LOCAL" && media.manga != null) || (TrackerList.isActive() && media.format in setOf("NOVEL", "LIGHT_NOVEL"))) {
                     if (media.format != "LOCAL" || media.selected == null) {
                         media.selected = model.loadSelected(media)
                     }
@@ -674,6 +680,14 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
 
     fun onMangaChapterClick(i: MangaChapter) {
         model.continueMedia = false
+        if (TrackerList.isActive()) {
+            TrackerProgressDialog.show(requireContext(), media, i.number) {
+                if (_binding != null && ::chapterAdapter.isInitialized) {
+                    chapterAdapter.refreshReadState()
+                }
+            }
+            return
+        }
         media.manga?.chapters?.get(i.uniqueNumber())?.let {
             media.manga?.selectedChapter = i
             model.saveSelected(media.id, media.selected!!)

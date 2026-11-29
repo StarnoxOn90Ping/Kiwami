@@ -1,5 +1,7 @@
 package nox.kiwami.media.comments
 
+import nox.kiwami.media.TrackerList
+import nox.kiwami.connections.TrackerProgressDialog
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Context.INPUT_METHOD_SERVICE
@@ -503,6 +505,11 @@ class CommentsFragment : Fragment() {
         val model: MediaDetailsViewModel by activityViewModels()
         val currentMedia = model.getMedia().value ?: return
 
+        if (TrackerList.isActive()) {
+            TrackerProgressDialog.show(requireActivity(), currentMedia, targetTag) {}
+            return
+        }
+
         if (isAnime) {
             val ep = currentMedia.anime?.episodes?.getEpisode(targetTag)
             if (ep != null) {
@@ -526,6 +533,11 @@ class CommentsFragment : Fragment() {
     fun onTagClicked(tag: String) {
         val model: MediaDetailsViewModel by activityViewModels()
         val currentMedia = model.getMedia().value ?: return
+
+        if (TrackerList.isActive()) {
+            TrackerProgressDialog.show(requireActivity(), currentMedia, tag) {}
+            return
+        }
 
         if (isAnime) {
             val ep = currentMedia.anime?.episodes?.getEpisode(tag)

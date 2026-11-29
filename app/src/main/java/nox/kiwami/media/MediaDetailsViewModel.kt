@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import nox.kiwami.R
 import nox.kiwami.client
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.TrackerProgressDialog
+import nox.kiwami.currActivity
 import nox.kiwami.currContext
 import nox.kiwami.media.anime.Episode
 import nox.kiwami.media.anime.SelectorDialogFragment
@@ -346,6 +348,11 @@ class MediaDetailsViewModel : ViewModel() {
     }
 
     suspend fun loadEpisodes(media: Media, i: Int, invalidate: Boolean = false) {
+        if (TrackerList.isActive()) {
+            epsLoaded[i] = TrackerList.animeEpisodes(media)
+            episodes.postValue(epsLoaded)
+            return
+        }
         val isOffline = watchSources?.get(i) is OfflineAnimeParser
         val current = epsLoaded[i]
         if (current.isNullOrEmpty() || invalidate || isOffline) {
@@ -556,6 +563,13 @@ class MediaDetailsViewModel : ViewModel() {
         isDownload: Boolean = false,
         episodes: ArrayList<String> = arrayListOf()
     ) {
+        if (TrackerList.isActive()) {
+            Handler(Looper.getMainLooper()).post {
+                val activity = currActivity() ?: return@post
+                TrackerProgressDialog.show(activity, media, i) {}
+            }
+            return
+        }
         Handler(Looper.getMainLooper()).post {
             if (manager.findFragmentByTag("dialog") == null && !manager.isDestroyed && !manager.isStateSaved) {
                 if(episodes.isEmpty()){
@@ -600,6 +614,11 @@ class MediaDetailsViewModel : ViewModel() {
     }
 
     suspend fun loadMangaChapters(media: Media, i: Int, invalidate: Boolean = false) {
+        if (TrackerList.isActive()) {
+            mangaLoaded[i] = TrackerList.mangaChapters(media)
+            mangaChapters.postValue(mangaLoaded)
+            return
+        }
         Logger.log("Loading Manga Chapters : $mangaLoaded")
         val isOffline = mangaReadSources?.get(i) is OfflineMangaParser
         val current = mangaLoaded[i]
