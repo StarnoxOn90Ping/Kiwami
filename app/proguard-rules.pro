@@ -58,13 +58,12 @@
 	*** typeParametersSerializers(...);
 	*** childSerializers(...);
 }
-            
+
 #############################################
 # Core App / Extensions
 #############################################
 
 -keep class nox.kiwami.** { *; }
--keep class nox.kiwami.download.DownloadsManager { *; }
 
 -keep class eu.kanade.** { *; }
 -keep class uy.kohesive.injekt.** { *; }
@@ -108,10 +107,8 @@
 #############################################
 
 -keep class com.google.gson.** { *; }
--keep class com.google.gson.reflect.TypeToken { *; }
 
 -keep class org.jsoup.** { *; }
--keepclassmembers class org.jsoup.nodes.Document { *; }
 
 -dontwarn org.json.**
 -keep class org.json.** { *; }
@@ -123,28 +120,12 @@
 
 -keep,allowoptimization class app.cash.quickjs.** { public protected *; }
 
--keep class rx.internal.util.unsafe.** { *; }
-
 -dontwarn sun.misc.Unsafe
 -dontwarn org.graalvm.nativeimage.**
 -dontwarn com.oracle.svm.core.annotate.**
 
-
-
-# Keep RxJava unsafe internals
--keep class rx.internal.util.unsafe.** { *; }
-
-# Keep fields (VERY IMPORTANT)
--keepclassmembers class rx.internal.util.unsafe.** {
-    long producerIndex;
-    long consumerIndex;
-}
-
-# Keep all rx internal operators (safe side)
+# RxJava reads its Unsafe fields by name, so its internals must stay intact
 -keep class rx.internal.** { *; }
-
-# Prevent stripping Unsafe usage
--dontwarn sun.misc.Unsafe
 
 #############################################
 # Charts (AAChart)
