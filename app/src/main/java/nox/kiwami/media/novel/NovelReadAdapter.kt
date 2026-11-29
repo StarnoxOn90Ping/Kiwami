@@ -1,5 +1,6 @@
 package nox.kiwami.media.novel
 
+import nox.kiwami.addons.download.DownloaderGate
 import android.content.Context
 import android.content.Intent
 import android.view.LayoutInflater
@@ -245,7 +246,8 @@ class NovelReadAdapter(
             if (fragment.media.format == "LOCAL") {
                 animeDownloadContainer.visibility = View.GONE
             } else {
-                animeDownloadContainer.visibility = View.VISIBLE
+                animeDownloadContainer.visibility =
+                    if (DownloaderGate.isEnabled()) View.VISIBLE else View.GONE
                 mediaDownloadTop.visibility = View.VISIBLE
                 mediaDownloadTop.setOnClickListener {
                     fragment.requireContext().customAlertDialog().apply {

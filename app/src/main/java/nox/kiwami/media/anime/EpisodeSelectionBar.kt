@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.addons.download.DownloaderGate
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -143,8 +144,12 @@ class EpisodeSelectionBar(
         if (onUnwatched != null) {
             actions.addView(action(R.drawable.ic_round_remove_red_eye_24, unwatchedLabel) { onUnwatched() })
         }
-        actions.addView(action(R.drawable.ic_download_24, "Download") { onDownload() })
-        actions.addView(action(R.drawable.ic_round_delete_24, "Delete") { onDelete() })
+        if (DownloaderGate.isEnabled()) {
+            actions.addView(action(R.drawable.ic_download_24, "Download") { onDownload() })
+        }
+        if (DownloaderGate.canOpenHub()) {
+            actions.addView(action(R.drawable.ic_round_delete_24, "Delete") { onDelete() })
+        }
 
         column.addView(header)
         column.addView(actions)

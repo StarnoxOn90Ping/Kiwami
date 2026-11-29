@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
 import nox.kiwami.connections.TrackerProgressDialog
 import android.annotation.SuppressLint
@@ -510,6 +511,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
     }
 
     fun multiDownload(episodeNumber: String? = null, n: Int) {
+        if (!DownloaderGate.require()) return
         val selected = media.userProgress
         val episodes = media.anime?.episodes?.values?.toList()
 
@@ -696,6 +698,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
     }
 
     private fun downloadSelectedEpisodes() {
+        if (!DownloaderGate.require()) return
         val toDownload = selectedEpisodesInOrder()
             .map { it.number }
             .filter { !episodeAdapter.isDownloaded(it) }
@@ -888,6 +891,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
     }
 
     fun onAnimeEpisodesDownload(episodesToDownload: ArrayList<String>) {
+        if (!DownloaderGate.require()) return
         if (PrefManager.getVal<Boolean>(PrefName.DownloadWifiOnly) && !nox.kiwami.isWifiConnected(requireContext())) {
             snackString(getString(R.string.download_wifi_only_warning))
             return

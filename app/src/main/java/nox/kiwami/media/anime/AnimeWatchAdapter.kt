@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
 import android.content.Intent
 import android.net.Uri
@@ -368,6 +369,7 @@ class AnimeWatchAdapter(
                 }
 
                 downloadNo.setText("0")
+                if (!DownloaderGate.isEnabled()) animeDownloadContainer.visibility = View.GONE
                 if (media.format == "LOCAL") {
                     animeDownloadContainer.visibility = View.GONE
                     mediaWebviewContainer.visibility = View.GONE

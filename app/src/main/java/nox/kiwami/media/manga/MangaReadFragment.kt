@@ -1,5 +1,6 @@
 package nox.kiwami.media.manga
 
+import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
 import nox.kiwami.connections.TrackerProgressDialog
 import android.Manifest
@@ -458,6 +459,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
     }
 
     private fun downloadSelectedChapters() {
+        if (!DownloaderGate.require()) return
         val toDownload = selectedChaptersInOrder().filter {
             !isChapterDownloading(it) && !chapterAdapter.isDownloaded(it)
         }
@@ -493,6 +495,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
     }
 
     fun multiDownload(n: Int) {
+        if (!DownloaderGate.require()) return
         lifecycleScope.launch {
             val selected = media.userProgress ?: 0
             val chapters = media.manga?.chapters?.values?.toList()
@@ -697,6 +700,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
     }
 
     fun onMangaChapterDownloadClick(i: MangaChapter) {
+        if (!DownloaderGate.require()) return
         activity?.let {
             if (!isNotificationPermissionGranted()) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

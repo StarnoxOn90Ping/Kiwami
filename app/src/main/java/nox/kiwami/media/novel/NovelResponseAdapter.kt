@@ -1,5 +1,6 @@
 package nox.kiwami.media.novel
 
+import nox.kiwami.addons.download.DownloaderGate
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -62,6 +63,7 @@ class NovelResponseAdapter(
         list.filter { selectedLinks.contains(it.link) }
 
     fun downloadSelected(): Int {
+        if (!DownloaderGate.require()) return 0
         var started = 0
         selectedNovelsInOrder().forEach { novel ->
             if (activeDownloads.contains(novel.link) || isDownloaded(novel)) return@forEach
@@ -165,7 +167,9 @@ class NovelResponseAdapter(
         fun bind(novel: ShowResponse, position: Int) {
             binding.itemChapterNumber.text = novel.name
             
-            if (fragment.media.format == "LOCAL" || fragment.media.format == "LOCAL_NOVEL") {
+            if (fragment.media.format == "LOCAL" || fragment.media.format == "LOCAL_NOVEL" ||
+                (!DownloaderGate.isEnabled() && !isDownloaded(novel))
+            ) {
                 binding.itemDownload.visibility = View.GONE
             } else {
                 binding.itemDownload.visibility = View.VISIBLE

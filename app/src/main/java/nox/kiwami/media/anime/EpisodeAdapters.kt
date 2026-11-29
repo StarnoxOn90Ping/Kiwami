@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.addons.download.DownloaderGate
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -724,7 +725,7 @@ class EpisodeAdapter(
                 binding.itemDownloadStatus.visibility = View.GONE
                 binding.itemDownloadStatus.text = ""
             }
-            if (media.format == "LOCAL") {
+            if (media.format == "LOCAL" || (!DownloaderGate.isEnabled() && !downloadedEpisodes.contains(episodeNumber))) {
                 binding.itemDownload.visibility = View.GONE
             } else {
                 binding.itemDownload.visibility = View.VISIBLE

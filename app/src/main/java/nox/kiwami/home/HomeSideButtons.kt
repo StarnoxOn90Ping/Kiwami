@@ -1,5 +1,6 @@
 package nox.kiwami.home
 
+import nox.kiwami.addons.download.DownloaderGate
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.view.View
@@ -48,6 +49,7 @@ class HomeSideButtons(
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
+                    syncDownloadsVisibility()
                     render(DownloadActivityState.snapshot())
                     delay(if (wasActive) 450L else 1000L)
                 }
@@ -57,6 +59,21 @@ class HomeSideButtons(
 
     private fun openCalendar() {
         activity.startActivity(Intent(activity, AiringCalendarActivity::class.java))
+    }
+
+    private fun syncDownloadsVisibility() {
+        if (!started) return
+        val button = nav.downloadsButton
+        if (DownloaderGate.canOpenHub()) {
+            if (button.visibility != View.VISIBLE) {
+                button.alpha = 1f
+                button.scaleX = 1f
+                button.scaleY = 1f
+                button.visibility = View.VISIBLE
+            }
+        } else if (button.visibility != View.GONE) {
+            button.visibility = View.GONE
+        }
     }
 
     private fun adaptToScreenWidth() {
@@ -71,6 +88,10 @@ class HomeSideButtons(
         if (started) return
         started = true
         listOf(nav.calendarButton, nav.downloadsButton).forEachIndexed { i, v ->
+            if (v === nav.downloadsButton && !DownloaderGate.canOpenHub()) {
+                v.visibility = View.GONE
+                return@forEachIndexed
+            }
             v.visibility = View.VISIBLE
             v.scaleX = 0f
             v.scaleY = 0f

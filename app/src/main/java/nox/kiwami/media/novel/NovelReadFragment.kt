@@ -1,5 +1,6 @@
 package nox.kiwami.media.novel
 
+import nox.kiwami.addons.download.DownloaderGate
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -804,6 +805,7 @@ class NovelReadFragment : Fragment(),
     }
 
     private fun downloadSelectedNovels() {
+        if (!DownloaderGate.require()) return
         val started = novelResponseAdapter.downloadSelected()
         if (started == 0) {
             toast("Selected novels are already downloaded")
@@ -833,6 +835,7 @@ class NovelReadFragment : Fragment(),
     }
 
     fun multiDownload(n: Int) {
+        if (!DownloaderGate.require()) return
         lifecycleScope.launch {
             val selected = media.userProgress ?: 0
             val chapters = currentChapterResponses ?: return@launch

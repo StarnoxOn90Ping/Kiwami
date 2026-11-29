@@ -1,5 +1,6 @@
 package nox.kiwami.media.manga
 
+import nox.kiwami.addons.download.DownloaderGate
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -478,7 +479,7 @@ class MangaChapterAdapter(
                 binding.itemChapterTitle.text = ""
             }
 
-            if (media.format == "LOCAL") {
+            if (media.format == "LOCAL" || (!DownloaderGate.isEnabled() && !isDownloaded(chapter))) {
                 binding.itemDownload.visibility = View.GONE
                 return
             }
