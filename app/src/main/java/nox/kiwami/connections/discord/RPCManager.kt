@@ -121,7 +121,7 @@ object RPCManager {
 
     /**
      * Clear presence synchronously when the app is swiped from Recents.
-     * We use a dedicated Thread and strictly block process termination 
+     * We use a dedicated Thread and strictly block process termination
      * for up to 2 seconds to guarantee the HTTP request leaves the device.
      * This uses a raw OkHttp request to completely bypass Coroutine Mutexes
      * and suspend functions, which can easily deadlock during process death.
@@ -174,8 +174,8 @@ object RPCManager {
         }
         thread.start()
         
-        // Block the main thread for max 2 seconds. 
-        // This physically prevents Android from terminating the process 
+        // Block the main thread for max 2 seconds.
+        // This physically prevents Android from terminating the process
         // until the OkHttp request finishes or the 2 seconds elapse.
         try {
             thread.join(2000) 

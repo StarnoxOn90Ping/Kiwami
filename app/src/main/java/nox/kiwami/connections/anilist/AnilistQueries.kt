@@ -1205,7 +1205,7 @@ class AnilistQueries {
 
         sorted["Favourites"] = favMedia(anime, userId)
         sorted["Favourites"]?.sortWith(compareBy { it.userFavOrder })
-        //favMedia doesn't fill userProgress, so we need to fill it manually by searching :(
+        // favMedia doesn't fill userProgress, so it is filled manually by searching
         sorted["Favourites"]?.forEach { fav ->
             all.find { it.id == fav.id }?.let {
                 fav.userProgress = it.userProgress

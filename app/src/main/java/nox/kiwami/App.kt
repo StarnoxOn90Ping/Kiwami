@@ -292,9 +292,6 @@ class App : Application(), GraphProvider<AppGraph> {
     companion object {
         var instance: App? = null
 
-        /** Reference to the application context.
-         *
-         * USE WITH EXTREME CAUTION!**/
         var context: Context? = null
         fun currentContext(): Context? {
             return instance?.mFTActivityLifecycleCallbacks?.currentActivity ?: context

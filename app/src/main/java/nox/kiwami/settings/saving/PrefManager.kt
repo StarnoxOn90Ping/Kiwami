@@ -24,7 +24,8 @@ object PrefManager {
     private var animeDownloadsPreferences: SharedPreferences? = null
     private var protectedPreferences: SharedPreferences? = null
 
-    fun init(context: Context) {  //must be called in Application class or will crash
+    // Must be called in the Application class or it will crash
+    fun init(context: Context) {
         if (generalPreferences != null) return
         generalPreferences =
             context.getSharedPreferences(Location.General.location, Context.MODE_PRIVATE)

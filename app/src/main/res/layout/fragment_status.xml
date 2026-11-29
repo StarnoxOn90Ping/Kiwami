@@ -65,7 +65,7 @@
                 android:textSize="18sp"
                 tools:ignore="HardcodedText" />
 
- <!-- Don't worry about this people this is being controlled dynamically in AnilistLinkPreviewView.kt -->
+ <!-- Controlled dynamically in AnilistLinkPreviewView.kt -->
             <LinearLayout
                 android:id="@+id/linkPreviewContainer"
                 android:layout_width="match_parent"

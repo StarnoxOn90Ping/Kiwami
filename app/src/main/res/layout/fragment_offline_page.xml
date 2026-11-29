@@ -12,7 +12,6 @@
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- Add a LinearLayout or other ViewGroup as a direct child of SwipeRefreshLayout -->
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/localRefresh"
             android:layout_width="match_parent"

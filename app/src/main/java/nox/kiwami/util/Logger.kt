@@ -189,8 +189,6 @@ object Logger {
     fun readLogcat(maxLines: Int = 500): String {
         return try {
             val pid = android.os.Process.myPid()
-            // -d  → dump and exit (non-blocking)
-            // --pid → only lines from our process (API 24+, falls back gracefully on older)
             val process = Runtime.getRuntime().exec(
                 arrayOf("logcat", "-d", "--pid=$pid", "-v", "time")
             )

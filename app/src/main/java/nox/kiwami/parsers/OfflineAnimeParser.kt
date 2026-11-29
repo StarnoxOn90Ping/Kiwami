@@ -137,7 +137,7 @@ class OfflineVideoExtractor(private val videoServer: VideoServer) : VideoExtract
             videoServer.extraData?.get("title") ?: "",
             videoServer.extraData?.get("episode") ?: ""
         ) ?: emptyList()
-        //we need to return a "fake" video so that the app doesn't crash
+        // A fake video is returned so the app doesn't crash
         val video = Video(
             null,
             VideoType.CONTAINER,

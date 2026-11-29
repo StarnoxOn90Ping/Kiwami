@@ -23,7 +23,6 @@ object CustomMediaImages {
     private fun dir(context: Context): File =
         File(context.filesDir, "custom_media_images").apply { mkdirs() }
 
-    // ---- Global lookup -------------------------------------------------------------------
     // Every image loader in the app asks [overrideFor] first, so a custom cover/banner shows up
     // in lists, search, home, etc. AniList image URLs carry the media id in their file name
     // (".../cover/large/bx21-abc.jpg", ".../banner/21-abc.jpg"), which lets us find the override

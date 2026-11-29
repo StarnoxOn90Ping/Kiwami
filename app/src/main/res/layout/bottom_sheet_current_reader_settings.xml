@@ -171,7 +171,7 @@
             android:paddingEnd="20dp"
             android:paddingBottom="24dp">
 
-            <!-- ================= TAB 1: LAYOUT ================= -->
+            <!-- Tab 1: Layout -->
             <LinearLayout
                 android:id="@+id/tabLayoutContent"
                 android:layout_width="match_parent"
@@ -505,7 +505,7 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- ================= TAB 2: NAVIGATION ================= -->
+            <!-- Tab 2: Navigation -->
             <LinearLayout
                 android:id="@+id/tabNavContent"
                 android:layout_width="match_parent"
@@ -636,7 +636,7 @@
                     app:thumbTint="@color/button_switch_track" />
             </LinearLayout>
 
-            <!-- ================= TAB 3: DISPLAY ================= -->
+            <!-- Tab 3: Display -->
             <LinearLayout
                 android:id="@+id/tabDisplayContent"
                 android:layout_width="match_parent"
@@ -950,7 +950,7 @@
                     app:thumbTint="@color/button_switch_track" />
             </LinearLayout>
 
-            <!-- ================= TAB 4: DATA & PRELOAD ================= -->
+            <!-- Tab 4: Data & Preload -->
             <LinearLayout
                 android:id="@+id/tabDataContent"
                 android:layout_width="match_parent"
