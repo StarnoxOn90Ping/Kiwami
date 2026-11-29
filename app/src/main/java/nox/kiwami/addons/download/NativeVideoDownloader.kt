@@ -1051,9 +1051,6 @@ class NativeVideoDownloader(private val context: Context) : DownloadAddonApiV2 {
     }
 
     private fun calculateDynamicConcurrency(host: String): Int {
-        val lowerHost = host.lowercase()
-        if (lowerHost.contains("animepahe") || lowerHost.contains("sibnet") || lowerHost.contains("video.sibnet")) return 1
-
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
         val isLowRam = activityManager?.isLowRamDevice == true
         return if (isLowRam) 4 else 8

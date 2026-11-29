@@ -166,11 +166,7 @@ object ExtensionRepoMetaHelper {
                 "novel-extensions", "plugins", "tachiyomi-extensions", "aniyomi-extensions"
             )
             if (genericRepos.contains(repo.lowercase())) {
-                return when (owner.lowercase()) {
-                    "keiyoushi" -> "Keiyoushi"
-                    "aniyomiorg" -> "Aniyomi"
-                    else -> owner
-                }
+                return owner
             }
             return repo
         }

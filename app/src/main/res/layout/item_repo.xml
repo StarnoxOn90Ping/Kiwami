@@ -41,7 +41,7 @@
             android:textColor="?attr/colorPrimary"
             android:singleLine="true"
             android:ellipsize="end"
-            tools:text="https://github.com/keiyoushi/extensions" />
+            tools:text="username/repo/branch" />
 
     </LinearLayout>
 
