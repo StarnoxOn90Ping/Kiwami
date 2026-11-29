@@ -565,7 +565,7 @@ class AnimeDownloaderService : Service() {
                 } else {
                     Logger.log("Exception while downloading file: ${e.message}")
                     snackString("Exception while downloading file: ${e.message}")
-                    e.printStackTrace()
+                    Logger.log(e)
                     Injekt.get<CrashlyticsInterface>().logException(e)
                     if (!task.cancelled) {
                         DownloadHolds.holdFailed(task)
@@ -688,7 +688,7 @@ class AnimeDownloaderService : Service() {
                                 output.write(jsonString.toByteArray())
                             }
                         } catch (e: android.system.ErrnoException) {
-                            e.printStackTrace()
+                            Logger.log(e)
                             Toast.makeText(
                                 this@AnimeDownloaderService,
                                 "Error while saving: ${e.localizedMessage}",
@@ -699,7 +699,7 @@ class AnimeDownloaderService : Service() {
                 }
             } catch (e: Exception) {
                 Logger.log("Failed to save media info: ${e.message}")
-                e.printStackTrace()
+                Logger.log(e)
             }
         }
     }
@@ -737,7 +737,7 @@ class AnimeDownloaderService : Service() {
                 }
                 return@withContext file.uri.toString()
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         this@AnimeDownloaderService,

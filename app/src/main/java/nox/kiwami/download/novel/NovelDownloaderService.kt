@@ -539,7 +539,7 @@ class NovelDownloaderService : Service() {
                             output.write(jsonString.toByteArray())
                         }
                     } catch (e: android.system.ErrnoException) {
-                        e.printStackTrace()
+                        Logger.log(e)
                         Toast.makeText(this@NovelDownloaderService, "Error while saving: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                     }
                 }
@@ -563,7 +563,7 @@ class NovelDownloaderService : Service() {
                 }
                 file.uri.toString()
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@NovelDownloaderService, "Exception saving $name: ${e.message}", Toast.LENGTH_LONG).show()
                 }

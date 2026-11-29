@@ -97,6 +97,7 @@ import nox.kiwami.showSystemBarsRetractView
 import nox.kiwami.snackString
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.tryWith
+import nox.kiwami.util.Logger
 import nox.kiwami.util.customAlertDialog
 import com.alexvasilkov.gestures.views.GestureFrameLayout
 import com.bumptech.glide.Glide
@@ -1514,7 +1515,7 @@ class MangaReaderActivity : AppCompatActivity() {
                 Injekt.get<CrashlyticsInterface>().log("Failed to delete file $fileName")
                 Injekt.get<CrashlyticsInterface>().logException(e)
             }
-            e.printStackTrace()
+            Logger.log(e)
         }
         return null
     }

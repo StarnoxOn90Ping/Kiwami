@@ -45,6 +45,7 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.LauncherWrapper
+import nox.kiwami.util.Logger
 import nox.kiwami.util.StoragePermissions
 import kotlin.math.abs
 
@@ -159,7 +160,7 @@ class OnboardingActivity : AppCompatActivity() {
                     toast(getString(R.string.error_importing_settings))
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 toast(getString(R.string.error_importing_settings))
             }
         }

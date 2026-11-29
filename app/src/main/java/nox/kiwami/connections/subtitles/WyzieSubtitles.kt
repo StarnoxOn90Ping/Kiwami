@@ -53,7 +53,7 @@ object WyzieSubtitles {
                 })
 
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 emptyList()
             }
         }

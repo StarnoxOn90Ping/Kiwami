@@ -76,7 +76,7 @@ class TorrentServerService : Service() {
             manager.stop()
             applicationContext.cancelNotification(ID_TORRENT_SERVER)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
         }
         stopSelf()
         super.onTaskRemoved(rootIntent)
@@ -142,7 +142,7 @@ class TorrentServerService : Service() {
                     }
                 androidx.core.content.ContextCompat.startForegroundService(app, intent)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
             }
         }
 
@@ -154,7 +154,7 @@ class TorrentServerService : Service() {
                     }
                 Injekt.get<Application>().startService(intent)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
             }
         }
 

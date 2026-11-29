@@ -22,6 +22,7 @@ import nox.kiwami.databinding.ActivitySettingsDataBinding
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.download.storage.DownloadStorageActivity
 import nox.kiwami.download.storage.DownloadStorageStats
+import nox.kiwami.util.Logger
 import nox.kiwami.util.SizeFormatter
 import nox.kiwami.initActivity
 import nox.kiwami.media.MediaType
@@ -90,7 +91,7 @@ class SettingsDataActivity : AppCompatActivity() {
                             toast(getString(R.string.unknown_file_type))
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Logger.log(e)
                         toast(getString(R.string.error_importing_settings))
                     }
                 }
@@ -142,7 +143,7 @@ class SettingsDataActivity : AppCompatActivity() {
             val displayPath = getReadableDownloadPath(downloadsDirUri)
             binding.storageDirectoryText.text = "Downloads: $displayPath"
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
         }
     }
 
@@ -252,7 +253,7 @@ class SettingsDataActivity : AppCompatActivity() {
                 cacheDir?.deleteRecursively()
                 externalCacheDir?.deleteRecursively()
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
             }
             cacheSize = 0L
             withContext(Dispatchers.Main) {

@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.connections.github.Contributors
 import nox.kiwami.databinding.BottomSheetDevelopersBinding
+import nox.kiwami.util.Logger
 import kotlinx.coroutines.launch
 
 class DevelopersDialogFragment : BottomSheetDialogFragment() {
@@ -39,7 +40,7 @@ class DevelopersDialogFragment : BottomSheetDialogFragment() {
                 currentBinding.devsRecyclerView.visibility = View.VISIBLE
                 currentBinding.devsProgressBar.visibility = View.GONE
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 _binding?.devsProgressBar?.visibility = View.GONE
             }
         }

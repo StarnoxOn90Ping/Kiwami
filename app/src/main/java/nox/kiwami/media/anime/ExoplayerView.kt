@@ -987,7 +987,7 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
                         ?: 1
                     EpisodeMapper.mapEpisode(media, episodeNum, epObj)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Logger.log(e)
                 }
             }
         }

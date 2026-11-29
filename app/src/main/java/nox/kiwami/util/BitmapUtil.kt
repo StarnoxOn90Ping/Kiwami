@@ -51,7 +51,7 @@ object BitmapUtil {
                     bitmap?.let { bitmapCache.put(cacheName, it) }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
             } finally {
                 inputStream?.close()
                 urlConnection?.disconnect()

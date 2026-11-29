@@ -324,7 +324,7 @@ class NativeVideoDownloader(private val context: Context) : DownloadAddonApiV2 {
                     session.hasError = true
                     session.failReason = e.message
                     Logger.log("Built-in: Parallel HLS download failed: ${e.message}")
-                    e.printStackTrace()
+                    Logger.log(e)
                 } finally {
                     if (tempFile.exists()) tempFile.delete()
                 }
@@ -458,7 +458,7 @@ class NativeVideoDownloader(private val context: Context) : DownloadAddonApiV2 {
                     activeSession?.hasError = true
                     activeSession?.failReason = e.message
                     Logger.log("Built-in: aria2/okhttp download failed: ${e.message}")
-                    e.printStackTrace()
+                    Logger.log(e)
                 } finally {
                     if (tempFile.exists()) tempFile.delete()
                 }
@@ -567,7 +567,7 @@ class NativeVideoDownloader(private val context: Context) : DownloadAddonApiV2 {
                     session.hasError = true
                     session.failReason = e.message
                     Logger.log("Built-in: Complex HLS download failed: ${e.message}")
-                    e.printStackTrace()
+                    Logger.log(e)
                 } finally {
                     localTempFiles.forEach { file ->
                         if (file.exists()) file.delete()

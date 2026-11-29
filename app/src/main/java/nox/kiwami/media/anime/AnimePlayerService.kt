@@ -12,6 +12,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import nox.kiwami.R
+import nox.kiwami.util.Logger
 
 @OptIn(UnstableApi::class)
 class AnimePlayerService : MediaSessionService() {
@@ -63,7 +64,7 @@ class AnimePlayerService : MediaSessionService() {
             try {
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
             }
         }
 
@@ -73,7 +74,7 @@ class AnimePlayerService : MediaSessionService() {
             try {
                 context.stopService(intent)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
             }
         }
     }

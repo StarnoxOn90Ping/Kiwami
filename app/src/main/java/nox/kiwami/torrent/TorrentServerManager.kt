@@ -157,7 +157,7 @@ class TorrentServerManager(private val context: Context) {
             Logger.log("TorrentServerManager started. Port: $serverPort")
         } catch (e: Exception) {
             Logger.log("Failed to start TorrentServerManager: ${e.message}")
-            e.printStackTrace()
+            Logger.log(e)
         }
     }
 
@@ -352,7 +352,7 @@ class TorrentServerManager(private val context: Context) {
             Logger.log("TorrentServerManager: Pre-buffering initial piece check = $success (ready for instant playback)")
             return true
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
             return false
         }
     }
@@ -385,7 +385,7 @@ class TorrentServerManager(private val context: Context) {
                 sessionManager.remove(handle)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
         }
     }
 
@@ -437,7 +437,7 @@ class TorrentServerManager(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
         }
         return null
     }
@@ -452,7 +452,7 @@ class TorrentServerManager(private val context: Context) {
                 Logger.log("TorrentServerManager: Paused active torrent $hash")
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
         }
     }
 
@@ -466,7 +466,7 @@ class TorrentServerManager(private val context: Context) {
                 Logger.log("TorrentServerManager: Resumed active torrent $hash")
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
         }
     }
 
@@ -487,7 +487,7 @@ class TorrentServerManager(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
         }
     }
 

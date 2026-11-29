@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
 import nox.kiwami.databinding.DialogOcrTranslationBinding
+import nox.kiwami.util.Logger
 import com.google.android.gms.common.moduleinstall.InstallStatusListener
 import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
@@ -103,7 +104,7 @@ class OcrTranslationBottomSheet : BottomSheetDialogFragment() {
                     dismiss()
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 if (!isAdded) return@launch
                 binding.ocrProgressBar.visibility = View.GONE
                 binding.ocrStatusText.visibility = View.GONE
@@ -201,7 +202,7 @@ class OcrTranslationBottomSheet : BottomSheetDialogFragment() {
                             }
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Logger.log(e)
                     }
                 }
 
@@ -210,7 +211,7 @@ class OcrTranslationBottomSheet : BottomSheetDialogFragment() {
                 }
                 text = processWithRecognizer(jpRecognizer, image)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 text = ""
             }
 
@@ -222,7 +223,7 @@ class OcrTranslationBottomSheet : BottomSheetDialogFragment() {
                     val latinRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                     processWithRecognizer(latinRecognizer, image)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Logger.log(e)
                     ""
                 }
             }

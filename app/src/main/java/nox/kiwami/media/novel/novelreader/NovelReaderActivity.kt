@@ -40,6 +40,7 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.tryWith
+import nox.kiwami.util.Logger
 import com.google.android.material.slider.Slider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1608,7 +1609,7 @@ class NovelReaderActivity : AppCompatActivity() {
                 Injekt.get<CrashlyticsInterface>().log("Failed to delete file $fileName")
                 Injekt.get<CrashlyticsInterface>().logException(e2)
             }
-            e.printStackTrace()
+            Logger.log(e)
         }
         return null
     }

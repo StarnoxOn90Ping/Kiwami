@@ -172,7 +172,6 @@ fun logError(e: Throwable, post: Boolean = true, snackbar: Boolean = true) {
         else
             toast(message)
     }
-    e.printStackTrace()
     Logger.log(e)
 }
 

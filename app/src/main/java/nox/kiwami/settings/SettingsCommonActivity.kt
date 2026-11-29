@@ -35,6 +35,7 @@ import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.toast
 import nox.kiwami.util.LauncherWrapper
+import nox.kiwami.util.Logger
 import nox.kiwami.util.StoragePermissions
 import nox.kiwami.util.customAlertDialog
 import androidx.lifecycle.lifecycleScope
@@ -92,7 +93,7 @@ class SettingsCommonActivity : AppCompatActivity() {
                             toast(getString(R.string.unknown_file_type))
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Logger.log(e)
                         toast(getString(R.string.error_importing_settings))
                     }
                 }

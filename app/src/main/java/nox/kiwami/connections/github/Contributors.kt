@@ -2,6 +2,7 @@ package nox.kiwami.connections.github
 
 import nox.kiwami.client
 import nox.kiwami.settings.Developer
+import nox.kiwami.util.Logger
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -28,7 +29,7 @@ class Contributors {
                 )
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
         }
 
         if (developers.none { it.name.equals(OWNER, ignoreCase = true) }) {

@@ -6,6 +6,7 @@ import android.os.Bundle
 import nox.kiwami.loadMedia
 import nox.kiwami.startMainActivity
 import nox.kiwami.themes.ThemeManager
+import nox.kiwami.util.Logger
 
 class UrlMedia : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,7 +38,7 @@ class UrlMedia : Activity() {
                 else -> handleFallbackScheme(data)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log(e)
             startMainActivity(this)
         }
     }

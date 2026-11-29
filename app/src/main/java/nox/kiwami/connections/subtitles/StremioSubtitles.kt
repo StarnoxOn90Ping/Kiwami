@@ -41,7 +41,7 @@ object StremioSubtitles {
                         }
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Logger.log(e)
                 }
             }
 
@@ -79,7 +79,7 @@ object StremioSubtitles {
                         }
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Logger.log(e)
                 }
             }
             allSubs

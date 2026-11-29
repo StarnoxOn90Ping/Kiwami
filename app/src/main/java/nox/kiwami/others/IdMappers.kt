@@ -36,7 +36,7 @@ object IdMappers {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 null
             }
         }
@@ -82,7 +82,7 @@ object IdMappers {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 null
             }
         }

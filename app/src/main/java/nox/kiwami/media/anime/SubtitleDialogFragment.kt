@@ -43,6 +43,7 @@ import nox.kiwami.parsers.SubtitleType
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.toast
+import nox.kiwami.util.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -214,13 +215,13 @@ class SubtitleDialogFragment : BottomSheetDialogFragment() {
                             media.idIMDB = imdb
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Logger.log(e)
                     }
                 }
                 try {
                     currentSeasonEpisode = EpisodeMapper.mapEpisode(media, actualEpisodeNum, ep)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Logger.log(e)
                 }
             }
         }
@@ -549,21 +550,21 @@ class SubtitleDialogFragment : BottomSheetDialogFragment() {
                     )
                     onlineSubs.addAll(openSubRest)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Logger.log(e)
                 }
                 if (imdbId != null) {
                     try {
                         val wyzieSubs = WyzieSubtitles.getWyzieSubtitles(imdbId, seasonEpisode.season, seasonEpisode.episode)
                         onlineSubs.addAll(wyzieSubs)
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Logger.log(e)
                     }
 
                     try {
                         val subSourceSubs = SubSourceSubtitles.getSubtitles(imdbId, targetEpisodeNum, seasonEpisode.season)
                         onlineSubs.addAll(subSourceSubs)
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Logger.log(e)
                     }
 
                     try {
@@ -580,7 +581,7 @@ class SubtitleDialogFragment : BottomSheetDialogFragment() {
                         }
                         onlineSubs.addAll(uniqueStremio)
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Logger.log(e)
                     }
                 }
 
@@ -591,7 +592,7 @@ class SubtitleDialogFragment : BottomSheetDialogFragment() {
                     filterAndDisplayOnlineResults()
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.log(e)
                 withContext(Dispatchers.Main) {
                     binding.onlineLoadingLayout.isVisible = false
                     filterAndDisplayOnlineResults()
