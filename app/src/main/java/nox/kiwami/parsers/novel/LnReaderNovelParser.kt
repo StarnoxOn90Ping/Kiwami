@@ -107,7 +107,9 @@ class LnReaderNovelParser(
                     val pageRaw = engineCall("parsePage", """["${link.jsEscape()}", "1"]""")
                     val pageObj = runCatching { Json.parseToJsonElement(pageRaw).jsonObject }.getOrNull()
                     extractChapters(pageObj?.get("chapters"))
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    Logger.log(e)
+                }
             }
 
             val links = chapters.map { ch ->

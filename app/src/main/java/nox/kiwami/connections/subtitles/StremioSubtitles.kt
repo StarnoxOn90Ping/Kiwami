@@ -75,7 +75,9 @@ object StremioSubtitles {
                                         allSubs.addAll(newSubs)
                                     }
                                 }
-                            } catch (_: Exception) {}
+                            } catch (e: Exception) {
+                                Logger.log(e)
+                            }
                         }
                     }
                 } catch (e: Exception) {

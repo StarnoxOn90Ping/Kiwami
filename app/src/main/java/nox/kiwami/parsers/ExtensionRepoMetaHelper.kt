@@ -328,7 +328,8 @@ object ExtensionRepoMetaHelper {
                         break
                     }
                 }
-            } catch (_: Throwable) {
+            } catch (e: Throwable) {
+                Logger.log(e)
             }
         }
 

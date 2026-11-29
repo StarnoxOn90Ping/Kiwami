@@ -21,6 +21,7 @@ import androidx.core.graphics.drawable.toBitmap
 import nox.kiwami.MainActivity
 import nox.kiwami.R
 import nox.kiwami.util.BitmapUtil
+import nox.kiwami.util.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -126,7 +127,9 @@ class ContinueWidget : AppWidgetProvider() {
                     appWidgetIds.forEach { appWidgetId ->
                         updateWidget(context, appWidgetManager, appWidgetId)
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    Logger.log(e)
+                }
             }
         }
 
