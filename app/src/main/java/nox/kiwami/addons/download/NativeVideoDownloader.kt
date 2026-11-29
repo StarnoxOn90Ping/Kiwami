@@ -1088,8 +1088,7 @@ class NativeVideoDownloader(private val context: Context) : DownloadAddonApiV2 {
                     while (reader.readLine() != null) {
                     }
                 }
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }.start()
 
         delay(500.milliseconds)

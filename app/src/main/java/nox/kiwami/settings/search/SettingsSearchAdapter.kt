@@ -58,8 +58,7 @@ class SettingsSearchAdapter(
             binding.searchResultIcon.setImageDrawable(
                 ContextCompat.getDrawable(context, item.icon)
             )
-        } catch (_: Exception) {
-        }
+        } catch (_: Exception) {}
 
         binding.searchResultLayout.setOnClickListener {
             if (onItemClick != null) {

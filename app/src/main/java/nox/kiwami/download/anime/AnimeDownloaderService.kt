@@ -433,8 +433,7 @@ class AnimeDownloaderService : Service() {
                     if (notifi) {
                         try {
                             notificationManager.notify(NOTIFICATION_ID, builder.build())
-                        } catch (_: SecurityException) {
-                        }
+                        } catch (_: SecurityException) {}
                     }
                 }
 

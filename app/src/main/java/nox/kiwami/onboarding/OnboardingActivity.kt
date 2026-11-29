@@ -395,8 +395,7 @@ class OnboardingActivity : AppCompatActivity() {
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                     .setData(Uri.parse("package:$packageName"))
             )
-        } catch (e: Exception) {
-        }
+        } catch (_: Exception) {}
     }
 
     private fun refreshStatuses() {

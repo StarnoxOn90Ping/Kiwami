@@ -159,11 +159,10 @@ class LocalVideoExtractor(
                     retriever.setDataSource(ctx, videoUri)
                     val heightStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
                     quality = heightStr?.toIntOrNull()
-                } catch (e: Exception) {
-                } finally {
+                } catch (_: Exception) {} finally {
                     try {
                         retriever.release()
-                    } catch (e: Exception) {}
+                    } catch (_: Exception) {}
                 }
             }
         }

@@ -668,8 +668,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                     Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                         .setData(android.net.Uri.parse("package:$packageName"))
                 )
-            } catch (e: Exception) {
-            }
+            } catch (_: Exception) {}
         }
         val airingAt = media.anime?.nextAiringEpisodeTime
         val next = media.anime?.nextAiringEpisode
