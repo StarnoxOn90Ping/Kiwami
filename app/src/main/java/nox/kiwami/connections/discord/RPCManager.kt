@@ -180,6 +180,7 @@ object RPCManager {
         try {
             thread.join(2000) 
         } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 
