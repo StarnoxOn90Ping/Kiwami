@@ -1,6 +1,5 @@
 package nox.kiwami.others.calc
 
-import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -30,7 +29,6 @@ object BiometricPromptUtils {
 
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 super.onAuthenticationSucceeded(result)
-                Log.d(TAG, "Authentication was successful")
                 processSuccess(result)
             }
         }

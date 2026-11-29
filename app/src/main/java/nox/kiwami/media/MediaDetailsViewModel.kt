@@ -2,7 +2,6 @@ package nox.kiwami.media
 
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -504,7 +503,6 @@ class MediaDetailsViewModel : ViewModel() {
 
         ep.extractors?.removeAll { java.util.Objects.isNull(it) }
         if (ep.extractors?.find { it.server.name == server || it.isPreferred } == null) {
-            Log.d("AnimeDownloader", "Loading Video Server for episode: ${ep.number}, selected server: $server")
             if(ep.extractors == null){
                 ep.extractors = mutableListOf(watchSources?.get(selected.sourceIndex)?.let {
                     selected.sourceIndex = selected.sourceIndex

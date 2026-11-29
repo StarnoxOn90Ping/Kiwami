@@ -9,7 +9,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -316,7 +315,6 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
                         Logger.log(e)
                         false
                     }
-                    Log.d("AnimeDownloader", "Loading Episode Server State: $success")
                     return success
                 }
                 fun startEpisodeDownload(episodeName: String, selectedServerName: String,
@@ -486,8 +484,6 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
                     media?.anime?.selectedEpisode = epKey
                     episode = ep
 
-                    Log.d("AnimeDownloader", "Downloading Episode: ${ep.number}, server: $selectedServerName")
-
                     // Some sources leave null entries in this list, which crashed the batch download.
                     ep.extractors?.removeAll { java.util.Objects.isNull(it) }
                     val selectedExtractor = ep.extractors?.find { it.server.name == selectedServerName }
@@ -500,7 +496,6 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
                     }
                 }
 
-                Log.d("AnimeDownloader", "Selected Server for watching: $selected")
                 if(episodes.isNullOrEmpty()){
                     fail(R.string.empty_episodes_list)
                 }
@@ -628,7 +623,7 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
                                                 false
                                             }
                                             if (!ok) {
-                                                Log.d("AnimeDownloader", "Error loading server $selectedServerName for episode $episodeName")
+                                                Logger.log("Error loading server $selectedServerName for episode $episodeName")
                                                 failedEpisodes.add(episodeName)
                                             }
                                         }
@@ -1206,7 +1201,6 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
                             media!!.selected!!.video = bindingAdapterPosition
                             model.saveSelected(media!!.id, media!!.selected!!)
                         }
-                        Log.d("AnimeDownloader", "Should start the player")
                         startExoplayer(media!!)
                     }
                 }

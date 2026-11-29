@@ -47,7 +47,6 @@ class MangaSourcePreferencesFragment : PreferenceFragmentCompat() {
             pref.isIconSpaceReserved = false
             if (pref is DialogPreference) {
                 pref.dialogTitle = pref.title
-                println("pref.dialogTitle: ${pref.dialogTitle}")
             }
 
             if (pref is EditTextPreference) {

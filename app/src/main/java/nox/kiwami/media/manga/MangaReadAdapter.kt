@@ -1,7 +1,6 @@
 package nox.kiwami.media.manga
 
 import android.content.Intent
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -86,7 +85,6 @@ class MangaReadAdapter(
         val customVals = PrefManager.getAllCustomValsForMedia("$mediaId$suffix")
         customVals.forEach { (key) ->
             PrefManager.removeCustomVal(key)
-            Log.d("PrefManager", "Removed key: $key")
         }
     }
 

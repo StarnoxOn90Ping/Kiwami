@@ -229,12 +229,6 @@ fun <T> lazyList(vararg objects: Pair<String, () -> T>): List<Lazier<T>> {
 }
 
 
-fun <T> T.printIt(pre: String = ""): T {
-    println("$pre$this")
-    return this
-}
-
-
 fun OkHttpClient.Builder.addGoogleDns() = (
         addGenericDns(
             "https://dns.google/dns-query",

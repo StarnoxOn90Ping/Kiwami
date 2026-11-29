@@ -54,7 +54,6 @@ object DrmDownloader {
     private const val TAG = "DrmDownloader"
 
     private fun log(message: String) {
-        Log.d(TAG, message)
         Logger.log(message)
     }
 

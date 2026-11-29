@@ -46,7 +46,6 @@ abstract class AnimeParser : BaseParser() {
 
         return when (domain) {
             else -> {
-                println("$name : No extractor found for: $domain | ${server.embed.url}")
                 null
             }
         }

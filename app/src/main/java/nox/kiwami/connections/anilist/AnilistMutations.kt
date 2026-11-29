@@ -275,7 +275,6 @@ class AnilistMutations {
             ${if (customList != null) ""","customLists":[${customList.joinToString { "\"$it\"" }}]""" else ""}
             ${if (advancedScores != null) ""","advancedScores":[${advancedScores.joinToString(",")}]""" else ""}
             }""".replace("\n", "").replace("""    """, "")
-        println(variables)
         executeQuery<JsonObject>(query, variables, show = true)
         CalendarRepository.onListEdited(mediaID, status, progress)
         Anilist.query.invalidateUserStatusCache()

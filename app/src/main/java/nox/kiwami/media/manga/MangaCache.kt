@@ -129,7 +129,6 @@ fun saveImage(
             val file = File(directory, filename)
 
             if (file.exists()) {
-                println("File already exists: ${file.absolutePath}")
                 return
             }
 
@@ -138,9 +137,9 @@ fun saveImage(
             }
         }
     } catch (e: FileNotFoundException) {
-        println("File not found: ${e.message}")
+        Logger.log(e)
     } catch (e: Exception) {
-        println("Exception while saving image: ${e.message}")
+        Logger.log(e)
     }
 }
 

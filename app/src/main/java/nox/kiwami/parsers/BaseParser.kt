@@ -165,7 +165,6 @@ abstract class BaseParser {
         var statusCode = 0
         var responseTime: Int? = null
         var responseMessage = ""
-        println("Pinging $name at $hostUrl")
         try {
             val request = Request.Builder()
                 .url(hostUrl)

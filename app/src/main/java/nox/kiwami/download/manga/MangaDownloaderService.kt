@@ -456,7 +456,7 @@ class MangaDownloaderService : Service() {
             }
             return file.length()
         } catch (e: Exception) {
-            println("Exception while saving image: ${e.message}")
+            Logger.log(e)
             snackString("Exception while saving image: ${e.message}")
             Injekt.get<CrashlyticsInterface>().logException(e)
             return 0L
@@ -523,7 +523,6 @@ class MangaDownloaderService : Service() {
     private suspend fun downloadImage(url: String, directory: DocumentFile, name: String): String? =
         withContext(Dispatchers.IO) {
             var connection: HttpURLConnection? = null
-            println("Downloading url $url")
             try {
                 connection = URL(url).openConnection() as HttpURLConnection
                 connection.connect()
