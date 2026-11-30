@@ -296,7 +296,16 @@ class MediaDetailsViewModel : ViewModel() {
     fun getKitsuEpisodes(): LiveData<Map<String, Episode>> = kitsuEpisodes
     suspend fun loadKitsuEpisodes(s: Media, force: Boolean = false) {
         tryWithSuspend {
-            if (kitsuEpisodes.value == null || force) kitsuEpisodes.postValue(Kitsu.getKitsuEpisodesDetails(s))
+            if (kitsuEpisodes.value == null || force) {
+                val cached = if (force) null else EpisodeMetadataCache.read("kitsu", s)
+                if (cached != null) {
+                    kitsuEpisodes.postValue(cached)
+                } else {
+                    val fetched = Kitsu.getKitsuEpisodesDetails(s)
+                    if (fetched != null) EpisodeMetadataCache.write("kitsu", s, fetched)
+                    kitsuEpisodes.postValue(fetched)
+                }
+            }
         }
     }
 
@@ -307,6 +316,11 @@ class MediaDetailsViewModel : ViewModel() {
     suspend fun loadAnifyEpisodes(s: Media, force: Boolean = false) {
         tryWithSuspend {
             if (anifyEpisodes.value == null || force) {
+                val cached = if (force) null else EpisodeMetadataCache.read("anify", s)
+                if (cached != null) {
+                    anifyEpisodes.postValue(cached)
+                    return@tryWithSuspend
+                }
                 val anilistId = s.id.takeIf { it != 0 }
                 val malId = s.idMAL
                 var episodes = Anify.fetchAndParseMetadata(anilistId = anilistId, malId = malId)
@@ -320,6 +334,7 @@ class MediaDetailsViewModel : ViewModel() {
                         }
                     }
                 }
+                EpisodeMetadataCache.write("anify", s, episodes)
                 anifyEpisodes.postValue(episodes)
             }
         }
