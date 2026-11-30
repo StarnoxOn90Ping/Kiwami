@@ -7,12 +7,16 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.databinding.DialogUserAgentBinding
 import nox.kiwami.databinding.FragmentLoginBinding
 import nox.kiwami.openLinkInBrowser
+import nox.kiwami.settings.SettingsDialogFragment
+import nox.kiwami.statusBarHeight
+import nox.kiwami.toPx
 import nox.kiwami.settings.saving.internal.PreferenceKeystore
 import nox.kiwami.settings.saving.internal.PreferencePackager
 import nox.kiwami.toast
@@ -39,6 +43,13 @@ class LoginFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        binding.loginSettingsContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = statusBarHeight + 8.toPx
+        }
+        binding.loginSettingsContainer.setOnClickListener {
+            SettingsDialogFragment.newInstance(SettingsDialogFragment.Companion.PageType.HOME)
+                .show(parentFragmentManager, "dialog")
+        }
         binding.loginButton.setOnClickListener { Anilist.loginIntent(requireActivity()) }
         binding.loginDiscord.setOnClickListener { openLinkInBrowser(getString(R.string.discord)) }
         binding.loginGithub.setOnClickListener { openLinkInBrowser(getString(R.string.github)) }

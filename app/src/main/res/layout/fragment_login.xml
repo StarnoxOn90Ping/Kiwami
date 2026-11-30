@@ -12,6 +12,25 @@
         android:visibility="gone"
         tools:ignore="ContentDescription" />
 
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/loginSettingsContainer"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="10dp"
+        android:backgroundTint="@color/nav_bg_inv"
+        app:cardCornerRadius="26dp">
+
+        <ImageView
+            android:id="@+id/loginSettings"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:contentDescription="@string/settings"
+            android:scaleType="center"
+            android:src="@drawable/ic_round_settings_24" />
+
+    </com.google.android.material.card.MaterialCardView>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
