@@ -36,7 +36,7 @@ import kotlin.math.pow
 @SingleIn(AppScope::class)
 class DownloadsManager(private val context: Context) {
     private val gson = Gson()
-    private val downloadsList = loadDownloads().toMutableList()
+    private val downloadsList = DownloadList(loadDownloads())
     private val changes = AtomicInteger()
     private var countedVersion = -1
     private val titleCounts = IntArray(MediaType.values().size)
@@ -180,8 +180,8 @@ class DownloadsManager(private val context: Context) {
     }
 
     fun getSize(downloadedType: DownloadedType): Double {
-        val index = downloadsList.indexOfFirst { it.titleName == downloadedType.titleName && it.chapterName == downloadedType.chapterName }
-        if (index == -1) return 0.0
+        val entry = downloadsList.firstOrNull { it.titleName == downloadedType.titleName && it.chapterName == downloadedType.chapterName }
+            ?: return 0.0
         if(downloadedType.size == null) {
             val episodeSize = bytesToDouble(
                 getDirSize(
@@ -191,7 +191,7 @@ class DownloadsManager(private val context: Context) {
                     downloadedType.chapterName
                 )
             )
-            downloadsList[index].size = episodeSize
+            entry.size = episodeSize
             saveDownloads()
             return episodeSize
         }
@@ -261,13 +261,12 @@ class DownloadsManager(private val context: Context) {
                 }
             }
         }
-        val iterator = downloadsList.iterator()
-        while (iterator.hasNext()) {
-            val download = iterator.next()
+        val stale = downloadsList.filter { download ->
             val downloadDir = directory?.findFolder(download.titleName)
-            if ((downloadDir?.exists() == false && download.type == type) || download.titleName.isBlank()) {
-                iterator.remove()
-            }
+            (downloadDir?.exists() == false && download.type == type) || download.titleName.isBlank()
+        }
+        if (stale.isNotEmpty()) {
+            downloadsList.removeAll { item -> stale.any { it === item } }
         }
     }
 
