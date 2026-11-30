@@ -33,6 +33,7 @@ enum class PrefName(val data: Pref) {
     ExtensionsEnabled(Pref(Location.General, Boolean::class, false)),
     ExtensionsConfirmed(Pref(Location.General, Boolean::class, false)),
     DownloaderEnabled(Pref(Location.General, Boolean::class, false)),
+    DownloadsHubUnlocked(Pref(Location.General, Boolean::class, false)),
     ContinueMedia(Pref(Location.General, Boolean::class, false)),
     SearchSources(Pref(Location.General, Boolean::class, false)),
     RecentlyListOnly(Pref(Location.General, Boolean::class, false)),

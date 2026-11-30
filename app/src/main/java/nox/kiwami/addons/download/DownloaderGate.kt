@@ -22,6 +22,13 @@ object DownloaderGate {
 
     fun canOpenHub(): Boolean = isEnabled() || hasSavedFiles()
 
+    fun isHubUnlocked(): Boolean =
+        isEnabled() || (PrefManager.getVal<Boolean>(PrefName.DownloadsHubUnlocked) && hasSavedFiles())
+
+    fun unlockHub() {
+        PrefManager.setVal(PrefName.DownloadsHubUnlocked, true)
+    }
+
     fun require(): Boolean {
         if (isEnabled()) return true
         toast(R.string.downloader_off)

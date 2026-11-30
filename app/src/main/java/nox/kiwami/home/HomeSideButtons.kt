@@ -11,12 +11,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import nox.kiwami.calendar.AiringCalendarActivity
+import nox.kiwami.R
 import nox.kiwami.databinding.ItemNavbarBinding
 import nox.kiwami.download.hub.DownloadActivityState
 import nox.kiwami.download.hub.DownloadArrowAnimator
 import nox.kiwami.download.hub.DownloadRingAnimator
 import nox.kiwami.download.hub.DownloadsActivity
 import nox.kiwami.util.ThemeSurface
+import nox.kiwami.util.customAlertDialog
 import nox.kiwami.util.setPressBounce
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -31,6 +33,7 @@ class HomeSideButtons(
     private val ring = DownloadRingAnimator(nav.downloadsProgress)
     private var wasActive = false
     private var started = false
+    private var settled = false
 
     fun attach() {
         if (ThemeSurface.isOled(activity)) {
@@ -42,14 +45,12 @@ class HomeSideButtons(
         nav.calendarButton.setPressBounce(0.82f)
         nav.downloadsButton.setPressBounce(0.82f)
         nav.calendarButton.setOnClickListener { openCalendar() }
-        nav.downloadsButton.setOnClickListener {
-            activity.startActivity(Intent(activity, DownloadsActivity::class.java))
-        }
+        nav.downloadsButton.setOnClickListener { onDownloadsClick() }
         adaptToScreenWidth()
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
-                    syncDownloadsVisibility()
+                    syncDownloadsLook()
                     render(DownloadActivityState.snapshot())
                     delay(if (wasActive) 450L else 1000L)
                 }
@@ -61,19 +62,41 @@ class HomeSideButtons(
         activity.startActivity(Intent(activity, AiringCalendarActivity::class.java))
     }
 
-    private fun syncDownloadsVisibility() {
-        if (!started) return
-        val button = nav.downloadsButton
-        if (DownloaderGate.canOpenHub()) {
-            if (button.visibility != View.VISIBLE) {
-                button.alpha = 1f
-                button.scaleX = 1f
-                button.scaleY = 1f
-                button.visibility = View.VISIBLE
-            }
-        } else if (button.visibility != View.GONE) {
-            button.visibility = View.GONE
+    private fun openDownloads() {
+        activity.startActivity(Intent(activity, DownloadsActivity::class.java))
+    }
+
+    private fun onDownloadsClick() {
+        if (DownloaderGate.isHubUnlocked()) {
+            openDownloads()
+            return
         }
+        if (DownloaderGate.hasSavedFiles()) {
+            activity.customAlertDialog().apply {
+                setTitle(R.string.downloads_off_title)
+                setMessage(R.string.downloads_off_with_files)
+                setPosButton(R.string.downloads_off_open) {
+                    DownloaderGate.unlockHub()
+                    syncDownloadsLook()
+                    openDownloads()
+                }
+                setNegButton(R.string.cancel)
+                show()
+            }
+        } else {
+            activity.customAlertDialog().apply {
+                setTitle(R.string.downloads_off_title)
+                setMessage(R.string.downloads_off_no_files)
+                setPosButton(R.string.ok)
+                show()
+            }
+        }
+    }
+
+    private fun syncDownloadsLook() {
+        if (!settled) return
+        val target = if (DownloaderGate.isHubUnlocked()) 1f else DISABLED_ALPHA
+        if (nav.downloadsButton.alpha != target) nav.downloadsButton.alpha = target
     }
 
     private fun adaptToScreenWidth() {
@@ -88,20 +111,21 @@ class HomeSideButtons(
         if (started) return
         started = true
         listOf(nav.calendarButton, nav.downloadsButton).forEachIndexed { i, v ->
-            if (v === nav.downloadsButton && !DownloaderGate.canOpenHub()) {
-                v.visibility = View.GONE
-                return@forEachIndexed
-            }
+            val targetAlpha =
+                if (v === nav.downloadsButton && !DownloaderGate.isHubUnlocked()) DISABLED_ALPHA else 1f
             v.visibility = View.VISIBLE
             v.scaleX = 0f
             v.scaleY = 0f
             v.alpha = 0f
             v.animate()
-                .scaleX(1f).scaleY(1f).alpha(1f)
+                .scaleX(1f).scaleY(1f).alpha(targetAlpha)
                 .setStartDelay(120L + i * 70L)
                 .setDuration(380)
                 .setInterpolator(OvershootInterpolator(1.6f))
-                .withEndAction { v.animate().setStartDelay(0) }
+                .withEndAction {
+                    v.animate().setStartDelay(0)
+                    if (v === nav.downloadsButton) settled = true
+                }
                 .start()
         }
     }
@@ -112,6 +136,10 @@ class HomeSideButtons(
             lp.bottomMargin = bottomPx
             it.layoutParams = lp
         }
+    }
+
+    private companion object {
+        const val DISABLED_ALPHA = 0.4f
     }
 
     private fun render(state: DownloadActivityState) {
