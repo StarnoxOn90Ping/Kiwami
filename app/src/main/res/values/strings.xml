@@ -610,6 +610,12 @@
     <string name="answer_6">Yes, it\'s in the list, the list is long. Worry not my child, for it will be added, but after a certain period of time.</string>
 
 
+    <string name="question_19">Does Kiwami host or provide any anime or manga?</string>
+    <string name="answer_19">No. Kiwami is a Tracker only app. It does not host, provide or link to any content. Anything beyond tracking is optional, off by default, and your own responsibility.</string>
+    <string name="question_20">Where do I report bugs?</string>
+    <string name="answer_20">For this, we recommend joining our Discord Server and putting up a post in the Bugs Channel. You can also put up an issue on github but with Discord, you may get responses quicker.</string>
+    <string name="question_21">How do I suggest a feature?</string>
+    <string name="answer_21">Our Discord Server is the perfect place for this. Join up, go to the Suggestions channel and create a post there.</string>
     <string name="question_17">Little things worth knowing</string>
     <string name="answer_17">Kiwami is currently in Pre-Release phase. This means that there are a lot of things that are planned to be added, modified, and removed. The Pre-Release build was created to give the public something to work with until the whole project is finished. We have a lot of things to do, after which we can confidently declare it a proper release. The Pre-Release version is made to run smoothly but you might experience bugs or some minor issues here and there. Feel free to join our Discord and report them to us.</string>
 

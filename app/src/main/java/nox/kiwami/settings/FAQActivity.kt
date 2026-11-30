@@ -21,6 +21,11 @@ class FAQActivity : AppCompatActivity() {
                 currContext()?.getString(R.string.answer_1) ?: ""
             ),
             Triple(
+                R.drawable.ic_round_info_24,
+                currContext()?.getString(R.string.question_19) ?: "",
+                currContext()?.getString(R.string.answer_19) ?: ""
+            ),
+            Triple(
                 R.drawable.ic_round_auto_awesome_24,
                 currContext()?.getString(R.string.question_17) ?: "",
                 currContext()?.getString(R.string.answer_17) ?: ""
@@ -29,6 +34,16 @@ class FAQActivity : AppCompatActivity() {
                 R.drawable.ic_download_24,
                 currContext()?.getString(R.string.question_3) ?: "",
                 currContext()?.getString(R.string.answer_3) ?: ""
+            ),
+            Triple(
+                R.drawable.ic_round_help_24,
+                currContext()?.getString(R.string.question_18) ?: "",
+                currContext()?.getString(R.string.answer_18) ?: ""
+            ),
+            Triple(
+                R.drawable.ic_anilist,
+                currContext()?.getString(R.string.question_6) ?: "",
+                currContext()?.getString(R.string.answer_6) ?: ""
             ),
             Triple(
                 R.drawable.ic_round_dns_24,
@@ -41,14 +56,14 @@ class FAQActivity : AppCompatActivity() {
                 currContext()?.getString(R.string.answer_5) ?: ""
             ),
             Triple(
-                R.drawable.ic_round_help_24,
-                currContext()?.getString(R.string.question_18) ?: "",
-                currContext()?.getString(R.string.answer_18) ?: ""
+                R.drawable.ic_round_help_outline,
+                currContext()?.getString(R.string.question_20) ?: "",
+                currContext()?.getString(R.string.answer_20) ?: ""
             ),
             Triple(
-                R.drawable.ic_anilist,
-                currContext()?.getString(R.string.question_6) ?: "",
-                currContext()?.getString(R.string.answer_6) ?: ""
+                R.drawable.ic_round_help_outline,
+                currContext()?.getString(R.string.question_21) ?: "",
+                currContext()?.getString(R.string.answer_21) ?: ""
             )
         )
     }
