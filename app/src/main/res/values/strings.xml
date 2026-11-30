@@ -1399,7 +1399,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="download_queue_episode">Episode %1$s</string>
     <string name="download_queue_chapter">Chapter %1$s</string>
     <string name="download_queue_more">More options</string>
-    <string name="addons_desc">Optional features you turn on yourself</string>
+    <string name="addons_desc">Optional features and tools</string>
     <string name="addons_disclaimer_title">Before you continue</string>
     <string name="addons_disclaimer_message">Kiwami does not host, provide or recommend any content. Add-ons only work with what you load yourself, and you are responsible for what you load and how you use it.</string>
     <string name="addons_disclaimer_accept">I understand</string>
