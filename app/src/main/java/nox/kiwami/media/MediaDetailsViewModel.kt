@@ -302,8 +302,10 @@ class MediaDetailsViewModel : ViewModel() {
                     kitsuEpisodes.postValue(cached)
                 } else {
                     val fetched = Kitsu.getKitsuEpisodesDetails(s)
-                    if (fetched != null) EpisodeMetadataCache.write("kitsu", s, fetched)
-                    kitsuEpisodes.postValue(fetched)
+                    if (fetched != null) {
+                        EpisodeMetadataCache.write("kitsu", s, fetched)
+                        kitsuEpisodes.postValue(fetched)
+                    }
                 }
             }
         }
