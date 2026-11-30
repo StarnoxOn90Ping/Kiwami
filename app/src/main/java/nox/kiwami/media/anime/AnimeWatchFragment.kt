@@ -384,11 +384,29 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
     }
 
     fun onPlaceholderClick(episode: Episode) {
-        toast(EpisodePlaceholders.noteFor(requireContext(), episode.availabilityIsMissing(), null))
+        val context = requireContext()
+        val missing = episode.extra?.get(EpisodePlaceholders.KEY) == EpisodePlaceholders.MISSING
+        context.customAlertDialog().apply {
+            setTitle(context.getString(R.string.tracker_episode_title, episode.number))
+            if (missing) {
+                setMessage(R.string.episode_missing_message)
+                setPosButton(R.string.episode_missing_update) {
+                    TrackerProgressDialog.show(context, media, episode.number) {
+                        if (_binding != null && ::episodeAdapter.isInitialized) {
+                            episodeAdapter.refreshWatchState()
+                        }
+                    }
+                }
+                setNegButton(R.string.cancel)
+            } else {
+                setMessage(
+                    context.getString(R.string.episode_unreleased_message, episode.desc.orEmpty())
+                )
+                setPosButton(R.string.ok)
+            }
+            show()
+        }
     }
-
-    private fun Episode.availabilityIsMissing(): Boolean =
-        extra?.get(EpisodePlaceholders.KEY) == EpisodePlaceholders.MISSING
 
     private fun cleanTitle(value: String?): String? = value?.trim()?.takeIf { it.isNotEmpty() }
     private fun buildFallbackEpisodeTitle(index: String, currentEpisode: Episode): String {
