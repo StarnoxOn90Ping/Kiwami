@@ -383,6 +383,13 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         }
     }
 
+    fun onPlaceholderClick(episode: Episode) {
+        toast(EpisodePlaceholders.noteFor(requireContext(), episode.availabilityIsMissing(), null))
+    }
+
+    private fun Episode.availabilityIsMissing(): Boolean =
+        extra?.get(EpisodePlaceholders.KEY) == EpisodePlaceholders.MISSING
+
     private fun cleanTitle(value: String?): String? = value?.trim()?.takeIf { it.isNotEmpty() }
     private fun buildFallbackEpisodeTitle(index: String, currentEpisode: Episode): String {
         val parsedNumber = MediaNameAdapter.findEpisodeNumber(currentEpisode.number)
@@ -1059,6 +1066,18 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                 media.anime!!.episodes!!.values.toList()
                     .slice(start..(end ?: (media.anime!!.episodes!!.size - 1)))
             )
+            val isLocalSource =
+                model.watchSources!!.list.getOrNull(media.selected!!.sourceIndex)?.name == "Local"
+            if (!isDownloaded && !isLocalSource) {
+                val sourceEpisodes = model.getEpisodes().value?.get(media.selected!!.sourceIndex)?.values
+                    ?: media.anime!!.episodes!!.values
+                arr = ArrayList(
+                    EpisodePlaceholders.merge(
+                        requireContext(), media, sourceEpisodes, arr,
+                        firstPage = start == 0, lastPage = end == null
+                    )
+                )
+            }
             if (reverse)
                 arr = (arr.reversed() as? ArrayList<Episode>) ?: arr
         }

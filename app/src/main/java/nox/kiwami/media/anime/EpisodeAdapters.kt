@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.OptIn
 import androidx.core.view.isVisible
@@ -17,6 +18,8 @@ import nox.kiwami.databinding.ItemEpisodeGridBinding
 import nox.kiwami.databinding.ItemEpisodeListBinding
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
+import nox.kiwami.media.anime.EpisodePlaceholders.availability
+import nox.kiwami.media.anime.EpisodePlaceholders.isPlaceholder
 import nox.kiwami.setAnimation
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.util.customAlertDialog
@@ -68,6 +71,8 @@ class EpisodeAdapter(
         private const val PAYLOAD_DOWNLOAD_STATE = "download_state"
         private const val PAYLOAD_SELECTION = "selection"
         private const val PAYLOAD_WATCHED = "watched_state"
+        private const val BADGE_TAG = "availability_badge"
+        private val MISSING_COLOR = android.graphics.Color.parseColor("#E53935")
     }
 
     val selectedEpisodes = LinkedHashSet<String>()
@@ -85,7 +90,7 @@ class EpisodeAdapter(
     }
 
     fun selectAll() {
-        arr.forEach { selectedEpisodes.add(it.number) }
+        arr.filterNot { it.isPlaceholder() }.forEach { selectedEpisodes.add(it.number) }
         notifyItemRangeChanged(0, arr.size, PAYLOAD_SELECTION)
         onSelectionChanged?.invoke(selectedEpisodes.size)
     }
@@ -338,6 +343,53 @@ class EpisodeAdapter(
             }
         }
         applySelection(holder, ep, false)
+        applyAvailability(holder, ep)
+    }
+
+    private fun applyAvailability(holder: RecyclerView.ViewHolder, ep: Episode) {
+        val card = holder.itemView as? ViewGroup ?: return
+        val badge = card.findViewWithTag<ImageView>(BADGE_TAG) ?: createBadge(card)
+        val state = ep.availability()
+        if (state == null) {
+            badge.visibility = View.GONE
+            return
+        }
+        val density = card.resources.displayMetrics.density
+        val missing = state == EpisodePlaceholders.MISSING
+        badge.setImageResource(if (missing) R.drawable.ic_round_close_24 else R.drawable.ic_round_schedule_24)
+        badge.visibility = View.VISIBLE
+        badge.bringToFront()
+        if (missing) {
+            card.foreground = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 16f * density
+                setStroke((2 * density).toInt(), MISSING_COLOR)
+            }
+        }
+        when (holder) {
+            is EpisodeListViewHolder -> holder.binding.itemDownload.visibility = View.GONE
+            is EpisodeGridViewHolder -> {
+                holder.binding.itemEpisodeDate.visibility = View.VISIBLE
+                holder.binding.itemEpisodeDate.text = ep.desc
+            }
+            else -> Unit
+        }
+    }
+
+    private fun createBadge(card: ViewGroup): ImageView {
+        val density = card.resources.displayMetrics.density
+        val size = (28 * density).toInt()
+        val margin = (8 * density).toInt()
+        val pad = (5 * density).toInt()
+        return ImageView(card.context).apply {
+            tag = BADGE_TAG
+            setBackgroundResource(R.drawable.bg_episode_badge)
+            setPadding(pad, pad, pad, pad)
+            layoutParams = android.widget.FrameLayout.LayoutParams(size, size).apply {
+                gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                setMargins(margin, margin, margin, margin)
+            }
+            card.addView(this)
+        }
     }
 
     override fun getItemCount(): Int = arr.size
@@ -552,13 +604,14 @@ class EpisodeAdapter(
             itemView.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos >= 0 && pos < arr.size) {
-                    if (isSelecting()) toggleSelection(arr[pos].number)
+                    if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
+                    else if (isSelecting()) toggleSelection(arr[pos].number)
                     else fragment.onEpisodeClick(arr[pos].number)
                 }
             }
             itemView.setOnLongClickListener {
                 val pos = bindingAdapterPosition
-                if (pos >= 0 && pos < arr.size) toggleSelection(arr[pos].number)
+                if (pos >= 0 && pos < arr.size && !arr[pos].isPlaceholder()) toggleSelection(arr[pos].number)
                 true
             }
         }
@@ -570,13 +623,14 @@ class EpisodeAdapter(
             itemView.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos >= 0 && pos < arr.size) {
-                    if (isSelecting()) toggleSelection(arr[pos].number)
+                    if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
+                    else if (isSelecting()) toggleSelection(arr[pos].number)
                     else fragment.onEpisodeClick(arr[pos].number)
                 }
             }
             itemView.setOnLongClickListener {
                 val pos = bindingAdapterPosition
-                if (pos >= 0 && pos < arr.size) toggleSelection(arr[pos].number)
+                if (pos >= 0 && pos < arr.size && !arr[pos].isPlaceholder()) toggleSelection(arr[pos].number)
                 true
             }
         }
@@ -590,13 +644,14 @@ class EpisodeAdapter(
             itemView.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos >= 0 && pos < arr.size) {
-                    if (isSelecting()) toggleSelection(arr[pos].number)
+                    if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
+                    else if (isSelecting()) toggleSelection(arr[pos].number)
                     else fragment.onEpisodeClick(arr[pos].number)
                 }
             }
             itemView.setOnLongClickListener {
                 val pos = bindingAdapterPosition
-                if (pos >= 0 && pos < arr.size) toggleSelection(arr[pos].number)
+                if (pos >= 0 && pos < arr.size && !arr[pos].isPlaceholder()) toggleSelection(arr[pos].number)
                 true
             }
             binding.itemDownload.setOnClickListener {
@@ -678,7 +733,7 @@ class EpisodeAdapter(
             }
             binding.itemEpisodeDesc.setOnLongClickListener {
                 val pos = bindingAdapterPosition
-                if (pos >= 0 && pos < arr.size) toggleSelection(arr[pos].number)
+                if (pos >= 0 && pos < arr.size && !arr[pos].isPlaceholder()) toggleSelection(arr[pos].number)
                 true
             }
         }

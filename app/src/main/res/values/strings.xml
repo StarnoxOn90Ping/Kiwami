@@ -1430,6 +1430,9 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="tracker_progress_set">Progress set to %1$d</string>
     <string name="tracker_progress_failed">Couldn\'t update progress</string>
     <string name="tracker_incognito">Not available in incognito mode</string>
+    <string name="episode_missing_note">Not available on this extension</string>
+    <string name="episode_unreleased_note">Not released yet</string>
+    <string name="episode_airs_note">Airs %1$s</string>
     <string name="downloads_off_title">Downloader is off</string>
     <string name="downloads_off_no_files">The Downloader add-on is turned off, so downloads are unavailable.</string>
     <string name="downloads_off_with_files">The Downloader add-on is turned off, so you can\'t save new downloads. The files already saved on your phone can still be viewed and deleted.</string>
