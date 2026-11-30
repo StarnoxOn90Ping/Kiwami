@@ -125,48 +125,63 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="20dp"
-                    android:paddingBottom="20dp"
+                    android:orientation="vertical"
                     android:visibility="gone">
 
                     <View
-                        android:layout_width="24dp"
+                        android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginEnd="20dp" />
+                        android:layout_marginStart="64dp"
+                        android:layout_marginEnd="20dp"
+                        android:alpha="0.12"
+                        android:background="?attr/colorOnBackground" />
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="20dp"
+                        android:paddingVertical="16dp">
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/poppins_bold"
-                            android:text="@string/addons_manage_extensions"
-                            android:textColor="?attr/colorOnBackground"
-                            android:textSize="16sp" />
+                        <View
+                            android:layout_width="24dp"
+                            android:layout_height="1dp"
+                            android:layout_marginEnd="20dp" />
 
-                        <TextView
-                            android:layout_width="match_parent"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:alpha="0.66"
-                            android:fontFamily="@font/poppins_semi_bold"
-                            android:text="@string/addons_manage_extensions_desc"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/poppins_bold"
+                                android:text="@string/addons_manage_extensions"
+                                android:textColor="?attr/colorOnBackground"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:alpha="0.66"
+                                android:fontFamily="@font/poppins_semi_bold"
+                                android:text="@string/addons_manage_extensions_desc"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="12dp"
+                            android:rotation="180"
+                            app:srcCompat="@drawable/ic_round_arrow_back_ios_new_24"
+                            app:tint="?attr/colorPrimary"
+                            tools:ignore="ContentDescription" />
                     </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_marginStart="12dp"
-                        android:rotation="180"
-                        app:srcCompat="@drawable/ic_round_arrow_back_ios_new_24"
-                        app:tint="?attr/colorPrimary"
-                        tools:ignore="ContentDescription" />
                 </LinearLayout>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
