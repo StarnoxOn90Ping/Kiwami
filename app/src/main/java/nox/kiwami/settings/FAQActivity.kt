@@ -49,11 +49,6 @@ class FAQActivity : AppCompatActivity() {
                 R.drawable.ic_anilist,
                 currContext()?.getString(R.string.question_6) ?: "",
                 currContext()?.getString(R.string.answer_6) ?: ""
-            ),
-            Triple(
-                R.drawable.ic_round_video_settings_24,
-                currContext()?.getString(R.string.question_15) ?: "",
-                currContext()?.getString(R.string.answer_15) ?: ""
             )
         )
     }
