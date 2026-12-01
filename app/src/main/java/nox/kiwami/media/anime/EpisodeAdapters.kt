@@ -386,6 +386,21 @@ class EpisodeAdapter(
 
     override fun getItemCount(): Int = arr.size
     private val downloadedEpisodes = mutableSetOf<String>()
+    private val downloadedSizes = HashMap<String, Double>()
+
+    private fun downloadedText(size: Double): String = "Downloaded: (${"%.1f".format(size)} MB)"
+
+    private fun restoreDownloadedText() {
+        for (i in arr.indices) {
+            val ep = arr[i]
+            val size = downloadedSizes[ep.number] ?: continue
+            if (ep.number !in downloadedEpisodes) continue
+            if (!ep.downloadProgress.isNullOrEmpty()) continue
+            if (AnimeDownloader.isDownloading(media.id, ep.number)) continue
+            ep.downloadProgress = downloadedText(size)
+            notifyItemChanged(i, PAYLOAD_DOWNLOAD_STATE)
+        }
+    }
 
     val currentType: Int get() = type
 
@@ -404,6 +419,7 @@ class EpisodeAdapter(
         arr = newArr
         if (newArr.isEmpty()) return
         notifyItemRangeChanged(0, newArr.size, PAYLOAD_WATCHED)
+        restoreDownloadedText()
         for (i in newArr.indices) {
             val ep = newArr[i]
             val bound = boundKeys[ep.number]
@@ -419,7 +435,9 @@ class EpisodeAdapter(
         downloadedEpisodes.toList().filter { it !in current }.forEach { deleteDownload(it) }
         current.forEach { (number, size) ->
             if (number !in downloadedEpisodes) addToDownloadedEpisodes(number, size)
+            else downloadedSizes[number] = size
         }
+        restoreDownloadedText()
     }
 
     /**
@@ -500,6 +518,7 @@ class EpisodeAdapter(
 
     fun clearAllDownloaded() {
         downloadedEpisodes.clear()
+        downloadedSizes.clear()
     }
 
     fun startDownload(episodeNumber: String) {
@@ -518,15 +537,17 @@ class EpisodeAdapter(
     fun addToDownloadedEpisodes(episodeNumber: String, size: Double) {
         AnimeDownloader.stopDownload(media.id, episodeNumber)
         downloadedEpisodes.add(episodeNumber)
+        downloadedSizes[episodeNumber] = size
         val position = arr.indexOfFirst { it.number == episodeNumber }
         if (position != -1) {
-            arr[position].downloadProgress = "Downloaded" + ": (${"%.1f".format(size)} MB)"
+            arr[position].downloadProgress = downloadedText(size)
             notifyItemChanged(position, PAYLOAD_DOWNLOAD_STATE)
         }
     }
 
     fun deleteDownload(episodeNumber: String) {
         downloadedEpisodes.remove(episodeNumber)
+        downloadedSizes.remove(episodeNumber)
         val position = arr.indexOfFirst { it.number == episodeNumber }
         if (position != -1) {
             arr[position].downloadProgress = null
@@ -537,6 +558,7 @@ class EpisodeAdapter(
     fun clearDownloadState(episodeNumber: String) {
         AnimeDownloader.stopDownload(media.id, episodeNumber)
         downloadedEpisodes.remove(episodeNumber)
+        downloadedSizes.remove(episodeNumber)
         val position = arr.indexOfFirst { it.number == episodeNumber }
         if (position != -1) {
             arr[position].downloadProgress = null
@@ -547,6 +569,7 @@ class EpisodeAdapter(
     fun purgeDownload(episodeNumber: String) {
         AnimeDownloader.stopDownload(media.id, episodeNumber)
         downloadedEpisodes.remove(episodeNumber)
+        downloadedSizes.remove(episodeNumber)
         val position = arr.indexOfFirst { it.number == episodeNumber }
         if (position != -1) {
             arr[position].downloadProgress = "Failed"
@@ -782,7 +805,7 @@ class EpisodeAdapter(
                     startOrContinueRotation(episodeNumber)
                 } else if (downloadedEpisodes.contains(episodeNumber)) {
                     stopDownloadAnimation()
-                    binding.itemDownloadStatus.visibility = View.VISIBLE
+                    if (progress.isNullOrEmpty()) binding.itemDownloadStatus.visibility = View.GONE
 
                     binding.itemDownload.setImageResource(R.drawable.ic_circle_check)
                     binding.itemDownload.postDelayed({
