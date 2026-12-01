@@ -504,6 +504,19 @@
             app:icon="@drawable/ic_round_help_outline"
             app:iconTint="?attr/colorOnPrimaryContainer" />
 
+        <Button
+            android:id="@+id/trackerManualProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp"
+            android:layout_marginBottom="16dp"
+            android:backgroundTint="?attr/colorPrimaryContainer"
+            android:fontFamily="@font/poppins_bold"
+            android:paddingHorizontal="24dp"
+            android:text="@string/manual_progress_button"
+            android:textColor="?attr/colorOnPrimaryContainer"
+            android:visibility="gone"
+            app:cornerRadius="12dp" />
+
     </LinearLayout>
 
 </LinearLayout>

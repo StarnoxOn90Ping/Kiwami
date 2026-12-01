@@ -528,6 +528,9 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         if (loadedChapters != null) {
             val chapters = loadedChapters[media.selected!!.sourceIndex]
             if (chapters != null) {
+                headerAdapter.updateManualProgress(
+                    TrackerList.isActive() && !model.trackerChapterCountKnown
+                )
                 headerAdapter.options = getScanlators(chapters)
                 val filteredChapters =
                     if (model.mangaReadSources?.get(media.selected!!.sourceIndex) is OfflineMangaParser) {
@@ -678,6 +681,31 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
             }
         } else {
             openSheet(allSettings[0])
+        }
+    }
+
+    fun showManualProgress() {
+        val context = requireContext()
+        val input = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            hint = context.getString(R.string.manual_progress_hint)
+        }
+        context.customAlertDialog().apply {
+            setTitle(R.string.manual_progress_title)
+            setMessage(R.string.manual_progress_message)
+            setCustomView(input)
+            setPosButton(R.string.ok) {
+                val number = input.text?.toString()?.trim()?.toIntOrNull()
+                if (number != null && number > 0) {
+                    TrackerProgressDialog.show(context, media, number.toString()) {
+                        if (_binding != null && ::chapterAdapter.isInitialized) {
+                            chapterAdapter.refreshReadState()
+                        }
+                    }
+                }
+            }
+            setNegButton(R.string.cancel)
+            show()
         }
     }
 

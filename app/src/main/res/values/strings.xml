@@ -1433,6 +1433,10 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="episode_missing_message">This episode isn\'t available on the extension you\'re using. You can still update your AniList progress.</string>
     <string name="episode_missing_update">Update progress</string>
     <string name="episode_unreleased_message">%1$s. It can\'t be marked as watched until it comes out.</string>
+    <string name="manual_progress_button">Set progress manually</string>
+    <string name="manual_progress_title">Set progress</string>
+    <string name="manual_progress_message">The chapter count for this series is not known. Type the chapter you have read up to.</string>
+    <string name="manual_progress_hint">Chapter number</string>
     <string name="episode_missing_note">Not available on this extension</string>
     <string name="episode_unreleased_note">Not released yet</string>
     <string name="episode_airs_note">Airs %1$s</string>

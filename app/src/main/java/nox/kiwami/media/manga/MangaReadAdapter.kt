@@ -57,6 +57,13 @@ class MangaReadAdapter(
 
     private var _binding: ItemMediaSourceBinding? = null
 
+    private var manualProgressVisible = false
+
+    fun updateManualProgress(show: Boolean) {
+        manualProgressVisible = show
+        _binding?.trackerManualProgress?.isGone = !show
+    }
+
     private var sourceCard: SourceCardController? = null
     var onSourceSnapshot: ((SourceCardController.Snapshot) -> Unit)? = null
     private var countLabel: CountLabelController? = null
@@ -104,6 +111,8 @@ class MangaReadAdapter(
             binding.sourceCardHost.isGone = true
             binding.legacyDropdownHolder.isGone = true
         }
+        binding.trackerManualProgress.isGone = !manualProgressVisible
+        binding.trackerManualProgress.setOnClickListener { fragment.showManualProgress() }
         binding.sourceTitle.setText(R.string.chaps)
 
         binding.faqbutton.setOnClickListener {

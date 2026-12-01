@@ -11,6 +11,7 @@ import android.widget.NumberPicker
 import androidx.lifecycle.coroutineScope
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
+import nox.kiwami.media.TrackerList
 import nox.kiwami.currContext
 import nox.kiwami.databinding.ItemChapterListBinding
 import nox.kiwami.databinding.ItemEpisodeCompactBinding
@@ -645,7 +646,11 @@ class MangaChapterAdapter(
                 } else binding.itemChapterDateDivider.visibility = View.VISIBLE
 
                 if (ep.progress.isNullOrEmpty()) {
-                    binding.itemChapterTitle.visibility = View.GONE
+                    val name = ep.title?.takeIf { TrackerList.isActive() && it.isNotBlank() }
+                    if (name != null) {
+                        binding.itemChapterTitle.text = name
+                        binding.itemChapterTitle.visibility = View.VISIBLE
+                    } else binding.itemChapterTitle.visibility = View.GONE
                 } else binding.itemChapterTitle.visibility = View.VISIBLE
 
                 showReadState(holder, ep)

@@ -3,12 +3,11 @@ package nox.kiwami.media
 import eu.kanade.tachiyomi.source.model.SChapter
 import nox.kiwami.media.anime.Episode
 import nox.kiwami.media.manga.MangaChapter
+import nox.kiwami.others.ChapterData
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 
 object TrackerList {
-    private const val UNKNOWN_CHAPTER_BUFFER = 10
-
     fun isActive(): Boolean = !PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)
 
     fun animeEpisodes(media: Media): MutableMap<String, Episode> {
@@ -24,14 +23,18 @@ object TrackerList {
         return episodes
     }
 
-    fun mangaChapters(media: Media): MutableMap<String, MangaChapter> {
+    fun isChapterCountKnown(media: Media, data: ChapterData?): Boolean =
+        (data?.count ?: media.manga?.totalChapters) != null
+
+    fun mangaChapters(media: Media, data: ChapterData?): MutableMap<String, MangaChapter> {
         val progress = media.userProgress ?: 0
-        val count = maxOf(media.manga?.totalChapters ?: (progress + UNKNOWN_CHAPTER_BUFFER), progress)
+        val count = maxOf(data?.count ?: media.manga?.totalChapters ?: 0, progress)
         val chapters = LinkedHashMap<String, MangaChapter>()
         for (number in 1..count) {
             val chapter = MangaChapter(
                 number = number.toString(),
                 link = number.toString(),
+                title = data?.titles?.get(number),
                 sChapter = SChapter.create()
             )
             chapters[chapter.uniqueNumber()] = chapter

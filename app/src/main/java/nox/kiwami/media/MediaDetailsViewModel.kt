@@ -26,6 +26,7 @@ import nox.kiwami.others.AniskipCsvFallback
 import nox.kiwami.others.IdMappers
 import nox.kiwami.others.IntroDbService
 import nox.kiwami.others.Kitsu
+import nox.kiwami.others.MangaChapterSources
 import nox.kiwami.others.TmdbService
 import nox.kiwami.media.novel.NovelStorage
 import nox.kiwami.parsers.AnimeSources
@@ -630,9 +631,13 @@ class MediaDetailsViewModel : ViewModel() {
         mangaLoaded.remove(sourceIndex)
     }
 
+    var trackerChapterCountKnown = true
+
     suspend fun loadMangaChapters(media: Media, i: Int, invalidate: Boolean = false) {
         if (TrackerList.isActive()) {
-            mangaLoaded[i] = TrackerList.mangaChapters(media)
+            val data = runCatching { MangaChapterSources.load(media) }.getOrNull()
+            trackerChapterCountKnown = TrackerList.isChapterCountKnown(media, data)
+            mangaLoaded[i] = TrackerList.mangaChapters(media, data)
             mangaChapters.postValue(mangaLoaded)
             return
         }
