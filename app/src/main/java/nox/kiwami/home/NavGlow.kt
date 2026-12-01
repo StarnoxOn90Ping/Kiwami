@@ -33,7 +33,13 @@ object NavGlow {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         private val rect = RectF()
 
+        var glowEnabled = true
+
         override fun draw(canvas: Canvas) {
+            if (!glowEnabled) {
+                super.draw(canvas)
+                return
+            }
             val b = bounds
             val rings = ceil(spreadPx).toInt().coerceAtLeast(1)
             val width = spreadPx / rings
@@ -51,6 +57,14 @@ object NavGlow {
             }
             super.draw(canvas)
         }
+    }
+
+    fun setGlowEnabled(view: View, enabled: Boolean) {
+        val glow = view.background as? GlowDrawable ?: return
+        if (glow.glowEnabled == enabled) return
+        glow.glowEnabled = enabled
+        view.invalidate()
+        (view.parent as? View)?.invalidate()
     }
 
     fun wrap(view: View, shape: Int, radiusDp: Float) {

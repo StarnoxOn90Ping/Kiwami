@@ -94,9 +94,10 @@ class HomeSideButtons(
     }
 
     private fun syncDownloadsLook() {
-        if (!settled) return
-        val target = if (DownloaderGate.isHubUnlocked()) 1f else DISABLED_ALPHA
-        if (nav.downloadsButton.alpha != target) nav.downloadsButton.alpha = target
+        val unlocked = DownloaderGate.isHubUnlocked()
+        val target = if (unlocked) 1f else DISABLED_ALPHA
+        if (nav.downloadsIcon.alpha != target) nav.downloadsIcon.alpha = target
+        NavGlow.setGlowEnabled(nav.downloadsButton, unlocked)
     }
 
     private fun adaptToScreenWidth() {
@@ -111,14 +112,16 @@ class HomeSideButtons(
         if (started) return
         started = true
         listOf(nav.calendarButton, nav.downloadsButton).forEachIndexed { i, v ->
-            val targetAlpha =
-                if (v === nav.downloadsButton && !DownloaderGate.isHubUnlocked()) DISABLED_ALPHA else 1f
+            if (v === nav.downloadsButton && !DownloaderGate.isHubUnlocked()) {
+                nav.downloadsIcon.alpha = DISABLED_ALPHA
+                NavGlow.setGlowEnabled(v, false)
+            }
             v.visibility = View.VISIBLE
             v.scaleX = 0f
             v.scaleY = 0f
             v.alpha = 0f
             v.animate()
-                .scaleX(1f).scaleY(1f).alpha(targetAlpha)
+                .scaleX(1f).scaleY(1f).alpha(1f)
                 .setStartDelay(120L + i * 70L)
                 .setDuration(380)
                 .setInterpolator(OvershootInterpolator(1.6f))
