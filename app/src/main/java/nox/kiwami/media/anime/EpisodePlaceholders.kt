@@ -5,6 +5,7 @@ import nox.kiwami.R
 import nox.kiwami.media.EpisodeReference
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
+import nox.kiwami.media.ReferenceEpisode
 import nox.kiwami.media.TrackerList
 import nox.kiwami.util.Logger
 import java.text.DateFormat
