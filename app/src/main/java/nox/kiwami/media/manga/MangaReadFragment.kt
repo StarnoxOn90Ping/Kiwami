@@ -689,6 +689,9 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         val input = android.widget.EditText(context).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             hint = context.getString(R.string.manual_progress_hint)
+            gravity = android.view.Gravity.CENTER
+            val side = (24 * context.resources.displayMetrics.density).toInt()
+            setPadding(side, paddingTop, side, paddingBottom)
         }
         context.customAlertDialog().apply {
             setTitle(R.string.manual_progress_title)
