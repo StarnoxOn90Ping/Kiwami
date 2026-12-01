@@ -44,7 +44,7 @@ class LoginFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.loginSettingsContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = statusBarHeight + 8.toPx
+            topMargin = statusBarHeight + 42.toPx
         }
         binding.loginSettingsContainer.setOnClickListener {
             SettingsDialogFragment.newInstance(SettingsDialogFragment.Companion.PageType.HOME)
