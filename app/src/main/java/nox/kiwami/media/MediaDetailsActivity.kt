@@ -193,6 +193,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        launcher = LauncherWrapper(this, ActivityResultContracts.OpenDocumentTree())
         val savedId = savedInstanceState?.getInt("saved_media_id", -1)?.takeIf { it != -1 }
         val media: Media = intent.getSerialized("media")
             ?: savedId?.let { mediaCache.get(it) }
@@ -223,9 +224,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         }
         intent.putExtra("media", media as java.io.Serializable)
         intent.putExtra("mediaId", media.id)
-        val contract = ActivityResultContracts.OpenDocumentTree()
-        launcher = LauncherWrapper(this, contract)
-
         mediaSingleton = null
         val coverHandoff = if (intent.getBooleanExtra("download", false)) MediaSingleton.bitmap else null
         ThemeManager(this).applyTheme(MediaSingleton.bitmap)
