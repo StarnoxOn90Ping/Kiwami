@@ -224,15 +224,22 @@
         android:background="?android:colorBackground"
         android:visibility="gone" />
 
+    <View
+        android:id="@+id/itemEpisodeStateDim"
+        android:layout_width="164dp"
+        android:layout_height="109dp"
+        android:layout_gravity="top|start"
+        android:background="@drawable/bg_episode_dim"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/itemEpisodeStateIcon"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:layout_gravity="top|start"
-        android:layout_margin="8dp"
-        android:background="@drawable/bg_episode_badge"
-        android:padding="5dp"
-        android:visibility="gone"
-        tools:ignore="ContentDescription" />
+        android:layout_marginStart="64dp"
+        android:layout_marginTop="36dp"
+        android:contentDescription="@null"
+        android:visibility="gone" />
 
 </androidx.cardview.widget.CardView>

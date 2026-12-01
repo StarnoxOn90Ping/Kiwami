@@ -1,6 +1,7 @@
 package nox.kiwami.media.anime
 
 import nox.kiwami.addons.download.DownloaderGate
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -72,6 +73,7 @@ class EpisodeAdapter(
         private const val PAYLOAD_SELECTION = "selection"
         private const val PAYLOAD_WATCHED = "watched_state"
         private val MISSING_COLOR = android.graphics.Color.parseColor("#E53935")
+        private val UNRELEASED_COLOR = android.graphics.Color.parseColor("#B4BAC4")
     }
 
     val selectedEpisodes = LinkedHashSet<String>()
@@ -348,20 +350,28 @@ class EpisodeAdapter(
     private fun applyAvailability(holder: RecyclerView.ViewHolder, ep: Episode) {
         val card = holder.itemView as? ViewGroup ?: return
         val icon = card.findViewById<ImageView>(R.id.itemEpisodeStateIcon) ?: return
+        val dim = card.findViewById<View>(R.id.itemEpisodeStateDim)
         val state = ep.availability()
+        if (holder is EpisodeListViewHolder) {
+            holder.binding.itemEpisodeDesc.gravity =
+                if (state != null) Gravity.CENTER_HORIZONTAL else Gravity.TOP or Gravity.START
+        }
         if (state == null) {
             icon.visibility = View.GONE
+            dim?.visibility = View.GONE
             return
         }
         val density = card.resources.displayMetrics.density
         val missing = state == EpisodePlaceholders.MISSING
+        val color = if (missing) MISSING_COLOR else UNRELEASED_COLOR
+        val stroke = if (missing) 3 else 4
         icon.setImageResource(if (missing) R.drawable.ic_round_close_24 else R.drawable.ic_round_schedule_24)
+        icon.setColorFilter(color)
         icon.visibility = View.VISIBLE
-        if (missing) {
-            card.foreground = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 16f * density
-                setStroke((2 * density).toInt(), MISSING_COLOR)
-            }
+        dim?.visibility = View.VISIBLE
+        card.foreground = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 16f * density
+            setStroke((stroke * density).toInt(), color)
         }
         when (holder) {
             is EpisodeListViewHolder -> holder.binding.itemDownload.visibility = View.GONE

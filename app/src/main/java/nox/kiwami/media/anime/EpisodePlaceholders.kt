@@ -7,7 +7,9 @@ import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.TrackerList
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 object EpisodePlaceholders {
     const val KEY = "availability"
@@ -52,9 +54,9 @@ object EpisodePlaceholders {
                 Episode(
                     number = ref.number.toString(),
                     title = ref.title,
-                    desc = noteFor(context, ref.released, ref.airingAt),
+                    desc = noteFor(context, ref.released, ref.airingAt, ref.airDate),
                     thumb = ref.thumb,
-                    date = ref.airDate,
+                    date = if (ref.released) ref.airDate else null,
                     extra = mapOf(KEY to state)
                 )
             }
@@ -63,13 +65,25 @@ object EpisodePlaceholders {
         return (page + added).sortedBy { numberOf(it.number) ?: Float.MAX_VALUE }
     }
 
-    fun noteFor(context: Context, released: Boolean, airingAt: Long?): String = when {
-        released -> context.getString(R.string.episode_missing_note)
-        airingAt != null -> context.getString(
-            R.string.episode_airs_note,
-            DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(airingAt * 1000))
-        )
-        else -> context.getString(R.string.episode_unreleased_note)
+    fun noteFor(context: Context, released: Boolean, airingAt: Long?, airDate: String?): String {
+        if (released) return context.getString(R.string.episode_missing_note)
+        val format = DateFormat.getDateInstance(DateFormat.MEDIUM)
+        val date = when {
+            airingAt != null -> format.format(Date(airingAt * 1000))
+            !airDate.isNullOrBlank() -> parseDay(airDate)?.let { format.format(it) }
+            else -> null
+        }
+        return if (date != null) {
+            context.getString(R.string.episode_airs_note, date)
+        } else {
+            context.getString(R.string.episode_unreleased_note)
+        }
+    }
+
+    private fun parseDay(value: String): Date? = try {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(value.take(10))
+    } catch (e: Exception) {
+        null
     }
 
     private fun numberOf(value: String): Float? =
