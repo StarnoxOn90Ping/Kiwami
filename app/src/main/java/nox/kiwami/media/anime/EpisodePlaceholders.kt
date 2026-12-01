@@ -6,6 +6,7 @@ import nox.kiwami.media.EpisodeReference
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.TrackerList
+import nox.kiwami.util.Logger
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -36,22 +37,28 @@ object EpisodePlaceholders {
         if (TrackerList.isActive()) return markUnreleased(context, page, reference)
         if (sourceEpisodes.isEmpty()) return page
 
-        val have = sourceEpisodes.mapNotNull { wholeNumber(it.number) }.toSet()
-        if (have.isEmpty()) return page
+        val fromSource = sourceEpisodes.mapNotNull { wholeNumber(it.number) }.toSet()
+        if (fromSource.isEmpty()) return page
         val referenceLast = reference.last().number
-        val inRange = have.count { it in 1..referenceLast }
-        if (inRange * 2 < have.size) return page
+        val inRange = fromSource.count { it in 1..referenceLast }
+        if (inRange * 2 < fromSource.size) return page
 
         val pageNumbers = page.map { numberOf(it.number) }
         if (pageNumbers.any { it == null }) return page
         val numbers = pageNumbers.map { it!! }
         if (numbers.zipWithNext().any { (a, b) -> b < a }) return page
 
+        Logger.log(
+            "Episodes : source=${sourceEpisodes.map { it.number }} " +
+                "visible=${page.map { it.number }} reference=1..$referenceLast"
+        )
+
+        val visible = page.mapNotNull { wholeNumber(it.number) }.toSet()
         val low = if (firstPage) 1f else numbers.first()
         val high = if (lastPage) Float.MAX_VALUE else numbers.last()
 
         val added = reference
-            .filter { it.number.toFloat() in low..high && it.number !in have }
+            .filter { it.number.toFloat() in low..high && it.number !in visible }
             .map { placeholder(context, it) }
         if (added.isEmpty()) return page
 
