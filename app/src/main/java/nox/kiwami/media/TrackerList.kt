@@ -14,7 +14,7 @@ object TrackerList {
     fun animeEpisodes(media: Media): MutableMap<String, Episode> {
         val anime = media.anime
         val known = anime?.totalEpisodes
-            ?: anime?.nextAiringEpisode
+            ?: anime?.nextAiringEpisode?.plus(1)
             ?: maxOf(anime?.kitsuEpisodes?.size ?: 0, anime?.anifyEpisodes?.size ?: 0)
         val count = maxOf(known, media.userProgress ?: 0)
         val episodes = LinkedHashMap<String, Episode>()

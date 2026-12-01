@@ -410,8 +410,9 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
 
     private fun cleanTitle(value: String?): String? = value?.trim()?.takeIf { it.isNotEmpty() }
     private fun buildFallbackEpisodeTitle(index: String, currentEpisode: Episode): String {
-        val parsedNumber = MediaNameAdapter.findEpisodeNumber(currentEpisode.number)
-            ?: MediaNameAdapter.findEpisodeNumber(index)
+        val parsedNumber = (MediaNameAdapter.findEpisodeNumber(currentEpisode.number)
+            ?: MediaNameAdapter.findEpisodeNumber(index))
+            ?.let { if (it % 1f == 0f) it.toInt().toString() else it.toString() }
             ?: currentEpisode.number
         return "Episode $parsedNumber"
     }

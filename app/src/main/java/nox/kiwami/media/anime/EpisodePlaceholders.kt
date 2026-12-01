@@ -28,10 +28,13 @@ object EpisodePlaceholders {
         firstPage: Boolean,
         lastPage: Boolean
     ): List<Episode> {
-        if (TrackerList.isActive() || page.isEmpty() || sourceEpisodes.isEmpty()) return page
+        if (page.isEmpty()) return page
 
         val reference = EpisodeReference.build(media)
         if (reference.isEmpty()) return page
+
+        if (TrackerList.isActive()) return markUnreleased(context, page, reference)
+        if (sourceEpisodes.isEmpty()) return page
 
         val have = sourceEpisodes.mapNotNull { wholeNumber(it.number) }.toSet()
         if (have.isEmpty()) return page
@@ -49,21 +52,33 @@ object EpisodePlaceholders {
 
         val added = reference
             .filter { it.number.toFloat() in low..high && it.number !in have }
-            .map { ref ->
-                val state = if (ref.released) MISSING else UNRELEASED
-                Episode(
-                    number = ref.number.toString(),
-                    title = ref.title,
-                    desc = noteFor(context, ref.released, ref.airingAt, ref.airDate),
-                    thumb = ref.thumb,
-                    date = if (ref.released) ref.airDate else null,
-                    extra = mapOf(KEY to state)
-                )
-            }
+            .map { placeholder(context, it) }
         if (added.isEmpty()) return page
 
         return (page + added).sortedBy { numberOf(it.number) ?: Float.MAX_VALUE }
     }
+
+    private fun markUnreleased(
+        context: Context,
+        page: List<Episode>,
+        reference: List<ReferenceEpisode>
+    ): List<Episode> {
+        val upcoming = reference.filterNot { it.released }.associateBy { it.number }
+        if (upcoming.isEmpty()) return page
+        return page.map { episode ->
+            val ref = wholeNumber(episode.number)?.let { upcoming[it] }
+            if (ref == null) episode else placeholder(context, ref)
+        }
+    }
+
+    private fun placeholder(context: Context, ref: ReferenceEpisode): Episode = Episode(
+        number = ref.number.toString(),
+        title = ref.title,
+        desc = noteFor(context, ref.released, ref.airingAt, ref.airDate),
+        thumb = ref.thumb,
+        date = if (ref.released) ref.airDate else null,
+        extra = mapOf(KEY to if (ref.released) MISSING else UNRELEASED)
+    )
 
     fun noteFor(context: Context, released: Boolean, airingAt: Long?, airDate: String?): String {
         if (released) return context.getString(R.string.episode_missing_note)
