@@ -78,7 +78,7 @@ object IdMappers {
                     return@withContext null
                 }
                 val data = Mapper.json.decodeFromJsonElement<AniZipResponse>(jsonElement)
-                data.mappings.values.firstOrNull()?.imdbId
+                data.mappings.values.firstNotNullOfOrNull { it?.imdbId }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -95,7 +95,7 @@ data class AnimeId(
     @SerialName("anilist_id") val anilistId: Int? = null,
     @SerialName("mal_id") val malIdElement: JsonElement? = null,
     @SerialName("simkl_id") val simklId: Int? = null,
-    @SerialName("themoviedb_id") val tmdbId: Int? = null,
+    @SerialName("themoviedb_id") val tmdbIdElement: JsonElement? = null,
     @SerialName("imdb_id") val imdbIdElement: JsonElement? = null,
     @SerialName("kitsu_id") val kitsuId: Int? = null,
     @SerialName("anidb_id") val anidbId: Int? = null,
@@ -114,6 +114,12 @@ data class AnimeId(
             is JsonArray -> el.firstOrNull()?.jsonPrimitive?.intOrNull
             else -> null
         }
+    val tmdbId: Int?
+        get() = when (val el = tmdbIdElement) {
+            is JsonPrimitive -> el.intOrNull ?: el.contentOrNull?.let(::firstNumber)
+            is JsonArray -> el.firstOrNull()?.let { it as? JsonPrimitive }?.contentOrNull?.let(::firstNumber)
+            else -> null
+        }
     val imdbId: String?
         get() = when (val el = imdbIdElement) {
             is JsonPrimitive -> el.contentOrNull
@@ -124,10 +130,12 @@ data class AnimeId(
 
 @Serializable
 data class AniZipResponse(
-    val mappings: Map<String, AniZipMapping> = emptyMap()
+    val mappings: Map<String, AniZipMapping?> = emptyMap()
 )
 
 @Serializable
 data class AniZipMapping(
     @SerialName("imdb_id") val imdbId: String? = null
 )
+
+private fun firstNumber(value: String): Int? = Regex("\\d+").find(value)?.value?.toIntOrNull()
