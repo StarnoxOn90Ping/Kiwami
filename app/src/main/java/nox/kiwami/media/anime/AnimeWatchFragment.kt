@@ -397,6 +397,9 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                         }
                     }
                 }
+                findSavedCopy(episode)?.let { saved ->
+                    setNeutralButton(R.string.episode_view_downloaded) { playSavedCopy(episode, saved) }
+                }
                 setNegButton(R.string.cancel)
             } else {
                 setMessage(
@@ -405,6 +408,49 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                 setPosButton(R.string.ok)
             }
             show()
+        }
+    }
+
+    private fun findSavedCopy(episode: Episode): DownloadedType? {
+        val m = media
+        val wanted = MediaNameAdapter.findEpisodeNumber(episode.number)
+        return Injekt.get<DownloadsManager>().animeDownloadedTypes.filter {
+            with(DownloadsManager.Companion) { m.compareName(it.titleName) }
+        }.firstOrNull { d ->
+            d.chapterName.equals(episode.number, ignoreCase = true) ||
+                    (wanted != null && MediaNameAdapter.findEpisodeNumber(d.chapterName) == wanted)
+        }
+    }
+
+    private fun playSavedCopy(episode: Episode, saved: DownloadedType) {
+        val ctx = context ?: return
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val server = nox.kiwami.parsers.VideoServer(
+                AnimeDownloaderService.AnimeDownloadTask.getTaskName(saved.titleName, saved.chapterName),
+                true,
+                mapOf("title" to saved.titleName, "episode" to saved.chapterName)
+            )
+            val extractor = nox.kiwami.parsers.OfflineVideoExtractor(server)
+            extractor.load()
+            withContext(Dispatchers.Main) {
+                if (_binding == null || !isAdded) return@withContext
+                val playable = Episode(
+                    number = episode.number,
+                    title = episode.title,
+                    thumb = episode.thumb,
+                    extractors = mutableListOf(extractor),
+                    allStreams = true,
+                    selectedExtractor = server.name,
+                    selectedVideo = 0
+                )
+                val anime = media.anime ?: return@withContext
+                val map = anime.episodes ?: linkedMapOf<String, Episode>().also { anime.episodes = it }
+                map[playable.number] = playable
+                anime.selectedEpisode = playable.number
+                ExoplayerView.media = media
+                ExoplayerView.initialized = true
+                startActivity(Intent(ctx, ExoplayerView::class.java))
+            }
         }
     }
 

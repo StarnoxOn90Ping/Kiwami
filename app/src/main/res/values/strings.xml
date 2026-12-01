@@ -1431,6 +1431,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="tracker_progress_failed">Couldn\'t update progress</string>
     <string name="tracker_incognito">Not available in incognito mode</string>
     <string name="episode_missing_message">This episode isn\'t available on the extension you\'re using. You can still update your AniList progress.</string>
+    <string name="episode_view_downloaded">View downloaded</string>
     <string name="episode_missing_update">Update progress</string>
     <string name="episode_unreleased_message">%1$s. It can\'t be marked as watched until it comes out.</string>
     <string name="manual_progress_button">Set progress manually</string>
