@@ -1062,6 +1062,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         if (::skeletonAdapter.isInitialized) skeletonAdapter.show(show)
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     private fun reload() {
         if (::skeletonAdapter.isInitialized) {
             skeletonAdapter.kind =
@@ -1121,10 +1122,9 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
 
         episodeAdapter.offlineMode = isDownloaded
         episodeAdapter.clearSelection()
-        episodeAdapter.notifyItemRangeRemoved(0, episodeAdapter.arr.size)
         episodeAdapter.arr = arr
         episodeAdapter.updateType(newType)
-        episodeAdapter.notifyItemRangeInserted(0, arr.size)
+        episodeAdapter.notifyDataSetChanged()
         episodeAdapter.clearAllDownloaded()
         downloaded.forEach { (name, size) -> episodeAdapter.addToDownloadedEpisodes(name, size) }
     }

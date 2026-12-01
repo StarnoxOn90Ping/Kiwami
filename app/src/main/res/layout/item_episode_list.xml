@@ -224,5 +224,15 @@
         android:background="?android:colorBackground"
         android:visibility="gone" />
 
+    <ImageView
+        android:id="@+id/itemEpisodeStateIcon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_episode_badge"
+        android:padding="5dp"
+        android:visibility="gone"
+        tools:ignore="ContentDescription" />
 
 </androidx.cardview.widget.CardView>

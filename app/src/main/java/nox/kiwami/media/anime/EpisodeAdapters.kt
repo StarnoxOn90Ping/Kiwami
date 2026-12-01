@@ -71,7 +71,6 @@ class EpisodeAdapter(
         private const val PAYLOAD_DOWNLOAD_STATE = "download_state"
         private const val PAYLOAD_SELECTION = "selection"
         private const val PAYLOAD_WATCHED = "watched_state"
-        private const val BADGE_TAG = "availability_badge"
         private val MISSING_COLOR = android.graphics.Color.parseColor("#E53935")
     }
 
@@ -348,17 +347,16 @@ class EpisodeAdapter(
 
     private fun applyAvailability(holder: RecyclerView.ViewHolder, ep: Episode) {
         val card = holder.itemView as? ViewGroup ?: return
-        val badge = card.findViewWithTag<ImageView>(BADGE_TAG) ?: createBadge(card)
+        val icon = card.findViewById<ImageView>(R.id.itemEpisodeStateIcon) ?: return
         val state = ep.availability()
         if (state == null) {
-            badge.visibility = View.GONE
+            icon.visibility = View.GONE
             return
         }
         val density = card.resources.displayMetrics.density
         val missing = state == EpisodePlaceholders.MISSING
-        badge.setImageResource(if (missing) R.drawable.ic_round_close_24 else R.drawable.ic_round_schedule_24)
-        badge.visibility = View.VISIBLE
-        badge.bringToFront()
+        icon.setImageResource(if (missing) R.drawable.ic_round_close_24 else R.drawable.ic_round_schedule_24)
+        icon.visibility = View.VISIBLE
         if (missing) {
             card.foreground = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 16f * density
@@ -372,23 +370,6 @@ class EpisodeAdapter(
                 holder.binding.itemEpisodeDate.text = ep.desc
             }
             else -> Unit
-        }
-    }
-
-    private fun createBadge(card: ViewGroup): ImageView {
-        val density = card.resources.displayMetrics.density
-        val size = (28 * density).toInt()
-        val margin = (8 * density).toInt()
-        val pad = (5 * density).toInt()
-        return ImageView(card.context).apply {
-            tag = BADGE_TAG
-            setBackgroundResource(R.drawable.bg_episode_badge)
-            setPadding(pad, pad, pad, pad)
-            layoutParams = android.widget.FrameLayout.LayoutParams(size, size).apply {
-                gravity = android.view.Gravity.TOP or android.view.Gravity.START
-                setMargins(margin, margin, margin, margin)
-            }
-            card.addView(this)
         }
     }
 
