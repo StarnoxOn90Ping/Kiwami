@@ -762,6 +762,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
     private fun downloadSelectedEpisodes() {
         if (!DownloaderGate.require()) return
         val toDownload = selectedEpisodesInOrder()
+            .filterNot { it.extra?.get(EpisodePlaceholders.KEY) != null }
             .map { it.number }
             .filter { !episodeAdapter.isDownloaded(it) }
         if (toDownload.isEmpty()) {

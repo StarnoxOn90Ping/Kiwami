@@ -22,6 +22,8 @@ object EpisodePlaceholders {
 
     fun Episode.isPlaceholder(): Boolean = availability() != null
 
+    fun Episode.isUnreleased(): Boolean = availability() == UNRELEASED
+
     fun merge(
         context: Context,
         media: Media,

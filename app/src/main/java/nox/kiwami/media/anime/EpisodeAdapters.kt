@@ -21,6 +21,7 @@ import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.anime.EpisodePlaceholders.availability
 import nox.kiwami.media.anime.EpisodePlaceholders.isPlaceholder
+import nox.kiwami.media.anime.EpisodePlaceholders.isUnreleased
 import nox.kiwami.setAnimation
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.util.customAlertDialog
@@ -91,7 +92,7 @@ class EpisodeAdapter(
     }
 
     fun selectAll() {
-        arr.filterNot { it.isPlaceholder() }.forEach { selectedEpisodes.add(it.number) }
+        arr.filterNot { it.isUnreleased() }.forEach { selectedEpisodes.add(it.number) }
         notifyItemRangeChanged(0, arr.size, PAYLOAD_SELECTION)
         onSelectionChanged?.invoke(selectedEpisodes.size)
     }
@@ -595,14 +596,15 @@ class EpisodeAdapter(
             itemView.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos >= 0 && pos < arr.size) {
-                    if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
+                    if (arr[pos].isUnreleased()) fragment.onPlaceholderClick(arr[pos])
                     else if (isSelecting()) toggleSelection(arr[pos].number)
+                    else if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
                     else fragment.onEpisodeClick(arr[pos].number)
                 }
             }
             itemView.setOnLongClickListener {
                 val pos = bindingAdapterPosition
-                if (pos >= 0 && pos < arr.size && !arr[pos].isPlaceholder()) toggleSelection(arr[pos].number)
+                if (pos >= 0 && pos < arr.size && !arr[pos].isUnreleased()) toggleSelection(arr[pos].number)
                 true
             }
         }
@@ -614,14 +616,15 @@ class EpisodeAdapter(
             itemView.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos >= 0 && pos < arr.size) {
-                    if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
+                    if (arr[pos].isUnreleased()) fragment.onPlaceholderClick(arr[pos])
                     else if (isSelecting()) toggleSelection(arr[pos].number)
+                    else if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
                     else fragment.onEpisodeClick(arr[pos].number)
                 }
             }
             itemView.setOnLongClickListener {
                 val pos = bindingAdapterPosition
-                if (pos >= 0 && pos < arr.size && !arr[pos].isPlaceholder()) toggleSelection(arr[pos].number)
+                if (pos >= 0 && pos < arr.size && !arr[pos].isUnreleased()) toggleSelection(arr[pos].number)
                 true
             }
         }
@@ -635,14 +638,15 @@ class EpisodeAdapter(
             itemView.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos >= 0 && pos < arr.size) {
-                    if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
+                    if (arr[pos].isUnreleased()) fragment.onPlaceholderClick(arr[pos])
                     else if (isSelecting()) toggleSelection(arr[pos].number)
+                    else if (arr[pos].isPlaceholder()) fragment.onPlaceholderClick(arr[pos])
                     else fragment.onEpisodeClick(arr[pos].number)
                 }
             }
             itemView.setOnLongClickListener {
                 val pos = bindingAdapterPosition
-                if (pos >= 0 && pos < arr.size && !arr[pos].isPlaceholder()) toggleSelection(arr[pos].number)
+                if (pos >= 0 && pos < arr.size && !arr[pos].isUnreleased()) toggleSelection(arr[pos].number)
                 true
             }
             binding.itemDownload.setOnClickListener {
@@ -714,7 +718,7 @@ class EpisodeAdapter(
             }
             binding.itemEpisodeDesc.setOnClickListener {
                 val pos = bindingAdapterPosition
-                if (isSelecting() && pos >= 0 && pos < arr.size) {
+                if (isSelecting() && pos >= 0 && pos < arr.size && !arr[pos].isUnreleased()) {
                     toggleSelection(arr[pos].number)
                 } else if (binding.itemEpisodeDesc.maxLines == 3) {
                     binding.itemEpisodeDesc.maxLines = 100
@@ -724,7 +728,7 @@ class EpisodeAdapter(
             }
             binding.itemEpisodeDesc.setOnLongClickListener {
                 val pos = bindingAdapterPosition
-                if (pos >= 0 && pos < arr.size && !arr[pos].isPlaceholder()) toggleSelection(arr[pos].number)
+                if (pos >= 0 && pos < arr.size && !arr[pos].isUnreleased()) toggleSelection(arr[pos].number)
                 true
             }
         }
