@@ -4,9 +4,7 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import nox.kiwami.R
-import nox.kiwami.addons.AddonListener
 import nox.kiwami.addons.AddonManager
-import nox.kiwami.addons.LoadResult
 import nox.kiwami.media.AddonType
 import nox.kiwami.util.Logger
 import dev.zacsweers.metro.AppScope
@@ -74,33 +72,6 @@ class DownloadAddonManager(
         }
     }
 
-    private inner class InstallationListener : AddonListener {
-        override fun onAddonInstalled(result: LoadResult?) {
-            if (result is DownloadLoadResult.Success) {
-                extension = result.extension
-                hasUpdate = false
-                onListenerAction?.invoke(AddonListener.ListenerAction.INSTALL)
-            }
-        }
-
-        override fun onAddonUpdated(result: LoadResult?) {
-            if (result is DownloadLoadResult.Success) {
-                extension = result.extension
-                hasUpdate = false
-                onListenerAction?.invoke(AddonListener.ListenerAction.UPDATE)
-            }
-        }
-
-        override fun onAddonUninstalled(pkgName: String) {
-            if (extension?.pkgName == pkgName) {
-                extension = null
-                hasUpdate = false
-                onListenerAction?.invoke(AddonListener.ListenerAction.UNINSTALL)
-            }
-        }
-
-    }
-
     override fun updateInstallStep(id: Long, step: InstallStep) {
         installer.updateInstallStep(id, step)
     }
@@ -109,11 +80,4 @@ class DownloadAddonManager(
         installer.updateInstallStep(id, InstallStep.Installing)
     }
 
-
-    companion object {
-
-        const val DOWNLOAD_PACKAGE = "dantotsu.downloadAddon"
-        const val DOWNLOAD_CLASS = "nox.kiwami.downloadAddon.DownloadAddon"
-        const val REPO = "rebelonion/Dantotsu-Download-Addon"
-    }
 }
