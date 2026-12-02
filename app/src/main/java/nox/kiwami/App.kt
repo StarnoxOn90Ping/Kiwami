@@ -105,14 +105,6 @@ class App : Application(), GraphProvider<AppGraph> {
             LogcatLogger.install(AndroidLogcatLogger(LogPriority.WARN))
         }
 
-        if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 0) {
-            if (BuildConfig.FLAVOR.contains("fdroid")) {
-                PrefManager.setVal(PrefName.CommentsEnabled, 2)
-            } else {
-                PrefManager.setVal(PrefName.CommentsEnabled, 1)
-            }
-        }
-
         applicationScope.launch(Dispatchers.IO) {
             animeExtensionManager = Injekt.get()
             launch {

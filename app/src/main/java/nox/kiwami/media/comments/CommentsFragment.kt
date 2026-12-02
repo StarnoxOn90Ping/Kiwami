@@ -83,6 +83,7 @@ class CommentsFragment : Fragment() {
     private var totalEpisodesOrChapters: Int? = null
     private var isAnime: Boolean = true
     private var commentsLoaded = false
+    private var consentDialogShown = false
     private var isAutoFilterOn = false
     private var isSpoilerMode = false
     private var markwonTextWatcher: TextWatcher? = null
@@ -152,8 +153,6 @@ class CommentsFragment : Fragment() {
         markwonTextWatcher = watcher
         activity.binding.commentInput.addTextChangedListener(watcher)
 
-        val isOfflineOrLocal = !nox.kiwami.isOnline(activity)
-
         binding.commentsRefresh.setOnRefreshListener {
             if (!reloadComments()) binding.commentsRefresh.isRefreshing = false
         }
@@ -181,16 +180,11 @@ class CommentsFragment : Fragment() {
 
                 if (!commentsLoaded || newMedia.id != this.mediaId) {
                     this.mediaId = newMedia.id
-                    commentsLoaded = true
-
-                    if (isOfflineOrLocal) {
-                        binding.commentsOfflineText.visibility = View.VISIBLE
-                        binding.commentsList.visibility = View.GONE
-                        setHeaderControlsVisible(false)
-                        binding.commentsProgressBar.visibility = View.GONE
-                        activity.binding.commentMessageContainer.visibility = View.GONE
+                    if (CommentsAPI.commentsEnabled) {
+                        commentsLoaded = true
+                        startLoading()
                     } else {
-                        viewLifecycleOwner.lifecycleScope.launch { loadWithSignIn(true) }
+                        showDisabledState()
                     }
                 }
             }
@@ -477,6 +471,9 @@ class CommentsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         tag = null
+        if (_binding != null && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 0) {
+            showConsentDialog()
+        }
         if (_binding != null) {
             val now = android.os.SystemClock.uptimeMillis()
             if (now - lastHeaderPlay > 1500) {
@@ -622,6 +619,61 @@ class CommentsFragment : Fragment() {
         filterTag != null -> filterTag
         isAutoFilterOn && userProgress != null && userProgress!! > 0 -> userProgress
         else -> null
+    }
+
+    private fun startLoading() {
+        if (!nox.kiwami.isOnline(activity)) {
+            binding.commentsOfflineText.visibility = View.VISIBLE
+            binding.commentsList.visibility = View.GONE
+            setHeaderControlsVisible(false)
+            binding.commentsProgressBar.visibility = View.GONE
+            activity.binding.commentMessageContainer.visibility = View.GONE
+        } else {
+            viewLifecycleOwner.lifecycleScope.launch { loadWithSignIn(true) }
+        }
+    }
+
+    private fun showDisabledState() {
+        setHeaderControlsVisible(false)
+        binding.commentsProgressBar.visibility = View.GONE
+        activity.binding.commentMessageContainer.visibility = View.GONE
+        if (binding.commentsEmptyState.visibility != View.VISIBLE) {
+            showEmptyState(
+                getString(R.string.comments_off_title),
+                getString(R.string.comments_off_subtitle)
+            )
+        }
+    }
+
+    private fun showConsentDialog() {
+        if (consentDialogShown || !isAdded) return
+        consentDialogShown = true
+        activity.customAlertDialog().apply {
+            setTitle(R.string.comments_consent_title)
+            setMessage(R.string.comments_consent_message)
+            setCancelable(true)
+            setPosButton(R.string.comments_consent_accept) { onConsentGiven() }
+            setNegButton(R.string.comments_consent_decline) {
+                PrefManager.setVal(PrefName.CommentsEnabled, 2)
+                activity.removeCommentsTab()
+            }
+            setOnCancelListener { activity.leaveCommentsTab() }
+            onDismiss { consentDialogShown = false }
+            show()
+        }
+    }
+
+    private fun onConsentGiven() {
+        PrefManager.setVal(PrefName.CommentsEnabled, 1)
+        val state = _binding?.commentsEmptyState ?: return
+        state.animate().cancel()
+        state.visibility = View.GONE
+        setHeaderControlsVisible(true)
+        activity.binding.commentInputLayout.visibility = View.VISIBLE
+        if (!commentsLoaded) {
+            commentsLoaded = true
+            startLoading()
+        }
     }
 
     private fun reloadComments(): Boolean {

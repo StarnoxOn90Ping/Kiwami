@@ -738,6 +738,12 @@
     <string name="restore_settings_underline"><u>Restore Settings</u></string>
     <string name="try_internal_cast_experimental">Try Internal Cast (Experimental)</string>
     <string name="comments_button">Enable Comments</string>
+    <string name="comments_consent_title">Turn on comments?</string>
+    <string name="comments_consent_message">Comments are not run by Kiwami. They use the Dantotsu comments server, which receives your AniList login to sign you in. Comments are public, and the server is operated and moderated by the Dantotsu team, so Kiwami has no control over what happens there.\n\nNothing is sent until you accept. You can turn comments back on any time in Settings > Accounts.</string>
+    <string name="comments_consent_accept">Turn on</string>
+    <string name="comments_consent_decline">No thanks</string>
+    <string name="comments_off_title">Comments are off</string>
+    <string name="comments_off_subtitle">Turn comments on to read and post them for this title.</string>
     <string name="comments_button_desc">Uses Dantotsu\'s comments server, which receives your AniList login. Use at your own risk, Kiwami isn\'t liable for anything that happens there.</string>
 
     <string name="comments">Comments</string>

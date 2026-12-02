@@ -40,6 +40,7 @@ import nox.kiwami.R
 import nox.kiwami.Refresh
 import nox.kiwami.blurImage
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.copyToClipboard
 import nox.kiwami.databinding.ActivityMediaBinding
 import nox.kiwami.getThemeColor
@@ -92,6 +93,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     private val scope = lifecycleScope
     private val model: MediaDetailsViewModel by viewModels()
     var selected = 0
+    private var commentsTabRef: AnimatedBottomBar.Tab? = null
     lateinit var navBar: AnimatedBottomBar
     var anime = true
     private var adult = false
@@ -586,8 +588,9 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             navBar.createTab(R.drawable.ic_round_comment_24, R.string.comments, R.id.comment)
         navBar.addTab(infoTab)
         navBar.addTab(watchTab)
-        if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) {
+        if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 2) {
             navBar.addTab(commentTab)
+            commentsTabRef = commentTab
         }
         if (model.continueMedia == null && media.cameFromContinue) {
             model.continueMedia = !TrackerList.isActive() &&
@@ -598,7 +601,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         if (viewPager.currentItem != selected) viewPager.post {
             viewPager.setCurrentItem(selected, false)
         }
-        binding.commentInputLayout.isVisible = selected == 2
+        binding.commentInputLayout.isVisible = selected == 2 && CommentsAPI.commentsEnabled
 
         if (selected == 2 && (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 1)) {
             selected = 1
@@ -612,7 +615,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 newTab: AnimatedBottomBar.Tab
             ) {
                 selected = newIndex
-                binding.commentInputLayout.isVisible = selected == 2
+                binding.commentInputLayout.isVisible = selected == 2 && CommentsAPI.commentsEnabled
                 viewPager.switchTabSmoothly(selected)
                 val sel = model.loadSelected(media, isDownload)
                 sel.window = selected
@@ -705,11 +708,26 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         binding.mediaViewPager.isVisible = !hasExtFragment
         binding.mediaCover.isVisible = !hasExtFragment
         binding.mediaClose.isVisible = !hasExtFragment
-        binding.commentInputLayout.isVisible = !hasExtFragment && selected == 2
+        binding.commentInputLayout.isVisible = !hasExtFragment && selected == 2 && CommentsAPI.commentsEnabled
         if (::navBar.isInitialized) {
             navBar.isVisible = !hasExtFragment
             if (!hasExtFragment) navBar.selectTabAt(selected)
         }
+    }
+
+    fun leaveCommentsTab() {
+        if (!::navBar.isInitialized) return
+        selected = 1
+        binding.commentInputLayout.isVisible = false
+        navBar.selectTabAt(1)
+        binding.mediaViewPager.setCurrentItem(1, false)
+    }
+
+    fun removeCommentsTab() {
+        leaveCommentsTab()
+        commentsTabRef?.let { navBar.removeTab(it) }
+        commentsTabRef = null
+        binding.mediaViewPager.post { binding.mediaViewPager.adapter?.notifyDataSetChanged() }
     }
 
     private enum class SupportedMedia {
@@ -725,7 +743,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     ) :
         FragmentStateAdapter(fragmentManager, lifecycle) {
 
-        override fun getItemCount(): Int = if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) 3 else 2
+        override fun getItemCount(): Int = if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 2) 3 else 2
 
         override fun createFragment(position: Int): Fragment = when (position) {
             0 -> MediaInfoFragment()
@@ -736,7 +754,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             }
 
             2 -> {
-                if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) {
+                if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 2) {
                     val fragment = CommentsFragment()
                     val bundle = Bundle()
                     bundle.putInt("mediaId", media.id)
