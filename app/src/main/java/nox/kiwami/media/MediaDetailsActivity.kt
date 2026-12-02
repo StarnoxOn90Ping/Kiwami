@@ -720,14 +720,13 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         selected = 1
         binding.commentInputLayout.isVisible = false
         navBar.selectTabAt(1)
-        binding.mediaViewPager.setCurrentItem(1, false)
+        binding.mediaViewPager.switchTabSmoothly(1)
     }
 
     fun removeCommentsTab() {
         leaveCommentsTab()
         commentsTabRef?.let { navBar.removeTab(it) }
         commentsTabRef = null
-        binding.mediaViewPager.post { binding.mediaViewPager.adapter?.notifyDataSetChanged() }
     }
 
     private enum class SupportedMedia {
