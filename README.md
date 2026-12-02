@@ -101,8 +101,6 @@
 
 [![Latest release](https://img.shields.io/github/v/release/StarnoxOn90Ping/Kiwami?include_prereleases&style=for-the-badge&color=FF925D&labelColor=191A1E&label=LATEST)](https://github.com/StarnoxOn90Ping/Kiwami/releases/latest)
 
-<a href="obtainium://add/https://github.com/StarnoxOn90Ping/Kiwami"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="56" alt="Get it on Obtainium"></a>
-
 </div>
 
 1. Open the [Releases page](https://github.com/StarnoxOn90Ping/Kiwami/releases).
@@ -123,7 +121,7 @@ Releases marked **Pre-release** on GitHub are test builds of upcoming versions a
 
 Add-ons live in **Settings → Add-ons**. They are **off by default**, and each one asks you to confirm before it turns on.
 
-- **Extensions** let you load extensions made by independent third parties (Aniyomi- and Mihon-compatible). Kiwami provides no extensions and no repositories, so you add a repository link of your own in Settings → Extensions. With Extensions on you also get a Media3-based player (HLS, DASH, ASS/SSA subtitles, online subtitle search, skip intro/outro, picture-in-picture, Chromecast and external players such as VLC), a manga reader with page translation, a novel reader with EPUB and PDF support, text-to-speech, a dictionary and translation, and Shizuku support for installing extensions.
+- **Extensions** let you load extensions made by independent third parties (Aniyomi- and Mihon-compatible). Kiwami provides no extensions and no repositories, so you add a repository link of your own in Settings → Extensions.
 - **Downloader** saves what extensions give you to your phone, for offline use. It only works while Extensions are on.
 
 ## Join the community
@@ -140,10 +138,6 @@ Chat, get help and see what is coming next.
 - **Suggestions:** create a post in the Suggestions channel on Discord.
 - **FAQ:** in the app under Settings → FAQ.
 - **Security issues:** please don't open a public issue. Message a moderator on Discord and ask for a private way to share the details.
-
-## Curious how it works?
-
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/StarnoxOn90Ping/Kiwami)
 
 ## Privacy
 
