@@ -183,7 +183,7 @@ Bug reports, ideas and pull requests are welcome. Please read [CONTRIBUTING.md](
 Kiwami would not exist without the work of many people and projects.
 
 **Based on and inspired by**
-- [Dantotsu](https://github.com/rebelonion/Dantotsu) by rebelonion and its contributors, the project Kiwami is forked from. The optional comments feature uses the Dantotsu comments server, and the optional Downloader add-on is the Dantotsu Download Add-on.
+- [Dantotsu](https://github.com/rebelonion/Dantotsu) by rebelonion and its contributors, the project Kiwami is forked from. The optional comments feature uses the Dantotsu comments server.
 - [Dartotsu](https://github.com/aayush262/Dartotsu) for design inspiration on the media page.
 - [Aniyomi](https://github.com/aniyomiorg/aniyomi) and [Mihon](https://github.com/mihonapp/mihon) (formerly Tachiyomi) for the extension APIs.
 - [CloudStream](https://github.com/recloudstream/cloudstream) for parts of the extractor and installer code.

@@ -35,7 +35,7 @@ None of this is sent to the Kiwami developer. Clearing the app's data, or uninst
 When you sign in, Kiwami uses the official AniList API to read and update your lists, profile, activity, forum and airing schedule. Your login happens through AniList. Kiwami does not see or store your AniList password. What AniList collects is governed by [AniList's terms and privacy policy](https://anilist.co/terms). Kiwami also loads cover and banner images from AniList's servers.
 
 ### Comments (optional, run by Dantotsu)
-Kiwami can show and post comments on titles. This feature uses the comments server of the Dantotsu project, **not a server run by the Kiwami developer**. It is controlled by the "Enable Comments" switch in Settings → Accounts, and Kiwami only contacts the comments server when that switch is on.
+Kiwami can show and post comments on titles. This feature uses the comments server of the Dantotsu project, **not a server run by the Kiwami developer**. Comments are off by default. They are controlled by the "Enable Comments" switch in Settings → Accounts, and Kiwami only contacts the comments server when that switch is on.
 
 When comments are on, Kiwami sends the following to that server:
 
@@ -55,7 +55,7 @@ If you turn on Discord Rich Presence, Kiwami shares what you are currently watch
 Signing in to Discord uses a Discord application registered by the PreMiD project, and its redirect address is `login.premid.app`. When you sign in you will see PreMiD named on Discord's authorization screen. Kiwami stores the resulting token on your device and uses it only for Rich Presence.
 
 ### GitHub and other code hosts
-Kiwami contacts GitHub to check whether a newer release is available, to show the contributors list on the Developers screen, and to load this policy when you open it (with jsDelivr as a backup, and a copy bundled in the app for when you are offline). It also reads two public data sets hosted on GitHub: a dub episode schedule (AniSchedule) and a public skip-times database used as a fallback for skip buttons. If you turn on the Downloader, Kiwami downloads its add-on from GitHub. If you turn on Extensions and add a repository, Kiwami also downloads from the hosts that repository uses, such as GitHub, jsDelivr, GitLab or Codeberg. These hosts can see your IP address when this happens. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Kiwami contacts GitHub to check whether a newer release is available, to show the contributors list on the Developers screen, and to load this policy when you open it (with jsDelivr as a backup, and a copy bundled in the app for when you are offline). It also reads two public data sets hosted on GitHub: a dub episode schedule (AniSchedule) and a public skip-times database used as a fallback for skip buttons. If you turn on Extensions and add a repository, Kiwami also downloads from the hosts that repository uses, such as GitHub, jsDelivr, GitLab or Codeberg. These hosts can see your IP address when this happens. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ### Information about titles
 When you open a title, Kiwami may look up extra details about it from these services, such as episode and chapter lists, air dates and artwork. Kiwami sends the title's identifier (such as its AniList, MyAnimeList, IMDb or TMDB ID) or its name, and the season or episode number where relevant. None of your account details are sent. The results are cached on your device.
@@ -95,7 +95,7 @@ Extensions and the Downloader are off by default and only turn on if you switch 
 
 If you turn Extensions on, you can load extensions made by independent third parties by adding a repository link of your own. They are not provided, reviewed or endorsed by Kiwami, and they have their own behaviour and their own data practices. Review any extension you install and the services it connects to.
 
-The Downloader saves what extensions give you to your device. It is installed as a separate add-on, which is downloaded from the Dantotsu project's Download Add-on repository on GitHub, and it only works while Extensions are on.
+The Downloader is built into Kiwami. It saves what extensions give you to your device, and it only works while Extensions are on.
 
 ### Casting
 If you cast to a compatible device on your network, the video you are watching is streamed to that device.
