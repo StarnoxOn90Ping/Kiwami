@@ -130,7 +130,7 @@ enum class PrefName(val data: Pref) {
     ImmersiveMode(Pref(Location.UI, Boolean::class, false)),
     SmallView(Pref(Location.UI, Boolean::class, true)),
     AiringDotPosition(Pref(Location.UI, Int::class, 0)),
-    EpisodeNumbersStyle(Pref(Location.UI, Int::class, 0)),
+    EpisodeNumbersStyle(Pref(Location.UI, Int::class, 3)),
     CarouselClearLogo(Pref(Location.UI, Boolean::class, true)),
     DefaultStartUpTab(Pref(Location.UI, Int::class, 1)),
     HomeLayout(
