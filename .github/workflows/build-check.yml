@@ -4,8 +4,6 @@ on:
   push:
     paths-ignore:
       - '**.md'
-      - '.github/ISSUE_TEMPLATE/**'
-      - '.github/FUNDING.yml'
   workflow_dispatch:
 
 concurrency:
