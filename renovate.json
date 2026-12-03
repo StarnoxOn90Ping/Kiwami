@@ -5,6 +5,8 @@
   ],
   "labels": ["Dependencies"],
   "semanticCommits": "disabled",
+  "prConcurrentLimit": 6,
+  "prHourlyLimit": 0,
   "packageRules": [
     {
       "groupName": "GitHub Actions",
@@ -19,6 +21,37 @@
         "com.github.mihon.sqldelight-androidx-driver:sqldelight-androidx-driver"
       ],
       "enabled": false
+    },
+    {
+      "groupName": "androidx",
+      "matchPackageNames": ["androidx.*", "!androidx.compose*"],
+      "matchUpdateTypes": ["minor", "patch"]
+    },
+    {
+      "groupName": "okhttp",
+      "matchPackageNames": ["com.squareup.okhttp3*"]
+    },
+    {
+      "groupName": "kotlinx-serialization",
+      "matchPackageNames": ["org.jetbrains.kotlinx:kotlinx-serialization*"]
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "matchPackageNames": [
+        "org.jetbrains.kotlin:*",
+        "org.jetbrains.kotlin.*",
+        "com.google.devtools.ksp",
+        "com.android.application",
+        "androidx.compose*"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "matchManagers": ["gradle-wrapper"],
+      "dependencyDashboardApproval": true
     }
   ],
   "customManagers": [
