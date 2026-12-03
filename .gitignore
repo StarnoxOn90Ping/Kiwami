@@ -33,7 +33,7 @@ output.json
 *.hprof
 
 #other
-scripts/
+/scripts/
 
 #vscode
 .vscode
