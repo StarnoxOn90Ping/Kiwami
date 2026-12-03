@@ -39,9 +39,14 @@ object AppUpdater {
 
     private suspend fun fetchFromCustomUpdater(repo: String = UPDATER_REPO): Pair<String, String>? {
         return try {
-            val res = client.get("https://api.github.com/repos/$repo/releases/latest")
+            val versionName = BuildConfig.VERSION_NAME
+            if (versionName.contains("-alpha") || versionName.contains("-beta")) return null
+            val wantPrerelease = versionName.contains("-prerelease")
+            val res = client.get("https://api.github.com/repos/$repo/releases?per_page=10")
             if (res.code == 200) {
-                val release = Mapper.json.decodeFromString<GithubResponse>(res.text)
+                val release = Mapper.json.decodeFromString<List<GithubResponse>>(res.text)
+                    .firstOrNull { it.prerelease == wantPrerelease }
+                    ?: return null
                 val v = release.tagName.removePrefix("v").trim()
                 (release.body ?: "") to v.ifEmpty { release.tagName }
             } else null
