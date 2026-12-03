@@ -134,7 +134,7 @@ Add-ons live in **Settings → Add-ons**. They are **off by default**, and each 
 
 Chat, get help and see what is coming next.
 
-- **Bugs:** post in the Bugs channel on Discord, which usually gets the quickest response, or open a [GitHub issue](https://github.com/StarnoxOn90Ping/Kiwami/issues/new/choose). Turn on **Settings → About → Log to File**, reproduce the problem and attach the log.
+- **Bugs:** post in the Bugs channel on Discord, which usually gets the quickest response. Turn on **Settings → About → Log to File**, reproduce the problem and attach the log.
 - **Suggestions:** create a post in the Suggestions channel on Discord.
 - **FAQ:** in the app under Settings → FAQ.
 - **Security issues:** please don't open a public issue. Message a moderator on Discord and ask for a private way to share the details.

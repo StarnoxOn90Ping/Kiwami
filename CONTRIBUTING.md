@@ -6,7 +6,7 @@ Please also read the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security
 
 ## Ways to help
 
-- **Report a bug.** Post in the Bugs channel on the [Discord server](https://discord.gg/xfwCAmYWFc), which usually gets the quickest response, or use the [bug report form](https://github.com/StarnoxOn90Ping/Kiwami/issues/new/choose) on GitHub. Turn on **Settings → About → Log to File**, reproduce the problem and attach the log. Search existing reports first.
+- **Report a bug.** Post in the Bugs channel on the [Discord server](https://discord.gg/xfwCAmYWFc), which usually gets the quickest response. Turn on **Settings → About → Log to File**, reproduce the problem and attach the log. Search existing reports first.
 - **Suggest a feature.** Create a post in the Suggestions channel on Discord, or use the feature request form. Not every request will be accepted.
 - **Ask a question.** The Discord server is the quickest place, or use the question form.
 - **Send a pull request.** Fixes and small improvements are always welcome. For a big change or a new feature, open an issue or ask on Discord first, so nobody spends time on something that won't be merged.

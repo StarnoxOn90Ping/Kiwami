@@ -138,4 +138,4 @@ We may update this policy from time to time. Changes will be posted on this page
 
 ## Contact
 
-Questions about this policy: [Kiwami Issues](https://github.com/StarnoxOn90Ping/Kiwami/issues), or ask in the [Kiwami Discord server](https://discord.gg/xfwCAmYWFc). Please don't post tokens, logs with personal details or other private information in public.
+Questions about this policy: ask in the [Kiwami Discord server](https://discord.gg/xfwCAmYWFc). Please don't post tokens, logs with personal details or other private information in public.
