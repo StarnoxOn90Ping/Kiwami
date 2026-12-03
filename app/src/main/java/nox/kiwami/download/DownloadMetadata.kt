@@ -123,10 +123,6 @@ object DownloadMetadata {
         repeat(IMAGE_ATTEMPTS) {
             val bytes = fetchImage(url) ?: return@repeat
             return try {
-                val existing = directory.findFile(name)
-                if (existing != null && existing.isFile && existing.length() == bytes.size.toLong()) {
-                    return existing.uri.toString()
-                }
                 if (!replaceFile(context, directory, name, "image/jpeg", bytes)) return null
                 directory.findFile(name)?.uri?.toString()
             } catch (e: Exception) {
