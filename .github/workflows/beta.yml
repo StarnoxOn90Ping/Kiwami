@@ -15,5 +15,4 @@ jobs:
     with:
       gradle-task: assembleGoogleDebug
       apk-dir: debug
-      artifact-name: Kiwami-Beta
     secrets: inherit

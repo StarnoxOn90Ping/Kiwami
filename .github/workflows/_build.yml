@@ -1,6 +1,6 @@
 name: Kiwami Build (shared steps)
 
-# Shared by Alpha, Beta and Release. Not run on its own - the three workflows call it.
+# Shared by Alpha, Beta, Pre-release and Release. Not run on its own - the other workflows call it.
 # Secrets are passed in with "secrets: inherit" and are only ever used as environment
 # variables on the runner. GitHub masks them in logs, and the decoded keystore lives in a
 # temp folder that is deleted at the end of the job. It is never cached or uploaded.
@@ -13,13 +13,14 @@ on:
         required: true
         type: string
       apk-dir:
-        description: "Folder under app/build/outputs/apk/google/ (alpha, debug or release)"
+        description: "Folder under app/build/outputs/apk/google/ (alpha, debug, prerelease or release)"
         required: true
         type: string
-      artifact-name:
-        description: "Name of the uploaded artifact"
-        required: true
-        type: string
+      all-abis:
+        description: "Build every ABI plus the universal APK instead of arm64-v8a only"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -74,22 +75,93 @@ jobs:
         KIWAMI_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         KIWAMI_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         KIWAMI_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-      run: ./gradlew "$GRADLE_TASK" -Pkiwami.arm64Only=true
+        ALL_ABIS: ${{ inputs.all-abis }}
+      run: |
+        if [ "$ALL_ABIS" = "true" ]; then
+          ./gradlew "$GRADLE_TASK"
+        else
+          ./gradlew "$GRADLE_TASK" -Pkiwami.arm64Only=true
+        fi
 
-    - name: Show built APK
+    - name: Name APKs
       env:
         APK_DIR: ${{ inputs.apk-dir }}
       run: |
-        ls -lh app/build/outputs/apk/google/"$APK_DIR"/*arm64-v8a*.apk | tee -a "$GITHUB_STEP_SUMMARY"
+        dir="app/build/outputs/apk/google/$APK_DIR"
+        out="$RUNNER_TEMP/apks"
+        mkdir -p "$out"
+        aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)
+        first=$(ls "$dir"/*.apk | head -n 1)
+        version=$("$aapt2" dump badging "$first" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)
+        version="${version%%+*}"
+        if [ -z "$version" ]; then
+          echo "::error::Could not read the version from the APK"
+          exit 1
+        fi
+        for apk in "$dir"/*.apk; do
+          name=$(basename "$apk" .apk)
+          case "$name" in
+            *arm64-v8a) abi="arm64-v8a" ;;
+            *armeabi-v7a) abi="armeabi-v7a" ;;
+            *x86_64) abi="x86_64" ;;
+            *x86) abi="x86" ;;
+            *universal) abi="universal" ;;
+            *) echo "::error::Unexpected APK name $name"; exit 1 ;;
+          esac
+          cp "$apk" "$out/Kiwami-$version-$abi.apk"
+          var="APK_$(echo "$abi" | tr 'a-z-' 'A-Z_')"
+          echo "$var=$out/Kiwami-$version-$abi.apk" >> "$GITHUB_ENV"
+        done
+        echo "APK_OUT=$out" >> "$GITHUB_ENV"
 
-    - name: Upload APK
+    - name: Show built APKs
+      run: |
+        ls -lh "$APK_OUT"/*.apk | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload arm64-v8a APK
+      if: ${{ env.APK_ARM64_V8A != '' }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: ${{ inputs.artifact-name }}
+        archive: false
         retention-days: 1
-        compression-level: 0
         if-no-files-found: error
-        path: app/build/outputs/apk/google/${{ inputs.apk-dir }}/*arm64-v8a*.apk
+        path: ${{ env.APK_ARM64_V8A }}
+
+    - name: Upload armeabi-v7a APK
+      if: ${{ env.APK_ARMEABI_V7A != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        archive: false
+        retention-days: 1
+        if-no-files-found: error
+        path: ${{ env.APK_ARMEABI_V7A }}
+
+    - name: Upload x86_64 APK
+      if: ${{ env.APK_X86_64 != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        archive: false
+        retention-days: 1
+        if-no-files-found: error
+        path: ${{ env.APK_X86_64 }}
+
+    - name: Upload x86 APK
+      if: ${{ env.APK_X86 != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        archive: false
+        retention-days: 1
+        if-no-files-found: error
+        path: ${{ env.APK_X86 }}
+
+    - name: Upload universal APK
+      if: ${{ env.APK_UNIVERSAL != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        archive: false
+        retention-days: 1
+        if-no-files-found: error
+        path: ${{ env.APK_UNIVERSAL }}
 
     - name: Remove signing key
       if: ${{ always() }}

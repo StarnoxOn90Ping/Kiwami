@@ -15,5 +15,4 @@ jobs:
     with:
       gradle-task: assembleGoogleRelease
       apk-dir: release
-      artifact-name: Kiwami-Release
     secrets: inherit

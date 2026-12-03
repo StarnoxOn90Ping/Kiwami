@@ -15,5 +15,5 @@ jobs:
     with:
       gradle-task: assembleGooglePrerelease
       apk-dir: prerelease
-      artifact-name: Kiwami-PreRelease
+      all-abis: true
     secrets: inherit

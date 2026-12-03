@@ -15,5 +15,4 @@ jobs:
     with:
       gradle-task: assembleGoogleAlpha
       apk-dir: alpha
-      artifact-name: Kiwami-Alpha
     secrets: inherit
