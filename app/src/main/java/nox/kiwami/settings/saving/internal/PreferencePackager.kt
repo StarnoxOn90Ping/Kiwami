@@ -14,6 +14,11 @@ import uy.kohesive.injekt.api.get
 class PreferencePackager {
     companion object {
 
+        private fun isSourcePrefName(name: String): Boolean =
+            name.startsWith("source_") ||
+                name.startsWith("novel_source_") ||
+                name == "lnreader_plugin_storage"
+
         fun pack(map: Map<Location, SharedPreferences>, includeExtensionSettings: Boolean = false): String {
             val prefsMap = packagePreferences(map).toMutableMap()
             if (includeExtensionSettings) {
@@ -21,7 +26,7 @@ class PreferencePackager {
                     val context = uy.kohesive.injekt.Injekt.get<android.app.Application>()
                     val sharedPrefsDir = java.io.File(context.filesDir.parent, "shared_prefs")
                     if (sharedPrefsDir.exists() && sharedPrefsDir.isDirectory) {
-                        val files = sharedPrefsDir.listFiles { _, name -> name.startsWith("source_") && name.endsWith(".xml") }
+                        val files = sharedPrefsDir.listFiles { _, name -> name.endsWith(".xml") && isSourcePrefName(name.removeSuffix(".xml")) }
                         files?.forEach { file ->
                             val prefName = file.name.removeSuffix(".xml")
                             val pref = context.getSharedPreferences(prefName, android.content.Context.MODE_PRIVATE)
@@ -106,7 +111,7 @@ class PreferencePackager {
                             success = false
                         }
                     }
-                } else if (location.startsWith("source_")) {
+                } else if (isSourcePrefName(location)) {
                     if (!importSourcePrefs(prefMap, location)) {
                         success = false
                     }
