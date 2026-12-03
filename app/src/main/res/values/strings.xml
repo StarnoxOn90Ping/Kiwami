@@ -1281,6 +1281,9 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="last_auto_backup_never">Last Auto-Backup: Never</string>
     <string name="backup_now">Create Backup Now</string>
     <string name="backup_now_desc">Export app settings and preferences</string>
+    <string name="backup_warning_title">This backup contains your logins</string>
+    <string name="backup_warning_message">The backup file includes your AniList and Discord logins, your app password and any proxy details. It is saved as plain text in your Downloads folder, so keep it private and do not share it. This warning is only shown once.</string>
+    <string name="backup_warning_continue">Create Backup</string>
     <string name="restore_backup">Restore Backup</string>
     <string name="restore_backup_desc">Import app settings from a backup file</string>
     <string name="change_download_directory">Change Download Directory</string>

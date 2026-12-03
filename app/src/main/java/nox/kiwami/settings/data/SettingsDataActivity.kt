@@ -107,6 +107,16 @@ class SettingsDataActivity : AppCompatActivity() {
         calculateDownloadStorage()
     }
 
+    private fun createBackup() {
+        val exportableLocations = Location.entries.filter { it.exportable }
+        val timestampStr = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date())
+        savePrefsToDownloads(
+            "Kiwami_${timestampStr}",
+            PrefManager.exportAllPrefs(exportableLocations),
+            this
+        )
+    }
+
     private fun calculateDownloadStorage() {
         val manager = Injekt.get<DownloadsManager>()
         if (DownloadStorageStats.isCurrent(manager)) {
@@ -404,13 +414,20 @@ class SettingsDataActivity : AppCompatActivity() {
                 icon = R.drawable.backup_restore,
                 onClick = {
                     StoragePermissions.downloadsPermission(context)
-                    val exportableLocations = Location.entries.filter { it.exportable }
-                    val timestampStr = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date())
-                    savePrefsToDownloads(
-                        "Kiwami_${timestampStr}",
-                        PrefManager.exportAllPrefs(exportableLocations),
-                        context
-                    )
+                    if (PrefManager.getVal<Boolean>(PrefName.BackupWarningAccepted)) {
+                        createBackup()
+                    } else {
+                        context.customAlertDialog().apply {
+                            setTitle(R.string.backup_warning_title)
+                            setMessage(R.string.backup_warning_message)
+                            setPosButton(R.string.backup_warning_continue) {
+                                PrefManager.setVal(PrefName.BackupWarningAccepted, true)
+                                createBackup()
+                            }
+                            setNegButton(R.string.cancel)
+                            show()
+                        }
+                    }
                 }
             ),
 
