@@ -148,7 +148,7 @@ class NovelReadFragment : Fragment(),
                     setDataAndType(fileUri, "application/epub+zip")
                     flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
                 }
-                ContinueTracker.markNovel(media.id)
+                ContinueTracker.markNovel(media)
                 startActivity(intent)
                 return true
             } catch (e: Exception) {
@@ -199,7 +199,7 @@ class NovelReadFragment : Fragment(),
                     setDataAndType(fileUri, "application/epub+zip")
                     flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
                 }
-                ContinueTracker.markNovel(media.id)
+                ContinueTracker.markNovel(media)
                 startActivity(intent)
                 return true
             } catch (e: Exception) {
@@ -350,7 +350,7 @@ class NovelReadFragment : Fragment(),
         NovelReaderSession.parser = parser
 
         val intent = Intent(requireContext(), NovelReaderActivity::class.java)
-        ContinueTracker.markNovel(media.id)
+        ContinueTracker.markNovel(media)
         startActivity(intent)
     }
 

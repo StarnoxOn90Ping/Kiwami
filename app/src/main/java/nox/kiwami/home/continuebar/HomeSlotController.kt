@@ -15,10 +15,8 @@ import com.google.android.material.color.MaterialColors
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
 import nox.kiwami.databinding.FragmentHomeBinding
-import nox.kiwami.media.Media
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.others.CustomMediaImages
-import nox.kiwami.setSlideIn
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import java.io.Serializable
@@ -28,9 +26,8 @@ class HomeSlotController(
     private val model: AnilistHomeViewModel
 ) {
     private val slot = binding.homeSlot
-    private var shown: Media? = null
+    private var shown: LastPlayed.Entry? = null
     private var boundKey: String? = null
-    private var skeletonShown = false
 
     private val activeDot by lazy {
         MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
@@ -66,8 +63,6 @@ class HomeSlotController(
         slot.onSettled = { page -> binding.homeSlotDots.snapTo(page) }
         binding.homeSlotDots.setOnClickListener { slot.toggle() }
         binding.homeContinueBar.setOnClickListener { open() }
-        model.getAnimeContinue().observe(owner) { refresh() }
-        model.getMangaContinue().observe(owner) { refresh() }
         model.homeSettled.observe(owner) { refresh() }
         refresh()
     }
@@ -76,26 +71,14 @@ class HomeSlotController(
         val layout = PrefManager.getVal<List<Boolean>>(PrefName.HomeLayout)
         val barOn = layout.getOrElse(CONTINUE_INDEX) { true }
         val socialOn = layout.getOrElse(SOCIAL_INDEX) { true }
-        val media = if (barOn) {
-            ContinueTracker.pick(model.getAnimeContinue().value, model.getMangaContinue().value)
-        } else {
-            null
-        }
+        val entry = if (barOn) LastPlayed.get() else null
         val socialLoading = socialOn && model.getUserStatus().value == null
         val hasSocial = socialOn &&
             (socialLoading || binding.homeUserStatusContainer.visibility != View.GONE)
-        val barLoading = barOn && media == null &&
-            model.homeSettled.value != true &&
-            model.getAnimeContinue().value == null &&
-            model.getMangaContinue().value == null
-        shown = media
-        if (media != null) bind(media)
-        val reveal = media != null && skeletonShown
-        if (barLoading) skeletonShown = true else if (media != null) skeletonShown = false
-        binding.homeContinueBar.visibility = if (media != null) View.VISIBLE else View.GONE
-        if (reveal) binding.homeContinueBar.startAnimation(setSlideIn())
-        binding.homeContinueSkeleton.visibility = if (barLoading) View.VISIBLE else View.GONE
-        slot.configure(media != null || barLoading, hasSocial, PrefManager.getVal(PrefName.HomeSlotPage))
+        shown = entry
+        if (entry != null) bind(entry)
+        binding.homeContinueBar.visibility = if (entry != null) View.VISIBLE else View.GONE
+        slot.configure(entry != null, hasSocial, PrefManager.getVal(PrefName.HomeSlotPage))
         binding.homeSlotDots.snapTo(slot.page)
     }
 
@@ -121,28 +104,32 @@ class HomeSlotController(
             .into(view)
     }
 
-    private fun bind(media: Media) {
-        val number = ContinueTracker.nextNumber(media)
-        val isAnime = media.anime != null
-        val key = "${media.id}:$isAnime:$number"
+    private fun bind(entry: LastPlayed.Entry) {
+        val key = "${entry.mediaId}:${entry.anime}:${entry.number}"
         if (key == boundKey) return
         boundKey = key
+        (entry.banner ?: entry.cover)?.let { loadBanner(it) }
+        binding.homeContinueBarTitle.text = entry.name
+        binding.homeContinueBarLabel.text = label(entry)
+    }
+
+    private fun label(entry: LastPlayed.Entry): String {
         val context = binding.root.context
-        (media.banner ?: media.cover)?.let { loadBanner(it) }
-        binding.homeContinueBarTitle.text = media.mainName()
-        binding.homeContinueBarLabel.text = context.getString(
-            if (isAnime) R.string.home_continue_episode else R.string.home_continue_chapter,
-            number
-        )
+        val number = entry.number?.toInt()
+        return when {
+            number != null && entry.anime -> context.getString(R.string.home_continue_episode, number)
+            number != null -> context.getString(R.string.home_continue_chapter, number)
+            entry.anime -> context.getString(R.string.continue_watching)
+            else -> context.getString(R.string.continue_reading)
+        }
     }
 
     private fun open() {
-        val media = shown ?: return
-        media.cameFromContinue = true
+        val entry = shown ?: return
         val context = binding.root.context
         context.startActivity(
             Intent(context, MediaDetailsActivity::class.java)
-                .putExtra("media", media as Serializable)
+                .putExtra("media", entry.toMedia() as Serializable)
                 .putExtra("forceContinue", true)
         )
     }

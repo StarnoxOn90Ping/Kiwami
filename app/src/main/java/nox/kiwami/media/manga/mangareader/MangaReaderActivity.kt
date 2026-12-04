@@ -339,7 +339,7 @@ class MangaReaderActivity : AppCompatActivity() {
 
         PrefManager.setCustomVal("continueMangaList", list)
         ContinueTracker.stampManga(
-            media.id,
+            media,
             media.manga?.selectedChapter?.number?.let { MediaNameAdapter.findChapterNumber(it) }
         )
         if (PrefManager.getVal(PrefName.AutoDetectWebtoon) && media.countryOfOrigin != "JP") applyWebtoon(
@@ -1761,7 +1761,7 @@ class MangaReaderActivity : AppCompatActivity() {
             val oldChapter = chapter
             val oldChapNum = MediaNameAdapter.findChapterNumber(oldChapter.number)
             val newChapNum = MediaNameAdapter.findChapterNumber(newChapter.number)
-            ContinueTracker.stampManga(media.id, newChapNum)
+            ContinueTracker.stampManga(media, newChapNum)
             val oldIdx = chaptersArr.indexOf(oldChapter.uniqueNumber())
             val newIdx = chaptersArr.indexOf(newChapter.uniqueNumber())
             val isMovingForward = if (oldChapNum != null && newChapNum != null && oldChapNum != newChapNum) {
