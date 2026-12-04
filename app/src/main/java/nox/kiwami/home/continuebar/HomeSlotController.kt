@@ -63,6 +63,8 @@ class HomeSlotController(
         slot.onSettled = { page -> binding.homeSlotDots.snapTo(page) }
         binding.homeSlotDots.setOnClickListener { slot.toggle() }
         binding.homeContinueBar.setOnClickListener { open() }
+        model.getAnimeContinue().observe(owner) { if (LastPlayed.get() == null) refresh() }
+        model.getMangaContinue().observe(owner) { if (LastPlayed.get() == null) refresh() }
         model.homeSettled.observe(owner) { refresh() }
         refresh()
     }
@@ -71,7 +73,12 @@ class HomeSlotController(
         val layout = PrefManager.getVal<List<Boolean>>(PrefName.HomeLayout)
         val barOn = layout.getOrElse(CONTINUE_INDEX) { true }
         val socialOn = layout.getOrElse(SOCIAL_INDEX) { true }
-        val entry = if (barOn) LastPlayed.get() else null
+        val entry = if (barOn) {
+            LastPlayed.get()
+                ?: LastPlayed.backfill(model.getAnimeContinue().value, model.getMangaContinue().value)
+        } else {
+            null
+        }
         val socialLoading = socialOn && model.getUserStatus().value == null
         val hasSocial = socialOn &&
             (socialLoading || binding.homeUserStatusContainer.visibility != View.GONE)
@@ -105,21 +112,21 @@ class HomeSlotController(
     }
 
     private fun bind(entry: LastPlayed.Entry) {
-        val key = "${entry.mediaId}:${entry.anime}:${entry.number}"
+        val number = entry.shownNumber()
+        val key = "${entry.mediaId}:${entry.anime}:$number"
         if (key == boundKey) return
         boundKey = key
         (entry.banner ?: entry.cover)?.let { loadBanner(it) }
         binding.homeContinueBarTitle.text = entry.name
-        binding.homeContinueBarLabel.text = label(entry)
+        binding.homeContinueBarLabel.text = label(entry.anime, number)
     }
 
-    private fun label(entry: LastPlayed.Entry): String {
+    private fun label(anime: Boolean, number: Int?): String {
         val context = binding.root.context
-        val number = entry.number?.toInt()
         return when {
-            number != null && entry.anime -> context.getString(R.string.home_continue_episode, number)
+            number != null && anime -> context.getString(R.string.home_continue_episode, number)
             number != null -> context.getString(R.string.home_continue_chapter, number)
-            entry.anime -> context.getString(R.string.continue_watching)
+            anime -> context.getString(R.string.continue_watching)
             else -> context.getString(R.string.continue_reading)
         }
     }

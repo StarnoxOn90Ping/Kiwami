@@ -12,6 +12,7 @@ import nox.kiwami.client
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.TrackerProgressDialog
 import nox.kiwami.currActivity
+import nox.kiwami.home.continuebar.ContinueTracker
 import nox.kiwami.currContext
 import nox.kiwami.media.anime.Episode
 import nox.kiwami.media.anime.SelectorDialogFragment
@@ -600,6 +601,15 @@ class MediaDetailsViewModel : ViewModel() {
                     }
                 }
                 media.selected = this.loadSelected(media)
+                if (launch && !isDownload) {
+                    media.anime?.episodes?.getEpisode(episodes[0])?.let { clicked ->
+                        ContinueTracker.stampAnime(
+                            media,
+                            MediaNameAdapter.findEpisodeNumber(clicked.number),
+                            clicked.number
+                        )
+                    }
+                }
                 val selector =
                     SelectorDialogFragment.newInstance(
                         media.selected!!.server,

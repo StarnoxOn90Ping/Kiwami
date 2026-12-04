@@ -4,12 +4,12 @@ import nox.kiwami.media.Media
 import nox.kiwami.settings.saving.PrefManager
 
 object ContinueTracker {
-    fun stampAnime(media: Media, number: Float?) {
-        LastPlayed.record(media, true, number)
+    fun stampAnime(media: Media, number: Float?, key: String?) {
+        LastPlayed.record(media, true, number, key)
     }
 
-    fun stampManga(media: Media, number: Float?) {
-        LastPlayed.record(media, false, number)
+    fun stampManga(media: Media, number: Float?, key: String?) {
+        LastPlayed.record(media, false, number, key)
     }
 
     fun markNovel(media: Media) {
@@ -22,6 +22,6 @@ object ContinueTracker {
         list.remove(media.id)
         list.add(media.id)
         PrefManager.setCustomVal("continueMangaList", list)
-        stampManga(media, null)
+        stampManga(media, null, null)
     }
 }

@@ -17,13 +17,13 @@ import nox.kiwami.R
 import nox.kiwami.databinding.ItemEpisodeCompactBinding
 import nox.kiwami.databinding.ItemEpisodeGridBinding
 import nox.kiwami.databinding.ItemEpisodeListBinding
+import nox.kiwami.media.LocalProgress
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.anime.EpisodePlaceholders.availability
 import nox.kiwami.media.anime.EpisodePlaceholders.isPlaceholder
 import nox.kiwami.media.anime.EpisodePlaceholders.isUnreleased
 import nox.kiwami.setAnimation
-import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.util.customAlertDialog
 import nox.kiwami.util.SizeFormatter
 import com.bumptech.glide.Glide
@@ -35,18 +35,9 @@ import nox.kiwami.currContext
 import nox.kiwami.download.anime.AnimeDownloader
 
 fun handleProgress(cont: LinearLayout, bar: View, empty: View, mediaId: Int, ep: String) {
-    val cleanNum = MediaNameAdapter.findChapterNumber(ep)?.let {
-        if (it % 1 == 0f) it.toInt().toString() else it.toString()
-    } ?: MediaNameAdapter.findEpisodeNumber(ep)?.let {
-        if (it % 1 == 0f) it.toInt().toString() else it.toString()
-    }
-    val curr = PrefManager.getNullableCustomVal("${mediaId}_${ep}", null, Long::class.java)
-        ?: cleanNum?.let { PrefManager.getNullableCustomVal("${mediaId}_${it}", null, Long::class.java) }
-    val max = PrefManager.getNullableCustomVal("${mediaId}_${ep}_max", null, Long::class.java)
-        ?: cleanNum?.let { PrefManager.getNullableCustomVal("${mediaId}_${it}_max", null, Long::class.java) }
-    if (curr != null && max != null && max > 0L) {
+    val div = LocalProgress.fraction(mediaId, ep)
+    if (div != null) {
         cont.visibility = View.VISIBLE
-        val div = (curr.toFloat() / max.toFloat()).coerceIn(0f, 1f)
         val barParams = bar.layoutParams as LinearLayout.LayoutParams
         barParams.weight = div
         bar.layoutParams = barParams

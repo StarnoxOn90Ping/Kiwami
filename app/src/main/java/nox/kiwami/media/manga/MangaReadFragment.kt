@@ -43,6 +43,7 @@ import nox.kiwami.download.DownloadsManager.Companion.compareName
 import nox.kiwami.download.manga.MangaDownloaderService
 import nox.kiwami.download.manga.MangaServiceDataSingleton
 import nox.kiwami.dp
+import nox.kiwami.home.continuebar.ContinueTracker
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.SourceSettingsSheet
@@ -725,6 +726,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         media.manga?.chapters?.get(i.uniqueNumber())?.let {
             media.manga?.selectedChapter = i
             model.saveSelected(media.id, media.selected!!)
+            ContinueTracker.stampManga(media, MediaNameAdapter.findChapterNumber(i.number), i.number)
             ChapterLoaderDialog.newInstance(it, true)
                 .show(requireActivity().supportFragmentManager, "dialog")
         }
