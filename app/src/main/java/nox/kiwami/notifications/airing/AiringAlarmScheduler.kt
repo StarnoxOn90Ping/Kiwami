@@ -24,7 +24,14 @@ object AiringAlarmScheduler {
     private const val STORE_KEY = "airing_alarms_v1"
     private const val LAST_SYNC_KEY = "airing_last_sync"
     private val SYNC_INTERVAL_MS = TimeUnit.HOURS.toMillis(6)
+
+    @Volatile
+    private var lastRestoreSyncAt = 0L
+    private const val RESTORE_SYNC_GAP_MS = 10 * 60 * 1000L
+    private const val BATCH_WORK_NAME = "airing_sync_batch"
     const val EXTRA_MEDIA_ID = "airing_media_id"
+    const val EXTRA_MEDIA_IDS = "airing_media_ids"
+    const val EXTRA_ATTEMPT = "airing_attempt"
     const val ACTION_AIRING = "nox.kiwami.action.AIRING_ALARM"
 
     data class Alarm(
@@ -149,35 +156,72 @@ object AiringAlarmScheduler {
             stored.keys.filter { !subscribed.containsKey(it) }.forEach { cancel(context, it) }
             val lastSync = PrefManager.getCustomVal(LAST_SYNC_KEY, 0L)
             val syncDue = now - lastSync >= SYNC_INTERVAL_MS
+            val syncIds = mutableListOf<Int>()
             subscribed.keys.forEach { id ->
                 val airingAtMs = stored[id]?.airingAtSec?.times(1000)
                 val expired = airingAtMs != null && airingAtMs <= now
                 if (airingAtMs != null && !expired) {
                     arm(context, id, airingAtMs)
                 }
-                if (syncDue || expired) {
-                    enqueueSync(context, id, delayMinutes = 0)
-                }
+                if (syncDue || expired) syncIds.add(id)
             }
-            if (syncDue) PrefManager.setCustomVal(LAST_SYNC_KEY, now)
+            if (syncIds.isNotEmpty() && now - lastRestoreSyncAt >= RESTORE_SYNC_GAP_MS) {
+                lastRestoreSyncAt = now
+                if (syncDue) PrefManager.setCustomVal(LAST_SYNC_KEY, now)
+                enqueueSyncBatch(context, syncIds)
+            }
         } catch (e: Exception) {
             Logger.log(e)
         }
     }
 
     fun enqueueSync(context: Context, mediaId: Int, delayMinutes: Long = 0) {
+        enqueue(
+            context,
+            AiringSyncWorker.workName(mediaId),
+            listOf(mediaId),
+            delayMinutes,
+            0,
+            ExistingWorkPolicy.REPLACE
+        )
+    }
+
+    fun enqueueSyncBatch(context: Context, mediaIds: List<Int>) {
+        enqueue(context, BATCH_WORK_NAME, mediaIds, 0, 0, ExistingWorkPolicy.KEEP)
+    }
+
+    fun enqueueRetry(context: Context, mediaIds: List<Int>, attempt: Int) {
+        enqueue(
+            context,
+            "airing_sync_retry_${mediaIds.sorted().hashCode()}",
+            mediaIds,
+            2L * attempt,
+            attempt,
+            ExistingWorkPolicy.REPLACE
+        )
+    }
+
+    private fun enqueue(
+        context: Context,
+        name: String,
+        mediaIds: List<Int>,
+        delayMinutes: Long,
+        attempt: Int,
+        policy: ExistingWorkPolicy
+    ) {
         val request = OneTimeWorkRequestBuilder<AiringSyncWorker>()
-            .setInputData(workDataOf(EXTRA_MEDIA_ID to mediaId))
+            .setInputData(
+                workDataOf(
+                    EXTRA_MEDIA_IDS to mediaIds.toIntArray(),
+                    EXTRA_ATTEMPT to attempt
+                )
+            )
             .setConstraints(
                 Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             )
             .setBackoffCriteria(BackoffPolicy.LINEAR, 2, TimeUnit.MINUTES)
             .apply { if (delayMinutes > 0) setInitialDelay(delayMinutes, TimeUnit.MINUTES) }
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            AiringSyncWorker.workName(mediaId),
-            ExistingWorkPolicy.REPLACE,
-            request
-        )
+        WorkManager.getInstance(context).enqueueUniqueWork(name, policy, request)
     }
 }
