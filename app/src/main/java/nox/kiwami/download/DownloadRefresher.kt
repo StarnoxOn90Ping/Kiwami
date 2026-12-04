@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import com.bumptech.glide.Glide
 import nox.kiwami.FileUrl
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaType
 import nox.kiwami.media.anime.getEpisode
@@ -118,7 +119,7 @@ object DownloadRefresher {
         var fetched = false
         for (attempt in 0 until MAX_ATTEMPTS) {
             waitForRateLimit()
-            Anilist.query.mediaDetails(media)
+            AnilistGate.background { Anilist.query.mediaDetails(media) }
             fetched = media.cover?.startsWith("http") == true ||
                 media.banner?.startsWith("http") == true
             if (fetched) break

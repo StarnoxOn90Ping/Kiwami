@@ -8,6 +8,7 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.media.Media
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -90,7 +91,7 @@ class UpcomingRemoteViewsFactory(private val context: Context) :
         if (timeSinceLastUpdate > 1000 * 60 * 60 * 4 || serializedMedia.isNullOrEmpty() || forceRefresh) {
             runBlocking(Dispatchers.IO) {
                 Anilist.getSavedToken()
-                val upcoming = Anilist.query.getUpcomingAnime(userId)
+                val upcoming = AnilistGate.background { Anilist.query.getUpcomingAnime(userId) }
                 val seen = mutableSetOf<Int>()
                 upcoming.forEach { mediaItem ->
                     if (seen.add(mediaItem.id)) {

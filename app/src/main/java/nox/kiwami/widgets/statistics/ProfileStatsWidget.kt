@@ -16,6 +16,7 @@ import androidx.core.graphics.drawable.toBitmap
 import nox.kiwami.MainActivity
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -89,7 +90,7 @@ class ProfileStatsWidget : AppWidgetProvider() {
                 if (userPref.isNotEmpty()) {
                     val lastUpdate = prefs.getLong("last_update", 0)
                     if (System.currentTimeMillis() - lastUpdate > 1000 * 60 * 60 * 4 || !prefs.contains("user_name")) {
-                        val respond = Anilist.query.getUserProfile(userPref.toInt())
+                        val respond = AnilistGate.background { Anilist.query.getUserProfile(userPref.toInt()) }
                         respond?.data?.user?.let { user ->
                             prefs.edit()
                                 .putLong("last_update", System.currentTimeMillis())

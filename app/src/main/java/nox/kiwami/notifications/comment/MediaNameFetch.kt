@@ -1,7 +1,7 @@
 package nox.kiwami.notifications.comment
 
-import nox.kiwami.client
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.util.Logger
@@ -75,7 +75,6 @@ class MediaNameFetch {
 
             if (idsToFetch.isNotEmpty()) {
                 try {
-                    val url = "https://graphql.anilist.co/"
                     val token = Anilist.token ?: PrefManager.getVal(PrefName.AnilistToken, null as String?)
                     val headers = mutableMapOf(
                         "Content-Type" to "application/json; charset=utf-8",
@@ -98,11 +97,9 @@ class MediaNameFetch {
                             }
                             val requestBody = jsonPayload.toRequestBody("application/json; charset=utf-8".toMediaType())
 
-                            val response = client.post(
-                                url,
-                                headers = headers,
-                                requestBody = requestBody
-                            )
+                            val response = AnilistGate.background {
+                                AnilistGate.post(headers, requestBody)
+                            }
 
                             if (response.code == 200) {
                                 val mediaResponse = parseMediaResponseWithGson(response.text)

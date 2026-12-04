@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import nox.kiwami.MainActivity
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.connections.anilist.api.NotificationType
 import nox.kiwami.notifications.Task
 import nox.kiwami.profile.activity.ActivityItemBuilder
@@ -29,10 +30,12 @@ class AnilistNotificationTask : Task {
                 val userId = PrefManager.getVal<String>(PrefName.AnilistUserId)
                 if (userId.isNotEmpty()) {
                     Anilist.getSavedToken()
-                    val res = Anilist.query.getNotifications(
-                        userId.toInt(),
-                        resetNotification = false
-                    )
+                    val res = AnilistGate.background {
+                        Anilist.query.getNotifications(
+                            userId.toInt(),
+                            resetNotification = false
+                        )
+                    }
                     val unreadNotificationCount = res?.data?.user?.unreadNotificationCount ?: 0
                     if (unreadNotificationCount > 0) {
                         val unreadNotifications =

@@ -1,6 +1,7 @@
 package nox.kiwami.calendar
 
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.currContext
 import nox.kiwami.isOnline
 import nox.kiwami.media.Media
@@ -154,7 +155,10 @@ object CalendarRepository {
         if (_state.value != State.SYNCING) _state.value = State.IDLE
         return scope.launch {
             try {
-                lock.withLock { run(source, force) }
+                lock.withLock {
+                    if (force) run(source, force)
+                    else AnilistGate.background { run(source, force) }
+                }
             } finally {
                 synchronized(forcing) { forcing.remove(source) }
             }

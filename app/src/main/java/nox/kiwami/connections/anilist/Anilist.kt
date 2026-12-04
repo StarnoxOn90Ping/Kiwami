@@ -4,14 +4,12 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import androidx.browser.customtabs.CustomTabsIntent
 import nox.kiwami.R
-import nox.kiwami.client
 import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.currContext
 import nox.kiwami.openLinkInBrowser
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
-import nox.kiwami.toast
 import nox.kiwami.util.Logger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -83,25 +81,9 @@ object Anilist {
     var genres: ArrayList<String>? = null
     var tags: Map<Boolean, List<String>>? = null
 
-    var rateLimitReset: Long = 0
+    val rateLimitReset: Long get() = AnilistGate.holdUntilSeconds()
 
-    @Volatile
-    private var rateRemaining: Int = -1
-
-    @Volatile
-    private var rateRemainingAt: Long = 0L
-
-    fun recordRemaining(remaining: Int) {
-        if (remaining < 0) return
-        rateRemaining = remaining
-        rateRemainingAt = System.currentTimeMillis()
-    }
-
-    fun lowOnRequests(): Boolean {
-        val now = System.currentTimeMillis()
-        if (rateLimitReset > now / 1000) return true
-        return rateRemaining in 0..3 && now - rateRemainingAt < 60_000L
-    }
+    fun lowOnRequests(): Boolean = AnilistGate.lowOnRequests()
 
     var initialized = false
     var adult: Boolean = false
@@ -398,16 +380,6 @@ object Anilist {
         lastError = null
         return try {
             if (show) Logger.log("Anilist Query: $query")
-            val nowSec = System.currentTimeMillis() / 1000
-            val secondsRemaining = rateLimitReset - nowSec
-            if (secondsRemaining > 0) {
-                val rateMsg = "Rate limited. Try after $secondsRemaining seconds"
-                toast(rateMsg)
-                lastError = rateMsg
-                throw Exception(rateMsg)
-            } else {
-                rateLimitReset = 0
-            }
             val headers = mutableMapOf(
                 "Content-Type" to "application/json; charset=utf-8",
                 "Accept" to "application/json",
@@ -429,36 +401,11 @@ object Anilist {
                 }
                 val requestBody = jsonPayload.toRequestBody("application/json; charset=utf-8".toMediaType())
 
-                val json = client.post(
-                    "https://graphql.anilist.co/",
+                val json = AnilistGate.post(
                     headers,
-                    requestBody = requestBody,
-                    cacheTime = if (force) 0 else (cache ?: 10)
+                    requestBody,
+                    if (force) 0 else (cache ?: 10)
                 )
-                val remaining = json.headers["X-RateLimit-Remaining"]?.toIntOrNull() ?: -1
-                Logger.log("Remaining requests: $remaining")
-                recordRemaining(remaining)
-                if (json.code == 429) {
-                    val currentSec = System.currentTimeMillis() / 1000
-                    val retry = json.headers["Retry-After"]?.toIntOrNull() ?: -1
-                    var passedLimitReset = json.headers["X-RateLimit-Reset"]?.toLongOrNull() ?: 0L
-                    if (passedLimitReset > 10_000_000_000L) {
-                        passedLimitReset /= 1000
-                    }
-                    val waitFromReset = if (passedLimitReset > currentSec) (passedLimitReset - currentSec).toInt() else 0
-                    val actualWait = when {
-                        retry > 0 -> retry
-                        waitFromReset > 0 -> waitFromReset
-                        else -> 60
-                    }.coerceAtLeast(1)
-
-                    rateLimitReset = currentSec + actualWait
-
-                    val rateMsg = "Rate limited. Try after $actualWait seconds"
-                    toast(rateMsg)
-                    lastError = rateMsg
-                    throw Exception(rateMsg)
-                }
 
                 if (json.code == 403 || json.code == 400) {
                     val message = runCatching {

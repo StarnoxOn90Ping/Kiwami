@@ -28,6 +28,7 @@ import nox.kiwami.R
 import nox.kiwami.Refresh
 import nox.kiwami.bottomBarOrNull
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
 import nox.kiwami.connections.anilist.getUserId
 import nox.kiwami.connections.anilist.mediaSignature
@@ -79,7 +80,7 @@ class HomeFragment : Fragment() {
         val now = SystemClock.elapsedRealtime()
         if (!force && now - lastStatsFetch < STATS_MIN_GAP_MS) return
         lastStatsFetch = now
-        tryWithSuspend { Anilist.query.refreshUserStats() }
+        tryWithSuspend { AnilistGate.background { Anilist.query.refreshUserStats() } }
     }
 
     override fun onCreateView(

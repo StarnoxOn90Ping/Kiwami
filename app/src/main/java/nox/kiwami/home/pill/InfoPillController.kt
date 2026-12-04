@@ -16,6 +16,7 @@ import nox.kiwami.R
 import nox.kiwami.calendar.AiringCalendarActivity
 import nox.kiwami.calendar.CalendarPrefs
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
 import nox.kiwami.databinding.FragmentHomeBinding
 import nox.kiwami.home.pill.InfoPillStore.AiringItem
@@ -171,7 +172,7 @@ class InfoPillController(
             try {
                 val from = startOfToday() / 1000 - 1
                 val to = now / 1000 + 7 * 24 * 3600
-                val items = Anilist.query.airingScheduleFor(ids, from, to)
+                val items = AnilistGate.background { Anilist.query.airingScheduleFor(ids, from, to) }
                     .map { (m, ep, at) -> AiringItem(m.id, m.userPreferredName, ep, at) }
                 // a failed request comes back empty: do not wipe good data because of it
                 val keepOld = items.isEmpty() &&

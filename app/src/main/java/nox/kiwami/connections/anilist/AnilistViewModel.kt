@@ -65,7 +65,7 @@ class AnilistHomeViewModel : ViewModel() {
 
     fun getListImages(): LiveData<ArrayList<String?>> = listImages
     suspend fun setListImages() {
-        val images = Anilist.query.getBannerImages()
+        val images = AnilistGate.background { Anilist.query.getBannerImages() }
         if (images != listImages.value) listImages.postValue(images)
     }
 
@@ -173,7 +173,7 @@ class AnilistHomeViewModel : ViewModel() {
             userStatus.postValue(null)
         }
         val res = try {
-            Anilist.query.getUserStatus(forceRefresh)
+            AnilistGate.background { Anilist.query.getUserStatus(forceRefresh) }
         } catch (_: Exception) {
             null
         }
