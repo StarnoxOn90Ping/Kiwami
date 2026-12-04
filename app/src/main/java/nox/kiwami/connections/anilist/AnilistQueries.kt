@@ -888,50 +888,6 @@ class AnilistQueries {
         return returnArray
     }
 
-    suspend fun refreshContinueRows(): Map<String, ArrayList<Media>> {
-        val toShow = PrefManager.getVal<List<Boolean>>(PrefName.HomeLayout)
-        val barOn = toShow.getOrElse(9) { true }
-        val wantAnime = toShow.getOrNull(0) == true || barOn
-        val wantManga = toShow.getOrNull(3) == true || barOn
-        val queries = mutableListOf<String>()
-        if (wantAnime) {
-            queries.add("""currentAnime: ${continueMediaQuery("ANIME", "CURRENT")}""")
-            queries.add("""repeatingAnime: ${continueMediaQuery("ANIME", "REPEATING")}""")
-        }
-        if (wantManga) {
-            queries.add("""currentManga: ${continueMediaQuery("MANGA", "CURRENT")}""")
-            queries.add("""repeatingManga: ${continueMediaQuery("MANGA", "REPEATING")}""")
-        }
-        if (queries.isEmpty()) return emptyMap()
-        val response = executeQuery<Query.HomePageMedia>("{${queries.joinToString(",")}}")
-            ?: return emptyMap()
-        val removeList = PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
-            .mapNotNull { it.toIntOrNull() }.toSet()
-        val hidePrivate = PrefManager.getVal<Boolean>(PrefName.HidePrivate)
-        val result = mutableMapOf<String, ArrayList<Media>>()
-        if (wantAnime) {
-            result["currentAnime"] = continueRow(
-                "Anime",
-                response.data?.currentAnime?.lists?.flatMap { it.entries ?: emptyList() }?.reversed(),
-                response.data?.repeatingAnime?.lists?.flatMap { it.entries ?: emptyList() }?.reversed(),
-                removeList,
-                hidePrivate,
-                arrayListOf()
-            )
-        }
-        if (wantManga) {
-            result["currentManga"] = continueRow(
-                "Manga",
-                response.data?.currentManga?.lists?.flatMap { it.entries ?: emptyList() }?.reversed(),
-                response.data?.repeatingManga?.lists?.flatMap { it.entries ?: emptyList() }?.reversed(),
-                removeList,
-                hidePrivate,
-                arrayListOf()
-            )
-        }
-        return result
-    }
-
     suspend fun initHomePage(): Map<String, ArrayList<Media>> {
         val removeList = PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
             .mapNotNull { it.toIntOrNull() }.toSet()
@@ -954,7 +910,7 @@ class AnilistQueries {
                 )
             }"""
         )
-        if (toShow.getOrNull(3) == true || continueBarOn) {
+        if (toShow.getOrNull(3) == true) {
             queries.add("""currentManga: ${continueMediaQuery("MANGA", "CURRENT")}""")
             queries.add("""repeatingManga: ${continueMediaQuery("MANGA", "REPEATING")}""")
         }
@@ -1023,7 +979,7 @@ class AnilistQueries {
             response?.data?.plannedAnime?.lists?.flatMap { it.entries ?: emptyList() }?.reversed(),
             null
         )
-        if (toShow.getOrNull(3) == true || continueBarOn) processMedia(
+        if (toShow.getOrNull(3) == true) processMedia(
             "Manga",
             response?.data?.currentManga?.lists?.flatMap { it.entries ?: emptyList() }?.reversed(),
             response?.data?.repeatingManga?.lists?.flatMap { it.entries ?: emptyList() }?.reversed()
