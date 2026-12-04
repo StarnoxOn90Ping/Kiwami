@@ -318,11 +318,13 @@ class MainActivity : AppCompatActivity() {
                 height = 180.toPx + navBarHeight
             }
             if (!offlineMode) {
-                scope.launch {
-                    val reachable = withContext(Dispatchers.IO) { Anilist.isReachable() }
-                    if (!reachable) {
-                        anilistDown = true
-                        recreate()
+                Anilist.onDown = {
+                    Anilist.onDown = null
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            anilistDown = true
+                            recreate()
+                        }
                     }
                 }
             }
@@ -691,6 +693,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        Anilist.onDown = null
         offlinePill?.release()
         offlinePill = null
         if (::binding.isInitialized) {

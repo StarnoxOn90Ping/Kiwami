@@ -79,7 +79,10 @@ class HomeFragment : Fragment() {
     private suspend fun fetchStats(force: Boolean) {
         val now = SystemClock.elapsedRealtime()
         if (!force && now - lastStatsFetch < STATS_MIN_GAP_MS) return
+        val wall = System.currentTimeMillis()
+        if (!force && wall - PrefManager.getCustomVal(STATS_FETCHED_KEY, 0L) < STATS_PERSIST_GAP_MS) return
         lastStatsFetch = now
+        PrefManager.setCustomVal(STATS_FETCHED_KEY, wall)
         tryWithSuspend { AnilistGate.background { Anilist.query.refreshUserStats() } }
     }
 
@@ -743,5 +746,7 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
 
     private companion object {
         const val STATS_MIN_GAP_MS = 8000L
+        const val STATS_PERSIST_GAP_MS = 30 * 60 * 1000L
+        const val STATS_FETCHED_KEY = "homeStatsFetchedAt"
     }
 }

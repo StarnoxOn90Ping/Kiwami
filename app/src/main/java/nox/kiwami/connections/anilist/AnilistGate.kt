@@ -91,6 +91,8 @@ object AnilistGate {
         }
     }
 
+    suspend fun isBackground(): Boolean = coroutineContext[Mark]?.priority == Priority.BACKGROUND
+
     fun holdUntilSeconds(): Long = synchronized(lock) { holdUntilMs / 1000 }
 
     fun lowOnRequests(): Boolean {

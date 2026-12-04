@@ -102,6 +102,14 @@ object Anilist {
     var anilistDisabledSignal: Boolean = false
     var lastError: String? = null
 
+    @Volatile
+    var onDown: (() -> Unit)? = null
+
+    suspend fun flagDown() {
+        anilistDisabledSignal = true
+        if (!AnilistGate.isBackground()) onDown?.invoke()
+    }
+
     suspend fun isReachable(): Boolean {
         anilistDisabledSignal = false
         val res = executeQuery<nox.kiwami.connections.anilist.api.Query.GenreCollection>(
@@ -430,7 +438,7 @@ object Anilist {
 
                     lastError = message
                     if (message.contains("disabled", ignoreCase = true)) {
-                        anilistDisabledSignal = true
+                        flagDown()
                     } else if (message.contains("Invalid token")) {
                         if (!show) snackString("Anilist token expired, please login again")
                     } else {
@@ -440,13 +448,14 @@ object Anilist {
                     throw Exception(message)
                 }
                 if (!json.text.startsWith("{")) {
-                    anilistDisabledSignal = true
+                    flagDown()
                     val downMsg = (currContext()?.getString(R.string.anilist_down) ?: "AniList is down") + " (error: ${json.code})"
                     lastError = downMsg
                     throw Exception(downMsg)
                 }
 
                 anilistDisabledSignal = false
+                onDown = null
                 json.parsed()
             } else null
         } catch (e: Exception) {
@@ -455,7 +464,7 @@ object Anilist {
                 e is java.net.ConnectException ||
                 e.cause is java.net.UnknownHostException ||
                 e.cause is java.net.ConnectException) {
-                anilistDisabledSignal = true
+                flagDown()
             }
             if (lastError == null) {
                 lastError = e.message
