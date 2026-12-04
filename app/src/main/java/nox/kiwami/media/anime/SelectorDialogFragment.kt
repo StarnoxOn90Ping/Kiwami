@@ -27,6 +27,7 @@ import nox.kiwami.addons.download.DownloadAddonManager
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.copyToClipboard
 import nox.kiwami.currActivity
+import nox.kiwami.home.continuebar.QuickLaunchMemory
 import nox.kiwami.currContext
 import nox.kiwami.databinding.BottomSheetSelectorBinding
 import nox.kiwami.databinding.ItemStreamBinding
@@ -677,6 +678,14 @@ class SelectorDialogFragment : BottomSheetDialogFragment() {
 
         episode?.let { ep ->
             ep.dropNullExtractors()
+        }
+
+        if (launch == true) {
+            val played = media.anime?.episodes?.getEpisode(media.anime?.selectedEpisode) ?: episode
+            val server = played?.selectedExtractor
+            if (played != null && server != null) {
+                QuickLaunchMemory.remember(media.id, server, played.selectedVideo)
+            }
         }
 
         val externalEpisode = episode

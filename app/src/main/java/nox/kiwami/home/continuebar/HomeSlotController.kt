@@ -134,11 +134,15 @@ class HomeSlotController(
     private fun open() {
         val entry = shown ?: return
         val context = binding.root.context
-        context.startActivity(
-            Intent(context, MediaDetailsActivity::class.java)
-                .putExtra("media", entry.toMedia() as Serializable)
-                .putExtra("forceContinue", true)
-        )
+        if (entry.novel) {
+            context.startActivity(
+                Intent(context, MediaDetailsActivity::class.java)
+                    .putExtra("media", entry.toMedia() as Serializable)
+                    .putExtra("forceContinue", true)
+            )
+        } else {
+            context.startActivity(Intent(context, QuickLaunchActivity::class.java))
+        }
     }
 
     private companion object {

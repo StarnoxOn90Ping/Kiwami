@@ -20,6 +20,7 @@ object LastPlayed {
         val number: Float?,
         val key: String?,
         val last: Int?,
+        val novel: Boolean,
         val name: String,
         val cover: String?,
         val banner: String?,
@@ -68,6 +69,7 @@ object LastPlayed {
             .put("cover", media.cover ?: "")
             .put("banner", media.banner ?: "")
             .put("adult", media.isAdult)
+            .put("novel", media.format?.contains("NOVEL", ignoreCase = true) == true)
             .put("at", System.currentTimeMillis())
         if (number != null) json.put("number", number.toDouble())
         if (key != null) json.put("key", key)
@@ -86,6 +88,7 @@ object LastPlayed {
                 number = if (json.has("number")) json.getDouble("number").toFloat() else null,
                 key = json.optString("key").takeIf { it.isNotEmpty() },
                 last = if (json.has("last")) json.getInt("last") else null,
+                novel = json.optBoolean("novel"),
                 name = json.getString("name"),
                 cover = json.optString("cover").takeIf { it.isNotEmpty() },
                 banner = json.optString("banner").takeIf { it.isNotEmpty() },

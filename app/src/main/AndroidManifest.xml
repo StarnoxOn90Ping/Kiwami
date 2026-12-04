@@ -312,6 +312,11 @@
             android:theme="@style/Theme.Kiwami.NeverCutout"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
+            android:name=".home.continuebar.QuickLaunchActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/Theme.Kiwami.QuickLaunch" />
+        <activity
             android:name=".media.ThemeVideoActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="false"

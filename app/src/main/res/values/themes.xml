@@ -47,6 +47,13 @@
         <item name="android:navigationBarColor">?android:colorBackground</item>
     </style>
 
+    <style name="Theme.Kiwami.QuickLaunch" parent="Theme.Kiwami.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <style name="Theme.Kiwami.ALLBLACK" parent="Theme.Base">
         <item name="colorPrimary">@color/bg_black</item>
         <item name="colorOnPrimary">@color/bg_black</item>
