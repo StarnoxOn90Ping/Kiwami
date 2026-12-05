@@ -28,7 +28,7 @@ declare -A headings=(
   [style]="Maintenance"
   [test]="Maintenance"
 )
-order=("New" "Fixes" "Improvements" "Other")
+order=("New" "Fixes" "Improvements" "Docs" "Maintenance" "Other")
 declare -A sections
 pattern='^([a-z]+)(\(([^)]+)\))?!?: (.+)$'
 
