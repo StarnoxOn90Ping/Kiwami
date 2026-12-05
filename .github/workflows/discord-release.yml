@@ -16,7 +16,7 @@ jobs:
       - name: Send Discord announcement
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
-          ROLE_ID: "1578664955144568833"
+          ROLE_ID: ${{ secrets.DISCORD_RELEASE_ROLE_ID }}
           RELEASE_NAME: ${{ github.event.release.name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_URL: ${{ github.event.release.html_url }}
