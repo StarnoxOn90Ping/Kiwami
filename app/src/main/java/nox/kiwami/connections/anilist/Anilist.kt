@@ -383,7 +383,8 @@ object Anilist {
         force: Boolean = false,
         useToken: Boolean = true,
         show: Boolean = false,
-        cache: Int? = null
+        cache: Int? = null,
+        noCache: Boolean = force
     ): T? {
         lastError = null
         return try {
@@ -412,7 +413,7 @@ object Anilist {
                 val json = AnilistGate.post(
                     headers,
                     requestBody,
-                    if (force) 0 else (cache ?: 10)
+                    if (noCache) 0 else (cache ?: 10)
                 )
 
                 if (json.code == 403 || json.code == 400) {

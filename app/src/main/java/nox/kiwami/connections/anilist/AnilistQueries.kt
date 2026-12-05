@@ -1208,7 +1208,7 @@ class AnilistQueries {
         if (genres.isNullOrEmpty()) {
             executeQuery<Query.GenreCollection>(
                 """{GenreCollection}""",
-                force = true,
+                force = true, noCache = false,
                 useToken = false
             )?.data?.genreCollection?.apply {
                 val list = arrayListOf<String>()
@@ -1222,7 +1222,7 @@ class AnilistQueries {
         if (tags == null) {
             executeQuery<Query.MediaTagCollection>(
                 """{ MediaTagCollection { name isAdult } }""",
-                force = true
+                force = true, noCache = false
             )?.data?.mediaTagCollection?.apply {
                 val adult = mutableListOf<String>()
                 val good = mutableListOf<String>()
@@ -1291,7 +1291,7 @@ class AnilistQueries {
             try {
                 val genreQuery =
                     """{ Page(perPage: 10){media(genre:"$genre", sort: TRENDING_DESC, type: ANIME, countryOfOrigin:"JP") {id bannerImage title{english romaji userPreferred} } } }"""
-                executeQuery<Query.Page>(genreQuery, force = true)?.data?.page?.media?.forEach {
+                executeQuery<Query.Page>(genreQuery, force = true, noCache = false)?.data?.page?.media?.forEach {
                     if (genres.checkId(it.id) && it.bannerImage != null) {
                         genres[genre] = Genre(
                             genre,
@@ -1831,7 +1831,7 @@ Page(page:$pageNumber,perPage:50) {
     ${characterInformation(true)}
   }
 }""".prepare()
-        executeQuery<Query.Character>(query, force = true)?.data?.character?.let { i ->
+        executeQuery<Query.Character>(query, force = true, noCache = false)?.data?.character?.let { i ->
             return Character(
                 i.id,
                 i.name?.full,
@@ -1877,7 +1877,7 @@ Page(page:$pageNumber,perPage:50) {
         while (hasNextPage) {
             page++
             hasNextPage =
-                executeQuery<Query.Studio>(query(page), force = true)?.data?.studio?.media?.let {
+                executeQuery<Query.Studio>(query(page), force = true, noCache = false)?.data?.studio?.media?.let {
                     it.edges?.forEach { i ->
                         i.node?.apply {
                             if (id !in seenMediaIds) {
@@ -1924,7 +1924,7 @@ Page(page:$pageNumber,perPage:50) {
         while (hasNextPage) {
             page++
             val query = executeQuery<Query.Author>(
-                query(page), force = true
+                query(page), force = true, noCache = false
             )?.data?.author
             author.age = query?.age
             author.yearsActive =
@@ -2191,12 +2191,12 @@ Page(page:$pageNumber,perPage:50) {
 
     suspend fun getMediaCharacters(mediaId: Int, page: Int = 1): Query.Media? {
         val query = """{Media(id:$mediaId){characters(sort:[ROLE,FAVOURITES_DESC],page:$page,perPage:25){pageInfo{hasNextPage currentPage}edges{role voiceActors{id name{userPreferred}image{medium large}languageV2}node{id name{userPreferred}image{medium large}isFavourite}}}}}"""
-        return executeQuery(query, force = true)
+        return executeQuery(query, force = true, noCache = false)
     }
 
     suspend fun getMediaStaff(mediaId: Int, page: Int = 1): Query.Media? {
         val query = """{Media(id:$mediaId){staff(sort:[RELEVANCE,ID],page:$page,perPage:25){pageInfo{hasNextPage currentPage}edges{role node{id name{userPreferred}image{medium large}}}}}}"""
-        return executeQuery(query, force = true)
+        return executeQuery(query, force = true, noCache = false)
     }
 
     suspend fun getUserRawBio(userId: Int): String? {
