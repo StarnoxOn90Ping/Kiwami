@@ -16,7 +16,6 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.content.res.Resources.getSystem
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
@@ -36,10 +35,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.Environment
-import android.os.Handler
-import android.os.Looper
 import android.os.PowerManager
-import android.os.SystemClock
 import android.provider.Settings
 import android.text.InputFilter
 import android.text.Spanned
@@ -50,26 +46,15 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewAnimationUtils
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewTreeObserver
-import android.view.animation.AccelerateDecelerateInterpolator
-import android.view.animation.AlphaAnimation
-import android.view.animation.Animation
-import android.view.animation.AnimationSet
-import android.view.animation.AnimationUtils
-import android.view.animation.Interpolator
-import android.view.animation.OvershootInterpolator
-import android.view.animation.ScaleAnimation
-import android.view.animation.TranslateAnimation
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.DatePicker
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.annotation.AttrRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -135,7 +120,6 @@ import io.noties.markwon.html.TagHandlerNoOp
 import io.noties.markwon.image.AsyncDrawable
 import io.noties.markwon.image.glide.GlideImagesPlugin
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nl.joery.animatedbottombar.AnimatedBottomBar
 import uy.kohesive.injekt.Injekt
@@ -152,17 +136,12 @@ import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import androidx.core.view.isVisible
 import androidx.core.net.toUri
-import kotlin.time.Duration.Companion.milliseconds
 
 var statusBarHeight = 0
 var navBarHeight = 0
 private const val MARKDOWN_IMAGE_MAX_SCREEN_SCALE_FACTOR = 2L
-val Int.dp: Float get() = (this / getSystem().displayMetrics.density)
-val Float.px: Int get() = (this * getSystem().displayMetrics.density).toInt()
-val Int.px: Int get() = (this * getSystem().displayMetrics.density).toInt()
-val Double.px: Int get() = (this * getSystem().displayMetrics.density).toInt()
+
 private var _bottomBarRef: java.lang.ref.WeakReference<AnimatedBottomBar>? = null
 val bottomBarOrNull: AnimatedBottomBar?
     get() = _bottomBarRef?.get()
@@ -197,11 +176,6 @@ fun currActivity(): Activity? {
 
 var loadMedia: Int? = null
 var loadIsMAL = false
-
-val Int.toPx
-    get() = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, this.toFloat(), getSystem().displayMetrics
-    ).toInt()
 
 fun initActivity(a: Activity) {
     val window = a.window
@@ -360,98 +334,6 @@ fun Activity.setNavigationTheme() {
         @Suppress("DEPRECATION")
         window.navigationBarColor = color
     }
-}
-
-fun ViewGroup.setBaseline(view: View, includeSystemNavBar: Boolean = true) {
-    fun updateLayout() {
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        // In landscape, sidebars are vertical. We shouldn't use their height as bottom padding.
-        val isVerticalSidebar = view.height > view.width && isLandscape
-        val baselineHeight = if (view.isVisible && !isVerticalSidebar) view.measuredHeight else 0
-
-        clipToPadding = false
-
-        setPadding(
-            paddingLeft,
-            paddingTop,
-            paddingRight,
-            (if (includeSystemNavBar) navBarHeight else 0) + baselineHeight
-        )
-        (layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-            it.bottomMargin = 0
-            layoutParams = it
-        }
-    }
-
-    post { updateLayout() }
-    view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { updateLayout() } }
-    rootView.viewTreeObserver.addOnGlobalLayoutListener { post { updateLayout() } }
-}
-
-fun ViewGroup.setBaseline(navBar: AnimatedBottomBar) {
-    setBaseline(navBar as View)
-}
-
-fun ViewGroup.setBaseline(navBar: AnimatedBottomBar, extraPaddingBottom: Int) {
-    fun updateLayout() {
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val isVerticalSidebar = navBar.height > navBar.width && isLandscape
-        val barHeight = if (navBar.isVisible && !isVerticalSidebar) navBar.measuredHeight else 0
-
-        clipToPadding = false
-
-        setPadding(
-            paddingLeft,
-            paddingTop,
-            paddingRight,
-            (if (isLandscape) navBarHeight else navBarHeight + barHeight) + extraPaddingBottom
-        )
-        (layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-            it.bottomMargin = 0
-            layoutParams = it
-        }
-    }
-
-    post { updateLayout() }
-    navBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { updateLayout() } }
-    rootView.viewTreeObserver.addOnGlobalLayoutListener { post { updateLayout() } }
-}
-
-fun ViewGroup.setBaseline(navBar: AnimatedBottomBar, overlayView: View) {
-    fun updateLayout() {
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val isVerticalSidebar = navBar.height > navBar.width && isLandscape
-        val barHeight = if (navBar.isVisible && !isVerticalSidebar) navBar.measuredHeight else 0
-        val overlayHeight = if (overlayView.isVisible) overlayView.measuredHeight else 0
-
-        clipToPadding = false
-
-        setPadding(
-            paddingLeft,
-            paddingTop,
-            paddingRight,
-            (if (isLandscape) navBarHeight else navBarHeight + barHeight) + overlayHeight
-        )
-        (layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-            it.bottomMargin = 0
-            layoutParams = it
-        }
-    }
-
-    post { updateLayout() }
-    navBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { updateLayout() } }
-    overlayView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { updateLayout() } }
-    val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { post { updateLayout() } }
-    rootView.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
-    addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-        override fun onViewAttachedToWindow(v: View) {}
-        override fun onViewDetachedFromWindow(v: View) {
-            if (rootView.viewTreeObserver.isAlive) {
-                rootView.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
-            }
-            removeOnAttachStateChangeListener(this)
-        }
-    })
 }
 
 fun Activity.reloadActivity() {
@@ -676,50 +558,6 @@ class ZoomOutPageTransformer :
     }
 }
 
-private object LayoutAnimationSettings {
-    @Volatile
-    var enabled: Boolean = PrefManager.getVal(PrefName.LayoutAnimations)
-
-    @Volatile
-    var speed: Float = PrefManager.getVal(PrefName.AnimationSpeed)
-
-    private var overshoot: Interpolator? = null
-
-    init {
-        PrefManager.getLiveVal(PrefName.LayoutAnimations, true).observeForever { enabled = it }
-        PrefManager.getLiveVal(PrefName.AnimationSpeed, 1f).observeForever { speed = it }
-    }
-
-    fun overshoot(context: Context): Interpolator = overshoot
-        ?: AnimationUtils.loadInterpolator(context.applicationContext, R.anim.over_shoot)
-            .also { overshoot = it }
-}
-
-fun setAnimation(
-    context: Context,
-    viewToAnimate: View,
-    duration: Long = 150,
-    list: FloatArray = floatArrayOf(0.0f, 1.0f, 0.0f, 1.0f),
-    pivot: Pair<Float, Float> = 0.5f to 0.5f
-) {
-    if (LayoutAnimationSettings.enabled) {
-        val anim = ScaleAnimation(
-            list[0],
-            list[1],
-            list[2],
-            list[3],
-            Animation.RELATIVE_TO_SELF,
-            pivot.first,
-            Animation.RELATIVE_TO_SELF,
-            pivot.second
-        )
-        anim.duration = (duration * LayoutAnimationSettings.speed).toLong()
-        anim.interpolator = LayoutAnimationSettings.overshoot(context)
-        viewToAnimate.startAnimation(anim)
-    }
-}
-
-
 class FadingEdgeRecyclerView : RecyclerView {
 
     constructor(context: Context) : super(context)
@@ -819,29 +657,6 @@ fun String.findBetween(a: String, b: String): String? {
     return string.ifEmpty { null }
 }
 
-class SafeClickListener(
-    private var defaultInterval: Int = 1000,
-    private val onSafeCLick: (View) -> Unit
-) : View.OnClickListener {
-
-    private var lastTimeClicked: Long = 0
-
-    override fun onClick(v: View) {
-        if (SystemClock.elapsedRealtime() - lastTimeClicked < defaultInterval) {
-            return
-        }
-        lastTimeClicked = SystemClock.elapsedRealtime()
-        onSafeCLick(v)
-    }
-}
-
-fun View.setSafeOnClickListener(onSafeClick: (View) -> Unit) {
-    val safeClickListener = SafeClickListener {
-        onSafeClick(it)
-    }
-    setOnClickListener(safeClickListener)
-}
-
 suspend fun getSize(file: FileUrl): Double? {
     return tryWithSuspend {
         client.head(file.url, file.headers, timeout = 1000).size?.toDouble()?.div(1024 * 1024)
@@ -850,80 +665,6 @@ suspend fun getSize(file: FileUrl): Double? {
 
 suspend fun getSize(file: String): Double? {
     return getSize(FileUrl(file))
-}
-
-
-abstract class GesturesListener : GestureDetector.SimpleOnGestureListener() {
-    private val handler = Handler(Looper.getMainLooper())
-    private var pendingRunnable: Runnable? = null
-    private val delay: Long = 200
-
-    override fun onSingleTapUp(e: MotionEvent): Boolean {
-        processSingleClickEvent(e)
-        return super.onSingleTapUp(e)
-    }
-
-    override fun onLongPress(e: MotionEvent) {
-        processLongClickEvent(e)
-        super.onLongPress(e)
-    }
-
-    override fun onDoubleTap(e: MotionEvent): Boolean {
-        processDoubleClickEvent(e)
-        return super.onDoubleTap(e)
-    }
-
-    override fun onScroll(
-        e1: MotionEvent?,
-        e2: MotionEvent,
-        distanceX: Float,
-        distanceY: Float
-    ): Boolean {
-        onScrollYClick(distanceY)
-        onScrollXClick(distanceX)
-        return super.onScroll(e1, e2, distanceX, distanceY)
-    }
-
-    private fun processSingleClickEvent(e: MotionEvent) {
-        pendingRunnable?.let { handler.removeCallbacks(it) }
-        val runnable = Runnable {
-            onSingleClick(e)
-        }
-        pendingRunnable = runnable
-        handler.postDelayed(runnable, delay)
-    }
-
-    private fun processDoubleClickEvent(e: MotionEvent) {
-        pendingRunnable?.let {
-            handler.removeCallbacks(it)
-            pendingRunnable = null
-        }
-        onDoubleClick(e)
-    }
-
-    private fun processLongClickEvent(e: MotionEvent) {
-        pendingRunnable?.let {
-            handler.removeCallbacks(it)
-            pendingRunnable = null
-        }
-        onLongClick(e)
-    }
-
-    open fun onSingleClick(event: MotionEvent) {}
-    open fun onDoubleClick(event: MotionEvent) {}
-    open fun onScrollYClick(y: Float) {}
-    open fun onScrollXClick(y: Float) {}
-    open fun onLongClick(event: MotionEvent) {}
-}
-
-fun View.circularReveal(ex: Int, ey: Int, subX: Boolean, time: Long) {
-    ViewAnimationUtils.createCircularReveal(
-        this,
-        if (subX) (ex - x.toInt()) else ex,
-        ey - y.toInt(),
-        0f,
-        max(height, width).toFloat()
-    ).setDuration(time).start()
 }
 
 fun openLinkInBrowser(link: String?) {
@@ -1226,48 +967,6 @@ fun MutableMap<String, Genre>.checkGenreTime(genre: String): Boolean {
     return true
 }
 
-fun setSlideIn() = AnimationSet(false).apply {
-    if (PrefManager.getVal(PrefName.LayoutAnimations)) {
-        var animation: Animation = AlphaAnimation(0.0f, 1.0f)
-        val animationSpeed: Float = PrefManager.getVal(PrefName.AnimationSpeed)
-        animation.duration = (500 * animationSpeed).toLong()
-        animation.interpolator = AccelerateDecelerateInterpolator()
-        addAnimation(animation)
-
-        animation = TranslateAnimation(
-            Animation.RELATIVE_TO_SELF, 1.0f,
-            Animation.RELATIVE_TO_SELF, 0f,
-            Animation.RELATIVE_TO_SELF, 0.0f,
-            Animation.RELATIVE_TO_SELF, 0f
-        )
-
-        animation.duration = (750 * animationSpeed).toLong()
-        animation.interpolator = OvershootInterpolator(1.1f)
-        addAnimation(animation)
-    }
-}
-
-fun setSlideUp() = AnimationSet(false).apply {
-    if (PrefManager.getVal(PrefName.LayoutAnimations)) {
-        var animation: Animation = AlphaAnimation(0.0f, 1.0f)
-        val animationSpeed: Float = PrefManager.getVal(PrefName.AnimationSpeed)
-        animation.duration = (500 * animationSpeed).toLong()
-        animation.interpolator = AccelerateDecelerateInterpolator()
-        addAnimation(animation)
-
-        animation = TranslateAnimation(
-            Animation.RELATIVE_TO_SELF, 0.0f,
-            Animation.RELATIVE_TO_SELF, 0f,
-            Animation.RELATIVE_TO_SELF, 1.0f,
-            Animation.RELATIVE_TO_SELF, 0f
-        )
-
-        animation.duration = (750 * animationSpeed).toLong()
-        animation.interpolator = OvershootInterpolator(1.1f)
-        addAnimation(animation)
-    }
-}
-
 class EmptyAdapter(private val count: Int) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         return EmptyViewHolder(View(parent.context))
@@ -1485,25 +1184,6 @@ fun openSettings(context: Context, channelId: String?): Boolean {
         context.startActivity(intent)
         true
     } else false
-}
-
-suspend fun View.pop() {
-    currActivity()?.runOnUiThread {
-        ObjectAnimator.ofFloat(this@pop, "scaleX", 1f, 1.25f).setDuration(120).start()
-        ObjectAnimator.ofFloat(this@pop, "scaleY", 1f, 1.25f).setDuration(120).start()
-    }
-    delay(120.milliseconds)
-    currActivity()?.runOnUiThread {
-        ObjectAnimator.ofFloat(this@pop, "scaleX", 1.25f, 1f).setDuration(100).start()
-        ObjectAnimator.ofFloat(this@pop, "scaleY", 1.25f, 1f).setDuration(100).start()
-    }
-    delay(100.milliseconds)
-}
-
-fun Context.getThemeColor(@AttrRes attribute: Int): Int {
-    val typedValue = TypedValue()
-    theme.resolveAttribute(attribute, typedValue, true)
-    return typedValue.data
 }
 
 fun openOrCopyAnilistLink(link: String) {
