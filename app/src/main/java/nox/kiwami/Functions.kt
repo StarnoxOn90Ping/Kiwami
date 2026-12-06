@@ -4,75 +4,45 @@ import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.DatePickerDialog
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.DialogInterface
-import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Drawable
-import android.media.MediaScannerConnection
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities.TRANSPORT_BLUETOOTH
-import android.net.NetworkCapabilities.TRANSPORT_CELLULAR
-import android.net.NetworkCapabilities.TRANSPORT_ETHERNET
-import android.net.NetworkCapabilities.TRANSPORT_LOWPAN
-import android.net.NetworkCapabilities.TRANSPORT_USB
-import android.net.NetworkCapabilities.TRANSPORT_VPN
-import android.net.NetworkCapabilities.TRANSPORT_WIFI
-import android.net.NetworkCapabilities.TRANSPORT_WIFI_AWARE
-import android.net.Uri
 import android.os.Build
 import android.os.CountDownTimer
-import android.os.Environment
 import android.text.InputFilter
 import android.text.Spanned
 import android.util.AttributeSet
 import android.view.GestureDetector
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.DatePicker
-import android.widget.FrameLayout
 import android.widget.TextView
-import android.widget.Toast
-import androidx.core.content.ContextCompat.getSystemService
-import androidx.core.content.FileProvider
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.MutableLiveData
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import nox.kiwami.BuildConfig.APPLICATION_ID
 import nox.kiwami.connections.anilist.Genre
 import nox.kiwami.connections.anilist.api.FuzzyDate
-import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.databinding.ItemCountDownBinding
 import nox.kiwami.media.Media
-import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.others.AlignTagHandler
 import nox.kiwami.others.SpoilerPlugin
 import nox.kiwami.parsers.ShowResponse
-import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.settings.saving.internal.PreferenceKeystore
-import nox.kiwami.settings.saving.internal.PreferenceKeystore.Companion.generateSalt
 import nox.kiwami.util.Logger
 import com.bumptech.glide.Glide
 import com.bumptech.glide.RequestBuilder
@@ -89,7 +59,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.internal.ViewUtils
-import com.google.android.material.snackbar.Snackbar
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
@@ -101,21 +70,13 @@ import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.html.TagHandlerNoOp
 import io.noties.markwon.image.AsyncDrawable
 import io.noties.markwon.image.glide.GlideImagesPlugin
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.launch
 import nl.joery.animatedbottombar.AnimatedBottomBar
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
-import java.io.File
-import java.io.FileOutputStream
-import java.io.OutputStream
 import java.util.Calendar
 import java.util.Locale
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.math.max
 import kotlin.math.min
-import androidx.core.net.toUri
 
 var statusBarHeight = 0
 var navBarHeight = 0
@@ -195,59 +156,6 @@ open class BottomSheetDialogFragment :
             .add(this, tag)
             .commitAllowingStateLoss()
     }
-}
-
-fun isOnline(context: Context): Boolean {
-    val connectivityManager =
-        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    return tryWith {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val cap = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
-            return@tryWith if (cap != null) {
-                when {
-                    cap.hasTransport(TRANSPORT_BLUETOOTH) ||
-                            cap.hasTransport(TRANSPORT_CELLULAR) ||
-                            cap.hasTransport(TRANSPORT_ETHERNET) ||
-                            cap.hasTransport(TRANSPORT_LOWPAN) ||
-                            cap.hasTransport(TRANSPORT_USB) ||
-                            cap.hasTransport(TRANSPORT_VPN) ||
-                            cap.hasTransport(TRANSPORT_WIFI) ||
-                            cap.hasTransport(TRANSPORT_WIFI_AWARE) -> true
-
-                    else -> false
-                }
-            } else false
-        } else {
-            @Suppress("DEPRECATION")
-            return@tryWith connectivityManager.activeNetworkInfo?.run {
-                type == ConnectivityManager.TYPE_BLUETOOTH ||
-                        type == ConnectivityManager.TYPE_ETHERNET ||
-                        type == ConnectivityManager.TYPE_MOBILE ||
-                        type == ConnectivityManager.TYPE_MOBILE_DUN ||
-                        type == ConnectivityManager.TYPE_MOBILE_HIPRI ||
-                        type == ConnectivityManager.TYPE_WIFI ||
-                        type == ConnectivityManager.TYPE_WIMAX ||
-                        type == ConnectivityManager.TYPE_VPN
-            } ?: false
-        }
-    } ?: false
-}
-
-fun isWifiConnected(context: Context): Boolean {
-    val connectivityManager =
-        context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-    return tryWith {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val network = connectivityManager.activeNetwork ?: return@tryWith false
-            val cap = connectivityManager.getNetworkCapabilities(network) ?: return@tryWith false
-            cap.hasTransport(TRANSPORT_WIFI) || cap.hasTransport(TRANSPORT_ETHERNET) || cap.hasTransport(TRANSPORT_WIFI_AWARE)
-        } else {
-            @Suppress("DEPRECATION")
-            connectivityManager.activeNetworkInfo?.run {
-                isConnected && (type == ConnectivityManager.TYPE_WIFI || type == ConnectivityManager.TYPE_ETHERNET)
-            } ?: false
-        }
-    } ?: false
 }
 
 class DatePickerFragment(activity: Activity, var date: FuzzyDate = FuzzyDate().getToday()) :
@@ -428,196 +336,6 @@ fun String.findBetween(a: String, b: String): String? {
     return string.ifEmpty { null }
 }
 
-suspend fun getSize(file: FileUrl): Double? {
-    return tryWithSuspend {
-        client.head(file.url, file.headers, timeout = 1000).size?.toDouble()?.div(1024 * 1024)
-    }
-}
-
-suspend fun getSize(file: String): Double? {
-    return getSize(FileUrl(file))
-}
-
-fun openLinkInBrowser(link: String?) {
-    link?.let {
-        try {
-            val emptyBrowserIntent = Intent(Intent.ACTION_VIEW).apply {
-                addCategory(Intent.CATEGORY_BROWSABLE)
-                data = Uri.fromParts("http", "", null)
-            }
-            val sendIntent = Intent().apply {
-                action = Intent.ACTION_VIEW
-                addCategory(Intent.CATEGORY_BROWSABLE)
-                data = link.toUri()
-                selector = emptyBrowserIntent
-            }
-            currContext()!!.startActivity(sendIntent)
-        } catch (_: ActivityNotFoundException) {
-            snackString("No browser found")
-        } catch (e: Exception) {
-            Logger.log(e)
-        }
-    }
-}
-
-fun openLinkInCustomTab(link: String?) {
-    link?.let {
-        try {
-            val builder = androidx.browser.customtabs.CustomTabsIntent.Builder()
-            val customTabsIntent = builder.build()
-            customTabsIntent.launchUrl(currContext()!!, it.toUri())
-        } catch (_: Exception) {
-            openLinkInBrowser(it)
-        }
-    }
-}
-
-fun openLinkInYouTube(link: String?) {
-    link?.let {
-        try {
-            val videoIntent = Intent(Intent.ACTION_VIEW).apply {
-                addCategory(Intent.CATEGORY_BROWSABLE)
-                data = link.toUri()
-                setPackage("com.google.android.youtube")
-            }
-            currContext()!!.startActivity(videoIntent)
-        } catch (_: ActivityNotFoundException) {
-            openLinkInBrowser(link)
-        } catch (e: Exception) {
-            Logger.log(e)
-        }
-    }
-}
-
-fun saveImageToDownloads(title: String, bitmap: Bitmap, context: Activity) {
-    FileProvider.getUriForFile(
-        context,
-        "$APPLICATION_ID.provider",
-        saveImage(
-            bitmap,
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath,
-            title
-        ) ?: return
-    )
-}
-
-fun savePrefsToDownloads(
-    title: String,
-    serialized: String,
-    context: Activity,
-    password: CharArray? = null
-) {
-    FileProvider.getUriForFile(
-        context,
-        "$APPLICATION_ID.provider",
-        if (password != null) {
-            savePrefs(
-                serialized,
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath,
-                title,
-                context,
-                password
-            ) ?: return
-        } else {
-            savePrefs(
-                serialized,
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath,
-                title,
-                context
-            ) ?: return
-        }
-    )
-}
-
-@SuppressLint("StringFormatMatches")
-fun savePrefs(serialized: String, path: String, title: String, context: Context): File? {
-    var file = File(path, "$title.ani")
-    var counter = 1
-    while (file.exists()) {
-        file = File(path, "${title}_${counter}.ani")
-        counter++
-    }
-
-    return try {
-        file.writeText(serialized)
-        scanFile(file.absolutePath, context)
-        toast(String.format(context.getString(R.string.saved_to_path, file.absolutePath)))
-        file
-    } catch (e: Exception) {
-        snackString("Failed to save settings: ${e.localizedMessage}")
-        null
-    }
-}
-
-@SuppressLint("StringFormatMatches")
-fun savePrefs(
-    serialized: String,
-    path: String,
-    title: String,
-    context: Context,
-    password: CharArray
-): File? {
-    var file = File(path, "$title.sani")
-    var counter = 1
-    while (file.exists()) {
-        file = File(path, "${title}_${counter}.sani")
-        counter++
-    }
-
-    val salt = generateSalt()
-
-    return try {
-        val encryptedData = PreferenceKeystore.encryptWithPassword(password, serialized, salt)
-
-        val dataToSave = salt + encryptedData
-
-        file.writeBytes(dataToSave)
-        scanFile(file.absolutePath, context)
-        toast(String.format(context.getString(R.string.saved_to_path, file.absolutePath)))
-        file
-    } catch (e: Exception) {
-        snackString("Failed to save settings: ${e.localizedMessage}")
-        null
-    }
-}
-
-fun shareImage(title: String, bitmap: Bitmap, context: Context) {
-
-    val contentUri = FileProvider.getUriForFile(
-        context,
-        "$APPLICATION_ID.provider",
-        saveImage(bitmap, context.cacheDir.absolutePath, title) ?: return
-    )
-
-    val intent = Intent(Intent.ACTION_SEND)
-    intent.type = "image/png"
-    intent.putExtra(Intent.EXTRA_TEXT, title)
-    intent.putExtra(Intent.EXTRA_STREAM, contentUri)
-    context.startActivity(Intent.createChooser(intent, "Share $title"))
-}
-
-@SuppressLint("StringFormatMatches")
-fun saveImage(image: Bitmap, path: String, imageFileName: String): File? {
-    val imageFile = File(path, "$imageFileName.png")
-    return try {
-        val fOut: OutputStream = FileOutputStream(imageFile)
-        image.compress(Bitmap.CompressFormat.PNG, 0, fOut)
-        fOut.close()
-        scanFile(imageFile.absolutePath, currContext()!!)
-        toast(String.format(currContext()!!.getString(R.string.saved_to_path, path)))
-        imageFile
-    } catch (e: Exception) {
-        snackString("Failed to save image: ${e.localizedMessage}")
-        null
-    }
-}
-
-private fun scanFile(path: String, context: Context) {
-    MediaScannerConnection.scanFile(context, arrayOf(path), null) { p, _ ->
-        Logger.log("Finished scanning $p")
-    }
-}
-
 class MediaPageTransformer : ViewPager2.PageTransformer {
     private fun parallax(view: View, position: Float) {
         if (position > -1 && position < 1) {
@@ -638,16 +356,6 @@ class NoGestureSubsamplingImageView(context: Context?, attr: AttributeSet?) :
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         return false
-    }
-}
-
-fun copyToClipboard(string: String, toast: Boolean = true) {
-    val activity = currContext() ?: return
-    val clipboard = getSystemService(activity, ClipboardManager::class.java)
-    val clip = ClipData.newPlainText("label", string)
-    clipboard?.setPrimaryClip(clip)
-    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-        if (toast) snackString(activity.getString(R.string.copied_text, string))
     }
 }
 
@@ -750,68 +458,6 @@ class EmptyAdapter(private val count: Int) : RecyclerView.Adapter<RecyclerView.V
     class EmptyViewHolder(view: View) : RecyclerView.ViewHolder(view)
 }
 
-fun getAppString(res: Int): String {
-    return currContext()?.getString(res) ?: ""
-}
-
-fun toast(string: String?) {
-    if (string != null) {
-        Logger.log(string)
-        MainScope().launch {
-            Toast.makeText(currActivity()?.application ?: return@launch, string, Toast.LENGTH_SHORT)
-                .show()
-        }
-    }
-}
-
-fun toast(res: Int) {
-    toast(getAppString(res))
-}
-
-fun snackString(s: String?, activity: Activity? = null, clipboard: String? = null): Snackbar? {
-    try {
-        if (s != null) {
-            (activity ?: currActivity())?.apply {
-                val snackBar = Snackbar.make(
-                    window.decorView.findViewById(android.R.id.content),
-                    s,
-                    Snackbar.LENGTH_SHORT
-                )
-                runOnUiThread {
-                    snackBar.view.apply {
-                        updateLayoutParams<FrameLayout.LayoutParams> {
-                            gravity = (Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM)
-                            width = WRAP_CONTENT
-                        }
-                        translationY = -(navBarHeight.dp + 32f)
-                        translationZ = 32f
-                        updatePadding(16f.px, right = 16f.px)
-                        setOnClickListener {
-                            snackBar.dismiss()
-                        }
-                        setOnLongClickListener {
-                            copyToClipboard(clipboard ?: s, false)
-                            toast(getString(R.string.copied_to_clipboard))
-                            true
-                        }
-                    }
-                    snackBar.show()
-                }
-                return snackBar
-            }
-            Logger.log(s)
-        }
-    } catch (e: Exception) {
-        Logger.log(e)
-        Injekt.get<CrashlyticsInterface>().logException(e)
-    }
-    return null
-}
-
-fun snackString(r: Int, activity: Activity? = null, clipboard: String? = null): Snackbar? {
-    return snackString(getAppString(r), activity, clipboard)
-}
-
 open class NoPaddingArrayAdapter<T>(context: Context, layoutId: Int, items: List<T>) :
     ArrayAdapter<T>(context, layoutId, items) {
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -870,44 +516,6 @@ class CustomBottomNavBar @JvmOverloads constructor(
             initialPadding.applyToView(view)
             insets
         }
-    }
-}
-
-fun openOrCopyAnilistLink(link: String) {
-    if (link.startsWith("https://anilist.co/anime/") || link.startsWith("https://anilist.co/manga/")) {
-        val mangaAnime = link.substringAfter("https://anilist.co/").substringBefore("/")
-        val id =
-            link.substringAfter("https://anilist.co/$mangaAnime/").substringBefore("/")
-                .toIntOrNull()
-        val context = currContext()
-
-        if (id != null && context != null) {
-            context.startActivity(
-                Intent(context, MediaDetailsActivity::class.java).apply {
-                    putExtra("mediaId", id)
-                }
-            )
-        } else {
-            copyToClipboard(link, true)
-        }
-    } else if (link.startsWith("https://anilist.co/user/")) {
-        val username = link.substringAfter("https://anilist.co/user/").substringBefore("/")
-        val id = username.toIntOrNull()
-        if (currContext() != null) {
-            val intent = Intent(currContext()!!, ProfileActivity::class.java)
-            if (id != null) {
-                intent.putExtra("userId", id)
-            } else {
-                intent.putExtra("username", username)
-            }
-            currContext()?.startActivity(intent)
-        } else {
-            copyToClipboard(link, true)
-        }
-    } else if (getYoutubeId(link).isNotEmpty()) {
-        openLinkInYouTube(link)
-    } else {
-        copyToClipboard(link, true)
     }
 }
 
