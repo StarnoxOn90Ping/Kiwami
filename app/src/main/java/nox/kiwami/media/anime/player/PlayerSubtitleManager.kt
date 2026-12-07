@@ -9,11 +9,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
-import androidx.media3.common.C.TRACK_TYPE_TEXT
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
@@ -100,6 +98,7 @@ class PlayerSubtitleManager(
     private val onlineLoader = OnlineSubtitleLoader(activity) { file, lang, mimeType, displayName, id, provider ->
         applySubtitleFromFile(file, lang, mimeType, displayName, id, provider)
     }
+    private val trackSelector = SubtitleTrackSelector(this, activity, playerView, customSubtitleView, styler, getPlayer)
 
     fun setActiveServerSubtitle(sub: Subtitle?) {
         if (sub == null) {
@@ -724,107 +723,16 @@ class PlayerSubtitleManager(
         }
     }
 
-    private val periodPrefix = Regex("^\\d+:")
-    private fun Format.baseId() = id.orEmpty().replace(periodPrefix, "")
-
-    private fun Tracks.textTracks() = groups
-        .filter { it.type == TRACK_TYPE_TEXT }
-        .flatMap { g -> (0 until g.length).map { g to it } }
-
-    private fun findTextTrack(id: String?, label: String?): Pair<Tracks.Group, Int>? {
-        val tracks = getPlayer()?.currentTracks?.textTracks() ?: return null
-        return id?.let { want -> tracks.firstOrNull { (g, i) -> g.getTrackFormat(i).baseId() == want } }
-            ?: label?.let { l ->
-                tracks.firstOrNull { (g, i) ->
-                    val f = g.getTrackFormat(i)
-                    f.label.equals(l, ignoreCase = true) || f.language.equals(l, ignoreCase = true)
-                }
-            }
-    }
-
-    fun selectSubtitleTrack(targetTrackId: String?, targetLabel: String?) {
-        val player = getPlayer() ?: return
-        try {
-            val (group, trackIndex) = findTextTrack(targetTrackId, targetLabel) ?: return
-            onSetTrackGroupOverride(group, TRACK_TYPE_TEXT, trackIndex)
-            val trackFormat = group.getTrackFormat(trackIndex)
-            val trackLabel = trackFormat.label ?: trackFormat.language ?: ""
-            snackString("Subtitle loaded: $trackLabel", activity)
-        } catch (e: Exception) {
-            Logger.log("Failed to select subtitle track: ${e.message}")
-        }
-    }
+    fun selectSubtitleTrack(targetTrackId: String?, targetLabel: String?) =
+        trackSelector.selectSubtitleTrack(targetTrackId, targetLabel)
 
     fun onSetTrackGroupOverride(
         trackGroup: Tracks.Group,
         type: @C.TrackType Int,
         index: Int = 0
-    ) {
-        val player = getPlayer() ?: return
-        val format = trackGroup.getTrackFormat(index)
-        val isDisabled = format.language == "none"
-        player.trackSelectionParameters = player.trackSelectionParameters
-            .buildUpon()
-            .setTrackTypeDisabled(TRACK_TYPE_TEXT, isDisabled)
-            .setOverrideForType(TrackSelectionOverride(trackGroup.mediaTrackGroup, index))
-            .build()
+    ) = trackSelector.onSetTrackGroupOverride(trackGroup, type, index)
 
-        if (type == TRACK_TYPE_TEXT) {
-            setupSubFormatting(playerView)
-            applySubtitleStyles(customSubtitleView)
-            playerView.subtitleView?.visibility = if (isDisabled) View.GONE else View.VISIBLE
-        }
-        playerView.subtitleView?.alpha = when (isDisabled) {
-            false -> PrefManager.getVal(PrefName.SubAlpha)
-            true -> 0f
-        }
-    }
-
-    fun checkTracksForPendingSubtitles(tracks: Tracks) {
-        // Tracks change whenever a new text track shows up (a DASH manifest can
-        // carry its own), and re-selecting one here would silently re-enable the
-        // text renderer that the user turned off.
-        val disabled = getPlayer()?.trackSelectionParameters
-            ?.disabledTrackTypes?.contains(TRACK_TYPE_TEXT) == true
-        if (disabled) return
-
-        val targetTrackId = pendingTrackId
-        val userLabel = pendingSubtitleLabel
-        val pendingLabel = userLabel ?: initialSubtitleLabel
-
-        if (targetTrackId == null && pendingLabel == null) return
-
-        val textTracks = tracks.textTracks()
-        // ID match first, so period 0 embedded tracks never shadow external tracks
-        val match = targetTrackId?.let { want ->
-            textTracks.firstOrNull { (g, i) -> g.getTrackFormat(i).baseId() == want }
-        } ?: pendingLabel?.let { l ->
-            textTracks.firstOrNull { (g, i) ->
-                val f = g.getTrackFormat(i)
-                f.label.equals(l, ignoreCase = true) || f.language.equals(l, ignoreCase = true) ||
-                    (l.equals("English", ignoreCase = true) && (f.language.equals("en", true) || f.language.equals("eng", true) || f.label?.contains("English", true) == true))
-            }
-        }
-
-        if (match != null) {
-            val (group, trackIndex) = match
-            loadLocalFonts()
-            pendingTrackId = null
-            pendingSubtitleLabel = null
-            initialSubtitleLabel = null
-            onSetTrackGroupOverride(group, TRACK_TYPE_TEXT, trackIndex)
-            val trackFormat = group.getTrackFormat(trackIndex)
-            val trackLabel = trackFormat.label ?: trackFormat.language ?: ""
-            if (userLabel != null) {
-                if (targetTrackId?.startsWith("shifted_sub_") == true) {
-                    val effectiveDelay = subtitleDelayMs - audioDelayMs
-                    snackString("Sync applied: ${effectiveDelay}ms", activity)
-                } else {
-                    snackString("Subtitle loaded: $trackLabel", activity)
-                }
-            }
-        }
-    }
+    fun checkTracksForPendingSubtitles(tracks: Tracks) = trackSelector.checkTracksForPendingSubtitles(tracks)
 
     fun release() {
         serverSubJob?.cancel()
