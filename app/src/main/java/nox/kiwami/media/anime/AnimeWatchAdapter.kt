@@ -34,7 +34,7 @@ import nox.kiwami.media.SourcePicker
 import nox.kiwami.media.SourceSearchDialogFragment
 import nox.kiwami.openSettings
 import nox.kiwami.others.LanguageMapper
-import nox.kiwami.others.webview.CookieCatcher
+import nox.kiwami.webview.CookieCatcher
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.DynamicAnimeParser
 import nox.kiwami.parsers.OfflineAnimeParser

@@ -23,7 +23,7 @@ import nox.kiwami.databinding.DialogUserAgentBinding
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
-import nox.kiwami.others.calc.BiometricPromptUtils
+import nox.kiwami.calc.BiometricPromptUtils
 import nox.kiwami.restartApp
 import nox.kiwami.savePrefsToDownloads
 import nox.kiwami.settings.saving.PrefManager

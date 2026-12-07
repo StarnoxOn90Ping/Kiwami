@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.crash
 
 import android.content.Intent
 import android.os.Bundle

@@ -1,4 +1,4 @@
-package nox.kiwami.others.webview
+package nox.kiwami.webview
 
 import android.annotation.SuppressLint
 import android.app.Application

@@ -2,8 +2,8 @@ package nox.kiwami
 
 import android.os.Build
 import androidx.fragment.app.FragmentActivity
-import nox.kiwami.others.webview.CloudFlare
-import nox.kiwami.others.webview.WebViewBottomDialog
+import nox.kiwami.webview.CloudFlare
+import nox.kiwami.webview.WebViewBottomDialog
 import nox.kiwami.util.Logger
 import com.lagradost.nicehttp.Requests
 import com.lagradost.nicehttp.ResponseParser

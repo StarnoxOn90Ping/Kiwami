@@ -32,7 +32,7 @@ import nox.kiwami.media.SourceSearchDialogFragment
 import nox.kiwami.media.anime.handleProgress
 import nox.kiwami.openSettings
 import nox.kiwami.others.LanguageMapper
-import nox.kiwami.others.webview.CookieCatcher
+import nox.kiwami.webview.CookieCatcher
 import nox.kiwami.parsers.DynamicMangaParser
 import nox.kiwami.parsers.MangaReadSources
 import nox.kiwami.parsers.MangaSources

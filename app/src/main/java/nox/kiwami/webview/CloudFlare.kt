@@ -1,4 +1,4 @@
-package nox.kiwami.others.webview
+package nox.kiwami.webview
 
 import android.graphics.Bitmap
 import android.webkit.WebView

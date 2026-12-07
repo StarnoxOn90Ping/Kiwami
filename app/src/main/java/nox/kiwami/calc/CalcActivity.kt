@@ -1,4 +1,4 @@
-package nox.kiwami.others.calc
+package nox.kiwami.calc
 
 import android.annotation.SuppressLint
 import android.content.Intent

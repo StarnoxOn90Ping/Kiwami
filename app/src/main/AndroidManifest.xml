@@ -179,7 +179,7 @@
             android:name=".onboarding.OnboardingActivity"
             android:exported="false"
             android:theme="@style/Theme.Kiwami" />
-        <activity android:name=".others.calc.CalcActivity"
+        <activity android:name=".calc.CalcActivity"
             android:parentActivityName=".MainActivity" />
         <activity android:name=".settings.AnilistSettingsActivity"/>
         <activity android:name=".settings.DiscordSettingsActivity"/>
@@ -322,7 +322,7 @@
             android:exported="false"
             android:theme="@style/Theme.Kiwami.NeverCutout" />
         <activity android:name=".media.CharacterDetailsActivity" />
-        <activity android:name=".others.CrashActivity"
+        <activity android:name=".crash.CrashActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:process=":error_process"
@@ -370,7 +370,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".others.webview.CookieCatcher"
+            android:name=".webview.CookieCatcher"
             android:configChanges="orientation|screenSize|layoutDirection"
             android:excludeFromRecents="true"
             android:exported="true"

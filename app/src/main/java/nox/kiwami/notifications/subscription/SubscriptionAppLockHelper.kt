@@ -1,6 +1,6 @@
 package nox.kiwami.notifications.subscription
 
-import nox.kiwami.others.calc.CalcActivity
+import nox.kiwami.calc.CalcActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 

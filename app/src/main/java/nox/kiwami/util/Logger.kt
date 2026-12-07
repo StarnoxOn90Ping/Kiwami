@@ -8,7 +8,7 @@ import androidx.core.content.FileProvider
 import nox.kiwami.App
 import nox.kiwami.BuildConfig
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
-import nox.kiwami.others.CrashActivity
+import nox.kiwami.crash.CrashActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString

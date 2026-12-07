@@ -20,7 +20,7 @@ import nox.kiwami.media.Media
 import nox.kiwami.parsers.ShowResponse
 import nox.kiwami.loadImage
 import nox.kiwami.parsers.NovelReadSources
-import nox.kiwami.others.webview.CookieCatcher
+import nox.kiwami.webview.CookieCatcher
 import nox.kiwami.settings.FAQActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.util.customAlertDialog
