@@ -65,3 +65,7 @@ internal fun <K, V : Serializable> loadSerializableMap(prefKey: String): Map<K, 
         return null
     }
 }
+
+internal fun favMediaQuery(anime: Boolean, page: Int, id: Int? = Anilist.userid): String {
+    return """User(id:${id}){id favourites{${if (anime) "anime" else "manga"}(page:$page){$standardPageInformation edges{favouriteOrder node{id idMal isAdult mediaListEntry{ progress private score(format:POINT_100) status } chapters isFavourite format episodes nextAiringEpisode{episode}meanScore isFavourite format startDate{year month day} title{english romaji userPreferred}type status(version:2)bannerImage coverImage{large}}}}}}"""
+}
