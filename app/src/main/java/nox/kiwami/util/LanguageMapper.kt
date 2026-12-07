@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.util
 
 import java.util.Locale
 

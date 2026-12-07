@@ -24,7 +24,7 @@ import androidx.viewpager2.widget.ViewPager2
 import nox.kiwami.R
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.databinding.FragmentExtensionsBinding
-import nox.kiwami.others.LanguageMapper.Companion.getLanguageName
+import nox.kiwami.util.LanguageMapper.Companion.getLanguageName
 import nox.kiwami.parsers.MangaSources
 import nox.kiwami.settings.extensionprefs.MangaSourcePreferencesFragment
 import nox.kiwami.settings.saving.PrefManager

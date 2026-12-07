@@ -33,7 +33,7 @@ import nox.kiwami.util.CountLabelController
 import nox.kiwami.media.SourcePicker
 import nox.kiwami.media.SourceSearchDialogFragment
 import nox.kiwami.openSettings
-import nox.kiwami.others.LanguageMapper
+import nox.kiwami.util.LanguageMapper
 import nox.kiwami.webview.CookieCatcher
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.DynamicAnimeParser

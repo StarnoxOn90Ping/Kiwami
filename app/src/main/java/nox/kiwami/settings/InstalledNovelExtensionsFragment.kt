@@ -27,7 +27,7 @@ import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.databinding.FragmentNovelExtensionsBinding
-import nox.kiwami.others.LanguageMapper
+import nox.kiwami.util.LanguageMapper
 import nox.kiwami.parsers.NovelSources
 import nox.kiwami.parsers.novel.NovelExtension
 import com.bumptech.glide.Glide

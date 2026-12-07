@@ -27,7 +27,7 @@ import nox.kiwami.data.anime.AniskipCsvFallback
 import nox.kiwami.data.anime.IdMappers
 import nox.kiwami.data.anime.IntroDbService
 import nox.kiwami.data.anime.Kitsu
-import nox.kiwami.others.MangaChapterSources
+import nox.kiwami.media.manga.MangaChapterSources
 import nox.kiwami.data.anime.TmdbService
 import nox.kiwami.media.novel.NovelStorage
 import nox.kiwami.parsers.AnimeSources

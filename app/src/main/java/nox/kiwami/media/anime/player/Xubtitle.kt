@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.media.anime.player
 
 import android.content.Context
 import android.graphics.Canvas

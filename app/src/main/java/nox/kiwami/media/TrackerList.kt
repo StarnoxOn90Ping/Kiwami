@@ -3,7 +3,7 @@ package nox.kiwami.media
 import eu.kanade.tachiyomi.source.model.SChapter
 import nox.kiwami.media.anime.Episode
 import nox.kiwami.media.manga.MangaChapter
-import nox.kiwami.others.ChapterData
+import nox.kiwami.media.manga.ChapterData
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 

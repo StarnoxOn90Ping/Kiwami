@@ -23,7 +23,7 @@ import androidx.viewpager2.widget.ViewPager2
 import nox.kiwami.R
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.databinding.FragmentExtensionsBinding
-import nox.kiwami.others.LanguageMapper.Companion.getLanguageName
+import nox.kiwami.util.LanguageMapper.Companion.getLanguageName
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.settings.extensionprefs.AnimeSourcePreferencesFragment
 import nox.kiwami.settings.saving.PrefManager

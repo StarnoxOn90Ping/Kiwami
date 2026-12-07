@@ -51,7 +51,7 @@ import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.MediaType
 import nox.kiwami.media.SourcePillController
 import nox.kiwami.navBarHeight
-import nox.kiwami.others.LanguageMapper
+import nox.kiwami.util.LanguageMapper
 import nox.kiwami.parsers.AnimeParser
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.HAnimeSources

@@ -1,7 +1,7 @@
 package nox.kiwami.media
 
 import nox.kiwami.currContext
-import nox.kiwami.others.ChapterData
+import nox.kiwami.media.manga.ChapterData
 import nox.kiwami.util.Logger
 import java.io.File
 import java.io.ObjectInputStream

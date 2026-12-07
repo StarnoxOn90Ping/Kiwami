@@ -56,7 +56,7 @@ import nox.kiwami.media.SourcePillController
 import nox.kiwami.media.manga.mangareader.ChapterLoaderDialog
 import nox.kiwami.navBarHeight
 import nox.kiwami.setBaseline
-import nox.kiwami.others.LanguageMapper
+import nox.kiwami.util.LanguageMapper
 import nox.kiwami.parsers.DynamicMangaParser
 import nox.kiwami.parsers.HMangaSources
 import nox.kiwami.parsers.MangaParser

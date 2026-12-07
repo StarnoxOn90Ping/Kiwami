@@ -32,8 +32,7 @@ import nox.kiwami.media.Media
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.anime.EpisodeSubtitleStore
 import nox.kiwami.media.anime.ExoplayerView
-import nox.kiwami.others.LanguageMapper
-import nox.kiwami.others.Xubtitle
+import nox.kiwami.util.LanguageMapper
 import nox.kiwami.parsers.Subtitle
 import nox.kiwami.parsers.SubtitleType
 import nox.kiwami.settings.saving.PrefManager

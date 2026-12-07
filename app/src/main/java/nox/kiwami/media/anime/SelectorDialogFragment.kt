@@ -42,7 +42,7 @@ import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaType
 import nox.kiwami.media.SubtitleDownloader
 import nox.kiwami.navBarHeight
-import nox.kiwami.others.Download.download
+import nox.kiwami.download.Download.download
 import nox.kiwami.parsers.Subtitle
 import nox.kiwami.parsers.Video
 import nox.kiwami.parsers.VideoExtractor

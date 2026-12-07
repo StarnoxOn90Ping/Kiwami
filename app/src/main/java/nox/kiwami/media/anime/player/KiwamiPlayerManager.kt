@@ -29,7 +29,7 @@ import nox.kiwami.defaultHeaders
 import nox.kiwami.media.anime.AudioFocusListener
 import nox.kiwami.media.anime.MediaDataSourceFactory
 import nox.kiwami.media.anime.VideoCache
-import nox.kiwami.others.LanguageMapper
+import nox.kiwami.util.LanguageMapper
 import nox.kiwami.parsers.StreamTypeDetector
 import nox.kiwami.parsers.Video
 import nox.kiwami.parsers.VideoType

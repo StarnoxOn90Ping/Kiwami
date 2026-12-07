@@ -91,8 +91,8 @@ import nox.kiwami.media.anime.player.PlayerScreenshotManager
 import nox.kiwami.media.anime.player.PlayerSubtitleManager
 import nox.kiwami.shareImage
 import nox.kiwami.data.anime.IdMappers
-import nox.kiwami.others.LanguageMapper
-import nox.kiwami.others.Xubtitle
+import nox.kiwami.util.LanguageMapper
+import nox.kiwami.media.anime.player.Xubtitle
 import nox.kiwami.util.getSerialized
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.HAnimeSources

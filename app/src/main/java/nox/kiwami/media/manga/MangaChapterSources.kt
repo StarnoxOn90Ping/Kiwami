@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.media.manga
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

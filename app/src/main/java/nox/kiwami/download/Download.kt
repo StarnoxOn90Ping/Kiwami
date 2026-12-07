@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.download
 
 import android.content.ComponentName
 import android.content.Context
