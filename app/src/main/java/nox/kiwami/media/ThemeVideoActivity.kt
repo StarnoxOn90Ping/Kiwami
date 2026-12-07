@@ -23,7 +23,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import nox.kiwami.R
 import nox.kiwami.databinding.ActivityThemeVideoBinding
-import nox.kiwami.others.ThemeSong
+import nox.kiwami.data.anime.ThemeSong
 import nox.kiwami.themes.ThemeManager
 import java.util.Locale
 

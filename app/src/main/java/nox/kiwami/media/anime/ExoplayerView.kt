@@ -90,7 +90,7 @@ import nox.kiwami.media.anime.player.PlayerProgressManager
 import nox.kiwami.media.anime.player.PlayerScreenshotManager
 import nox.kiwami.media.anime.player.PlayerSubtitleManager
 import nox.kiwami.shareImage
-import nox.kiwami.others.IdMappers
+import nox.kiwami.data.anime.IdMappers
 import nox.kiwami.others.LanguageMapper
 import nox.kiwami.others.Xubtitle
 import nox.kiwami.others.getSerialized

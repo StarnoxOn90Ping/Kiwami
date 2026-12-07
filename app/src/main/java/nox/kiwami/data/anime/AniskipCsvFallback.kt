@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.data.anime
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase

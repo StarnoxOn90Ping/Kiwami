@@ -2,7 +2,7 @@ package nox.kiwami.media
 
 import nox.kiwami.client
 import nox.kiwami.connections.anilist.AnilistQueries
-import nox.kiwami.others.IdMappers
+import nox.kiwami.data.anime.IdMappers
 import nox.kiwami.media.anime.Episode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

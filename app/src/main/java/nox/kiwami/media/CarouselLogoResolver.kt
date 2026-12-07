@@ -1,8 +1,8 @@
 package nox.kiwami.media
 
 import nox.kiwami.client
-import nox.kiwami.others.IdMappers
-import nox.kiwami.others.TmdbService
+import nox.kiwami.data.anime.IdMappers
+import nox.kiwami.data.anime.TmdbService
 import nox.kiwami.util.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

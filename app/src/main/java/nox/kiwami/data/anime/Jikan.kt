@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.data.anime
 
 import nox.kiwami.client
 import nox.kiwami.media.anime.Episode

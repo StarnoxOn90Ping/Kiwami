@@ -385,10 +385,10 @@ class AnilistMediaQueries {
                     anilist.await()
                 }
                 if (media.idMAL == null && media.id != 0) {
-                    media.idMAL = nox.kiwami.others.IdMappers.getMalId(media.id)
+                    media.idMAL = nox.kiwami.data.anime.IdMappers.getMalId(media.id)
                 }
                 if (media.idMAL != null && media.anime != null) {
-                    nox.kiwami.others.ThemeSongs.load(media)
+                    nox.kiwami.data.anime.ThemeSongs.load(media)
                 }
             }
             awaitAll(anilist, mal)

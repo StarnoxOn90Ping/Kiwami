@@ -4,7 +4,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
-import nox.kiwami.others.ThemeSong
+import nox.kiwami.data.anime.ThemeSong
 
 class ThemeSongPlayer(
     private val onChange: (ThemeSong?, State, Float) -> Unit,

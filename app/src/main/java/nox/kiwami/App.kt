@@ -155,7 +155,7 @@ class App : Application(), GraphProvider<AppGraph> {
         }
         applicationScope.launch(Dispatchers.IO) {
             delay(10000)
-            nox.kiwami.others.AniskipCsvFallback.getInstance(this@App).syncIfNeeded()
+            nox.kiwami.data.anime.AniskipCsvFallback.getInstance(this@App).syncIfNeeded()
         }
     }
 

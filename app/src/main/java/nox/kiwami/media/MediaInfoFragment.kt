@@ -14,8 +14,8 @@ import android.view.View
 import io.noties.markwon.LinkResolverDef
 import io.noties.markwon.MarkwonConfiguration
 import io.noties.markwon.AbstractMarkwonPlugin
-import nox.kiwami.others.ThemeSongs
-import nox.kiwami.others.ThemeSong
+import nox.kiwami.data.anime.ThemeSongs
+import nox.kiwami.data.anime.ThemeSong
 import nox.kiwami.databinding.ItemThemeSongBinding
 import androidx.core.graphics.ColorUtils
 import android.widget.LinearLayout

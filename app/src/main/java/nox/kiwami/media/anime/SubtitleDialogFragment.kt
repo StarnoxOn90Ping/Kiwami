@@ -37,7 +37,7 @@ import nox.kiwami.media.EpisodeMapper
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.anime.player.PlayerSubtitleManager
-import nox.kiwami.others.IdMappers
+import nox.kiwami.data.anime.IdMappers
 import nox.kiwami.parsers.Subtitle
 import nox.kiwami.parsers.SubtitleType
 import nox.kiwami.settings.saving.PrefManager

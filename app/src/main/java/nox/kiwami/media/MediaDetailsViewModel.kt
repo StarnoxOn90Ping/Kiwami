@@ -21,14 +21,14 @@ import nox.kiwami.media.manga.MangaChapter
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import nox.kiwami.media.mangaupdates.MangaAnimeUtil
-import nox.kiwami.others.AniSkip
-import nox.kiwami.others.Anify
-import nox.kiwami.others.AniskipCsvFallback
-import nox.kiwami.others.IdMappers
-import nox.kiwami.others.IntroDbService
-import nox.kiwami.others.Kitsu
+import nox.kiwami.data.anime.AniSkip
+import nox.kiwami.data.anime.Anify
+import nox.kiwami.data.anime.AniskipCsvFallback
+import nox.kiwami.data.anime.IdMappers
+import nox.kiwami.data.anime.IntroDbService
+import nox.kiwami.data.anime.Kitsu
 import nox.kiwami.others.MangaChapterSources
-import nox.kiwami.others.TmdbService
+import nox.kiwami.data.anime.TmdbService
 import nox.kiwami.media.novel.NovelStorage
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.Book
@@ -174,7 +174,7 @@ class MediaDetailsViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (target.idIMDB == null) {
-                    target.idIMDB = nox.kiwami.others.IdMappers.getImdbId(target.id)
+                    target.idIMDB = nox.kiwami.data.anime.IdMappers.getImdbId(target.id)
                 }
             } catch (e: Exception) {
                 nox.kiwami.util.Logger.log(e)
@@ -281,7 +281,7 @@ class MediaDetailsViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (m.idIMDB == null) {
-                    m.idIMDB = nox.kiwami.others.IdMappers.getImdbId(m.id)
+                    m.idIMDB = nox.kiwami.data.anime.IdMappers.getImdbId(m.id)
                 }
             } catch (e: Exception) {
                 nox.kiwami.util.Logger.log(e)
@@ -976,7 +976,7 @@ class MediaDetailsViewModel : ViewModel() {
                 "X-Requested-With" to "XMLHttpRequest"
             )
 
-            val malId = media.idMAL ?: nox.kiwami.others.IdMappers.getMalId(media.id)
+            val malId = media.idMAL ?: nox.kiwami.data.anime.IdMappers.getMalId(media.id)
             if (media.idMAL == null && malId != null) {
                 media.idMAL = malId
             }
@@ -1095,7 +1095,7 @@ class MediaDetailsViewModel : ViewModel() {
         return tryWithSuspend {
             var malId = media.idMAL
             if (malId == null || malId == 0) {
-                malId = nox.kiwami.others.IdMappers.getMalId(media.id)
+                malId = nox.kiwami.data.anime.IdMappers.getMalId(media.id)
             }
             if (malId == null || malId == 0) {
                 malId = runCatching {

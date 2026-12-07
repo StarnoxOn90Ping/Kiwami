@@ -13,8 +13,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import nox.kiwami.R
 import nox.kiwami.media.MediaDetailsViewModel
-import nox.kiwami.others.AniSkip
-import nox.kiwami.others.AniSkip.getType
+import nox.kiwami.data.anime.AniSkip
+import nox.kiwami.data.anime.AniSkip.getType
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
