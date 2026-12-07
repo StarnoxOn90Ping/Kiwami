@@ -16,7 +16,7 @@ import nox.kiwami.R
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
 import nox.kiwami.databinding.FragmentHomeBinding
 import nox.kiwami.media.MediaDetailsActivity
-import nox.kiwami.others.CustomMediaImages
+import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import java.io.Serializable

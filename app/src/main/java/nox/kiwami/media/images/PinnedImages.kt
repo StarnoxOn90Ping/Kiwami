@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.media.images
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -6,6 +6,7 @@ import android.util.LruCache
 import nox.kiwami.currContext
 import nox.kiwami.media.Media
 import nox.kiwami.okHttpClient
+import nox.kiwami.others.SmartCache
 import nox.kiwami.util.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

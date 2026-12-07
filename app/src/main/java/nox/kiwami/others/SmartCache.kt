@@ -5,6 +5,7 @@ import com.bumptech.glide.Glide
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.MediaDetailsCache
 import nox.kiwami.connections.anilist.QuickLoadHome
+import nox.kiwami.media.images.PinnedImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import java.io.File

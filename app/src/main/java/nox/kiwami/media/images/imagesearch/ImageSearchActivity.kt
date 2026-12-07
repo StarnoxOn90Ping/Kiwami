@@ -1,4 +1,4 @@
-package nox.kiwami.others.imagesearch
+package nox.kiwami.media.images.imagesearch
 
 import android.content.Intent
 import android.net.Uri

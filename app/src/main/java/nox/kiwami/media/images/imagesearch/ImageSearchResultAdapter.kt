@@ -1,4 +1,4 @@
-package nox.kiwami.others.imagesearch
+package nox.kiwami.media.images.imagesearch
 
 import android.view.LayoutInflater
 import android.view.ViewGroup

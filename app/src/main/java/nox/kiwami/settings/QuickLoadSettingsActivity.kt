@@ -15,7 +15,7 @@ import nox.kiwami.R
 import nox.kiwami.databinding.ActivitySettingsQuickLoadBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
-import nox.kiwami.others.PinnedImages
+import nox.kiwami.media.images.PinnedImages
 import nox.kiwami.others.SmartCache
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName

@@ -23,7 +23,7 @@ import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.AnilistSearch.SearchType
 import nox.kiwami.databinding.ItemChipBinding
 import nox.kiwami.openLinkInBrowser
-import nox.kiwami.others.imagesearch.ImageSearchActivity
+import nox.kiwami.media.images.imagesearch.ImageSearchActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import com.google.android.material.checkbox.MaterialCheckBox.STATE_CHECKED

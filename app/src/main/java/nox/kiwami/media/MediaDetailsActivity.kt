@@ -105,7 +105,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             if (!granted) snackString(getString(R.string.notifications_permission_denied))
         }
 
-    private var pendingImageKind: nox.kiwami.others.CustomMediaImages.Kind? = null
+    private var pendingImageKind: nox.kiwami.media.images.CustomMediaImages.Kind? = null
     private var pendingImageDialog: ImageViewDialog? = null
     private var applyMediaImages: (() -> Unit)? = null
     private val pickCustomImage =
@@ -116,7 +116,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             pendingImageDialog = null
             if (uri == null || kind == null || !::media.isInitialized) return@registerForActivityResult
             scope.launch {
-                val ok = nox.kiwami.others.CustomMediaImages.save(
+                val ok = nox.kiwami.media.images.CustomMediaImages.save(
                     this@MediaDetailsActivity, media.id, kind, uri
                 )
                 if (ok) {
@@ -161,12 +161,12 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         binding.root.postDelayed({ load() }, 900)
     }
 
-    private fun showImageViewer(kind: nox.kiwami.others.CustomMediaImages.Kind) {
-        val isCover = kind == nox.kiwami.others.CustomMediaImages.Kind.COVER
+    private fun showImageViewer(kind: nox.kiwami.media.images.CustomMediaImages.Kind) {
+        val isCover = kind == nox.kiwami.media.images.CustomMediaImages.Kind.COVER
         val title = getString(if (isCover) R.string.cover else R.string.banner, media.userPreferredName)
-        val custom = nox.kiwami.others.CustomMediaImages.path(this, media.id, kind)
+        val custom = nox.kiwami.media.images.CustomMediaImages.path(this, media.id, kind)
         val current = custom ?: if (isCover) media.cover else (media.banner ?: media.cover)
-        val canCustomize = nox.kiwami.others.CustomMediaImages.canCustomize(media.id, media.cover, media.banner)
+        val canCustomize = nox.kiwami.media.images.CustomMediaImages.canCustomize(media.id, media.cover, media.banner)
         ImageViewDialog.newInstance(
             this,
             title,
@@ -177,7 +177,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 pickCustomImage.launch("image/*")
             } else null,
             if (canCustomize && custom != null) { dialog ->
-                nox.kiwami.others.CustomMediaImages.remove(this, media.id, kind)
+                nox.kiwami.media.images.CustomMediaImages.remove(this, media.id, kind)
                 applyMediaImages?.invoke()
                 dialog.dismissAllowingStateLoss()
                 snackString("Original image restored")
@@ -313,11 +313,11 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         media.selected = model.loadSelected(media, isDownload)
 
         applyMediaImages = {
-            val customCover = nox.kiwami.others.CustomMediaImages.path(
-                this, media.id, nox.kiwami.others.CustomMediaImages.Kind.COVER
+            val customCover = nox.kiwami.media.images.CustomMediaImages.path(
+                this, media.id, nox.kiwami.media.images.CustomMediaImages.Kind.COVER
             )
-            val customBanner = nox.kiwami.others.CustomMediaImages.path(
-                this, media.id, nox.kiwami.others.CustomMediaImages.Kind.BANNER
+            val customBanner = nox.kiwami.media.images.CustomMediaImages.path(
+                this, media.id, nox.kiwami.media.images.CustomMediaImages.Kind.BANNER
             )
             val coverUrl = customCover ?: media.cover
             if (coverHandoffPending) {
@@ -335,13 +335,13 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         }
         applyMediaImages?.invoke()
         binding.mediaCoverImage.setOnLongClickListener {
-            showImageViewer(nox.kiwami.others.CustomMediaImages.Kind.COVER)
+            showImageViewer(nox.kiwami.media.images.CustomMediaImages.Kind.COVER)
             true
         }
 
         val gestureDetector = GestureDetector(this, object : GesturesListener() {
             override fun onLongClick(event: MotionEvent) {
-                showImageViewer(nox.kiwami.others.CustomMediaImages.Kind.BANNER)
+                showImageViewer(nox.kiwami.media.images.CustomMediaImages.Kind.BANNER)
                 banner.performClick()
             }
         })
@@ -849,8 +849,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         val source: Any = when {
             url.startsWith("content://") -> url.toUri()
             File(url).exists() -> File(url)
-            else -> nox.kiwami.others.CustomMediaImages.overrideFor(url)
-                ?: nox.kiwami.others.PinnedImages.fileFor(url)
+            else -> nox.kiwami.media.images.CustomMediaImages.overrideFor(url)
+                ?: nox.kiwami.media.images.PinnedImages.fileFor(url)
                 ?: GlideUrl(url)
         }
         showStaticBanner()

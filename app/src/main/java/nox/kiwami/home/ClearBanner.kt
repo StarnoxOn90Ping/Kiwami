@@ -5,7 +5,7 @@ import android.content.Context
 import android.widget.ImageView
 import androidx.core.net.toUri
 import nox.kiwami.R
-import nox.kiwami.others.CustomMediaImages
+import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import com.bumptech.glide.Glide

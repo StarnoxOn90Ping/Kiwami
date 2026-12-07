@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.media.images
 
 import android.app.Application
 import android.content.Context

@@ -6,7 +6,7 @@ import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.fragment.app.FragmentActivity
 import nox.kiwami.others.ImageViewDialog
-import nox.kiwami.others.PinnedImages
+import nox.kiwami.media.images.PinnedImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import com.bumptech.glide.Glide
@@ -24,7 +24,7 @@ import androidx.core.net.toUri
 
 fun ImageView.loadImage(url: String?, size: Int = 0) {
     if (!url.isNullOrEmpty()) {
-        nox.kiwami.others.CustomMediaImages.overrideFor(url)?.let {
+        nox.kiwami.media.images.CustomMediaImages.overrideFor(url)?.let {
             loadLocalImage(it, size)
             return
         }
@@ -39,7 +39,7 @@ fun ImageView.loadImage(url: String?, size: Int = 0) {
 
 fun ImageView.loadImage(file: FileUrl?, size: Int = 0) {
     file?.url = PrefManager.getVal<String>(PrefName.ImageUrl).ifEmpty { file.url }
-    nox.kiwami.others.CustomMediaImages.overrideFor(file?.url)?.let {
+    nox.kiwami.media.images.CustomMediaImages.overrideFor(file?.url)?.let {
         loadLocalImage(it, size)
         return
     }
@@ -65,7 +65,7 @@ fun ImageView.loadImage(file: FileUrl?, size: Int = 0) {
 
 fun ImageView.loadImage(file: FileUrl?, width: Int = 0, height: Int = 0) {
     file?.url = PrefManager.getVal<String>(PrefName.ImageUrl).ifEmpty { file.url }
-    nox.kiwami.others.CustomMediaImages.overrideFor(file?.url)?.let { custom ->
+    nox.kiwami.media.images.CustomMediaImages.overrideFor(file?.url)?.let { custom ->
         tryWith {
             Glide.with(this.context).load(custom).transition(withCrossFade())
                 .override(width, height).into(this)
@@ -150,7 +150,7 @@ fun ImageView.loadLogoImage(url: String, onAccepted: () -> Unit, onRejected: () 
 }
 
 fun blurImage(imageView: ImageView, originalBanner: String?) {
-    val banner = nox.kiwami.others.CustomMediaImages.overrideFor(originalBanner)?.absolutePath
+    val banner = nox.kiwami.media.images.CustomMediaImages.overrideFor(originalBanner)?.absolutePath
         ?: originalBanner
     if (banner != null) {
         val context = imageView.context
@@ -176,7 +176,7 @@ fun blurImage(imageView: ImageView, originalBanner: String?) {
 private const val BANNER_SHARP_SIZE = 1080
 
 fun loadBannerImage(imageView: ImageView, originalBanner: String?, size: Int = BANNER_SHARP_SIZE) {
-    val banner = nox.kiwami.others.CustomMediaImages.overrideFor(originalBanner)?.absolutePath
+    val banner = nox.kiwami.media.images.CustomMediaImages.overrideFor(originalBanner)?.absolutePath
         ?: originalBanner
     if (banner != null) {
         val context = imageView.context
