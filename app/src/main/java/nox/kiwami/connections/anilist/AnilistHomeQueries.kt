@@ -11,7 +11,7 @@ import nox.kiwami.currContext
 import nox.kiwami.home.status.sortUserStatusList
 import nox.kiwami.media.Media
 import nox.kiwami.profile.User
-import nox.kiwami.others.SmartCache
+import nox.kiwami.cache.SmartCache
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString

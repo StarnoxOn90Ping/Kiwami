@@ -4,7 +4,7 @@ import nox.kiwami.Mapper
 import nox.kiwami.connections.anilist.api.Query
 import nox.kiwami.currContext
 import nox.kiwami.media.Media
-import nox.kiwami.others.SmartCache
+import nox.kiwami.cache.SmartCache
 import kotlinx.serialization.encodeToString
 import java.io.File
 

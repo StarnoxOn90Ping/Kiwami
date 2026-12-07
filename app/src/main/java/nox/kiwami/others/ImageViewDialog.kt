@@ -23,6 +23,7 @@ import nox.kiwami.shareImage
 import nox.kiwami.snackString
 import nox.kiwami.toast
 import nox.kiwami.util.StoragePermissions.Companion.downloadsPermission
+import nox.kiwami.util.getSerialized
 import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.davemorrissey.labs.subscaleview.ImageSource
 import kotlinx.coroutines.launch

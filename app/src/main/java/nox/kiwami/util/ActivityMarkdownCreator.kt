@@ -16,7 +16,6 @@ import nox.kiwami.databinding.ActivityMarkdownCreatorBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
-import nox.kiwami.others.AndroidBug5497Workaround
 import android.widget.ArrayAdapter
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager

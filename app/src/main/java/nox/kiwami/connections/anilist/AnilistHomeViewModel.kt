@@ -149,7 +149,7 @@ class AnilistHomeViewModel : ViewModel() {
             val cachedRes = Anilist.query.loadHomePageCache()
             if (cachedRes != null) {
                 postHomePageData(cachedRes)
-                if (nox.kiwami.others.SmartCache.shouldSkipRefresh()) return
+                if (nox.kiwami.cache.SmartCache.shouldSkipRefresh()) return
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val freshRes = Anilist.query.initHomePage()
@@ -174,7 +174,7 @@ class AnilistHomeViewModel : ViewModel() {
     }
 
     private fun postHomePageData(res: Map<String, ArrayList<Media>>) {
-        val library = nox.kiwami.others.SmartCache.libraryRowKeys().map { res[it] }
+        val library = nox.kiwami.cache.SmartCache.libraryRowKeys().map { res[it] }
         if (library.any { it != null }) {
             nox.kiwami.media.images.PinnedImages.setLibrary(library)
             nox.kiwami.connections.anilist.MediaDetailsCache.setLibrary(

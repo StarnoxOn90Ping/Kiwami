@@ -20,7 +20,7 @@ import nox.kiwami.databinding.ActivityExtensionsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.media.MediaType
 import nox.kiwami.navBarHeight
-import nox.kiwami.others.AndroidBug5497Workaround
+import nox.kiwami.util.AndroidBug5497Workaround
 import nox.kiwami.others.LanguageMapper
 import nox.kiwami.parsers.ParserTestActivity
 import nox.kiwami.settings.saving.PrefManager

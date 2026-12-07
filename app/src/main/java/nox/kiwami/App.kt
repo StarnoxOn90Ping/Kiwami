@@ -14,7 +14,7 @@ import nox.kiwami.connections.discord.RPC
 import nox.kiwami.connections.discord.RPCManager
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.notifications.TaskScheduler
-import nox.kiwami.others.DisabledReports
+import nox.kiwami.util.DisabledReports
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.MangaSources
 import nox.kiwami.parsers.NovelSources

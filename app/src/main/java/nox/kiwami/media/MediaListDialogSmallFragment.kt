@@ -18,7 +18,7 @@ import nox.kiwami.Refresh
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.databinding.BottomSheetMediaListSmallBinding
 import nox.kiwami.navBarHeight
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.snackString
 import kotlinx.coroutines.Dispatchers

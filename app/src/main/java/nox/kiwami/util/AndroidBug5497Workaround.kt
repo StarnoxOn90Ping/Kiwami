@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.util
 
 import android.app.Activity
 import android.graphics.Rect

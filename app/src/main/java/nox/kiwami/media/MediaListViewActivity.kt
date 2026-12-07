@@ -16,7 +16,7 @@ import nox.kiwami.databinding.ActivityMediaListViewBinding
 import nox.kiwami.getThemeColor
 import nox.kiwami.hideSystemBarsExtendView
 import nox.kiwami.initActivity
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.statusBarHeight

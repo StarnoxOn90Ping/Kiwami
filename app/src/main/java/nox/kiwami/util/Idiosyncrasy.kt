@@ -1,6 +1,6 @@
 @file:Suppress("UNCHECKED_CAST", "DEPRECATION")
 
-package nox.kiwami.others
+package nox.kiwami.util
 
 import android.content.Intent
 import android.os.Build

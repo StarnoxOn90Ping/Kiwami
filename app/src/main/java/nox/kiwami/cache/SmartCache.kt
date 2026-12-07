@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.cache
 
 import android.content.Context
 import com.bumptech.glide.Glide

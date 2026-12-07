@@ -1,6 +1,5 @@
-package nox.kiwami.others
+package nox.kiwami.util
 
-import nox.kiwami.util.Logger
 import java.util.regex.Pattern
 import kotlin.math.pow
 

@@ -18,7 +18,7 @@ import nox.kiwami.databinding.ItemMediaContentBinding
 import nox.kiwami.databinding.ItemWatchOrderBinding
 import nox.kiwami.getThemeColor
 import nox.kiwami.loadImage
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

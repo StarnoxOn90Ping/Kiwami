@@ -53,9 +53,9 @@ import nox.kiwami.media.manga.MangaReadFragment
 import nox.kiwami.media.novel.NovelReadFragment
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
-import nox.kiwami.others.AndroidBug5497Workaround
+import nox.kiwami.util.AndroidBug5497Workaround
 import nox.kiwami.others.ImageViewDialog
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString

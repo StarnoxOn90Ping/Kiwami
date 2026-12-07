@@ -19,7 +19,7 @@ import nox.kiwami.Refresh
 import nox.kiwami.databinding.ActivityStudioBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import nox.kiwami.px
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager

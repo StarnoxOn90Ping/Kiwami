@@ -1,3 +1,3 @@
-package nox.kiwami.others
+package nox.kiwami.util
 
 const val DisabledReports = false

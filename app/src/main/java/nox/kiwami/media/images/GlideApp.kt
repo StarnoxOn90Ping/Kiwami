@@ -3,7 +3,7 @@ package nox.kiwami.media.images
 import android.annotation.SuppressLint
 import android.content.Context
 import nox.kiwami.okHttpClient
-import nox.kiwami.others.SmartCache
+import nox.kiwami.cache.SmartCache
 import com.bumptech.glide.Glide
 import com.bumptech.glide.GlideBuilder
 import com.bumptech.glide.Registry

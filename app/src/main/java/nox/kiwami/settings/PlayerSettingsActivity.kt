@@ -18,7 +18,7 @@ import nox.kiwami.initActivity
 import nox.kiwami.media.Media
 import nox.kiwami.navBarHeight
 import nox.kiwami.others.Xpandable
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import nox.kiwami.parsers.Subtitle
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName

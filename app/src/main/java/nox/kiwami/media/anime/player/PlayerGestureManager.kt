@@ -29,7 +29,7 @@ import nox.kiwami.circularReveal
 import nox.kiwami.dp
 import nox.kiwami.getCurrentBrightnessValue
 import nox.kiwami.hideSystemBarsExtendView
-import nox.kiwami.others.ResettableTimer
+import nox.kiwami.util.ResettableTimer
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.toPx

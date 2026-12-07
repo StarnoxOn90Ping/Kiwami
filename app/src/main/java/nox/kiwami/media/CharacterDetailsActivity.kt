@@ -26,7 +26,7 @@ import nox.kiwami.loadImage
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
 import nox.kiwami.others.ImageViewDialog
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import nox.kiwami.px
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName

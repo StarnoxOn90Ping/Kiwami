@@ -2,7 +2,7 @@ package nox.kiwami.connections.anilist
 
 import nox.kiwami.currContext
 import nox.kiwami.media.Media
-import nox.kiwami.others.SmartCache
+import nox.kiwami.cache.SmartCache
 import java.io.File
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream

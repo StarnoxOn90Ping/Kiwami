@@ -17,7 +17,7 @@ import nox.kiwami.getThemeColor
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaSingleton
 import nox.kiwami.media.manga.MangaChapter
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import nox.kiwami.tryWith
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

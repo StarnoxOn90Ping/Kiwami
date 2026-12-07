@@ -93,7 +93,7 @@ import nox.kiwami.shareImage
 import nox.kiwami.data.anime.IdMappers
 import nox.kiwami.others.LanguageMapper
 import nox.kiwami.others.Xubtitle
-import nox.kiwami.others.getSerialized
+import nox.kiwami.util.getSerialized
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.HAnimeSources
 import nox.kiwami.parsers.StreamTypeDetector
