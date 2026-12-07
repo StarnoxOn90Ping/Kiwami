@@ -15,7 +15,7 @@ import nox.kiwami.client
 import nox.kiwami.databinding.ActivitySettingsAboutBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
-import nox.kiwami.others.CustomBottomDialog
+import nox.kiwami.ui.CustomBottomDialog
 import nox.kiwami.restartApp
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName

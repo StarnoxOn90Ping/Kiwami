@@ -47,7 +47,7 @@ import nox.kiwami.home.OfflinePill
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.notifications.TaskScheduler
 import nox.kiwami.others.AppUpdater
-import nox.kiwami.others.CustomBottomDialog
+import nox.kiwami.ui.CustomBottomDialog
 import nox.kiwami.calc.CalcActivity
 import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.profile.activity.FeedActivity

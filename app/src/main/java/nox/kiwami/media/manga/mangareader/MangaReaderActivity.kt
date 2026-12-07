@@ -66,7 +66,7 @@ import nox.kiwami.media.MediaSingleton
 import nox.kiwami.media.manga.MangaCache
 import nox.kiwami.media.manga.MangaChapter
 import nox.kiwami.notifications.subscription.SubscriptionHelper
-import nox.kiwami.others.ImageViewDialog
+import nox.kiwami.ui.ImageViewDialog
 import nox.kiwami.parsers.HMangaSources
 import nox.kiwami.parsers.MangaImage
 import nox.kiwami.parsers.MangaSources

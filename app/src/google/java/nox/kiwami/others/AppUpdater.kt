@@ -25,6 +25,7 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.snackString
 import nox.kiwami.toast
 import nox.kiwami.tryWithSuspend
+import nox.kiwami.ui.CustomBottomDialog
 import nox.kiwami.util.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope

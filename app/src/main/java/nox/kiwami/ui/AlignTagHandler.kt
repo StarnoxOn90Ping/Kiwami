@@ -1,4 +1,4 @@
-package nox.kiwami.others
+package nox.kiwami.ui
 
 import android.text.Layout
 import android.text.style.AlignmentSpan

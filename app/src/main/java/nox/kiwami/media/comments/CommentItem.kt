@@ -608,7 +608,7 @@ class CommentItem(
 
             val clickableSpan = object : ClickableSpan() {
                 override fun onClick(widget: View) {
-                    val spoiler = spannable.getSpans(start, end, nox.kiwami.others.SpoilerPlugin.RedditSpoilerSpan::class.java).firstOrNull()
+                    val spoiler = spannable.getSpans(start, end, nox.kiwami.ui.SpoilerPlugin.RedditSpoilerSpan::class.java).firstOrNull()
                     if (spoiler != null && !spoiler.revealed) {
                         spoiler.setRevealed(true)
                         widget.postInvalidateOnAnimation()
@@ -620,7 +620,7 @@ class CommentItem(
 
                 override fun updateDrawState(ds: TextPaint) {
                     super.updateDrawState(ds)
-                    val spoiler = spannable.getSpans(start, end, nox.kiwami.others.SpoilerPlugin.RedditSpoilerSpan::class.java).firstOrNull()
+                    val spoiler = spannable.getSpans(start, end, nox.kiwami.ui.SpoilerPlugin.RedditSpoilerSpan::class.java).firstOrNull()
                     if (spoiler != null && !spoiler.revealed) {
                         ds.bgColor = Color.DKGRAY
                         ds.color = Color.DKGRAY

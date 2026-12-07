@@ -6,7 +6,7 @@ import android.widget.TextView
 import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.databinding.ItemQuestionBinding
-import nox.kiwami.others.CustomBottomDialog
+import nox.kiwami.ui.CustomBottomDialog
 import nox.kiwami.setAnimation
 import io.noties.markwon.Markwon
 import io.noties.markwon.SoftBreakAddsNewLinePlugin

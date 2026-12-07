@@ -3,8 +3,8 @@ package nox.kiwami
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.fragment.app.Fragment
-import nox.kiwami.others.AlignTagHandler
-import nox.kiwami.others.SpoilerPlugin
+import nox.kiwami.ui.AlignTagHandler
+import nox.kiwami.ui.SpoilerPlugin
 import nox.kiwami.util.Logger
 import com.bumptech.glide.Glide
 import com.bumptech.glide.RequestBuilder

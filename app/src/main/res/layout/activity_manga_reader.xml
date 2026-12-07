@@ -504,7 +504,7 @@
 
     </LinearLayout>
 
-    <nox.kiwami.others.OutlineTextView
+    <nox.kiwami.ui.OutlineTextView
         android:id="@+id/mangaReaderPageNumber"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -5,7 +5,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.fragment.app.FragmentActivity
-import nox.kiwami.others.ImageViewDialog
+import nox.kiwami.ui.ImageViewDialog
 import nox.kiwami.media.images.PinnedImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName

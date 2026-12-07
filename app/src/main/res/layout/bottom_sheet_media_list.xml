@@ -312,7 +312,7 @@
 
             </LinearLayout>
 
-            <nox.kiwami.others.Xpandable
+            <nox.kiwami.ui.Xpandable
                 android:id="@+id/mediaListExpandable"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -419,7 +419,7 @@
 
                 </LinearLayout>
 
-            </nox.kiwami.others.Xpandable>
+            </nox.kiwami.ui.Xpandable>
 
             <LinearLayout
                 android:layout_width="match_parent"

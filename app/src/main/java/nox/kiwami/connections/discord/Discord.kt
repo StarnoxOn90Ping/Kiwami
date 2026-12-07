@@ -8,7 +8,7 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.widget.TextView
 import nox.kiwami.R
-import nox.kiwami.others.CustomBottomDialog
+import nox.kiwami.ui.CustomBottomDialog
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.toast

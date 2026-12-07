@@ -11,7 +11,7 @@ import nox.kiwami.R
 import nox.kiwami.databinding.ItemFollowerGridBinding
 import nox.kiwami.getAppString
 import nox.kiwami.loadImage
-import nox.kiwami.others.ImageViewDialog
+import nox.kiwami.ui.ImageViewDialog
 import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.profile.User
 import nox.kiwami.setAnimation
