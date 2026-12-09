@@ -66,6 +66,7 @@ import nox.kiwami.util.Logger
 import nox.kiwami.util.StoragePermissions.Companion.accessAlertDialog
 import nox.kiwami.util.StoragePermissions.Companion.hasDirAccess
 import nox.kiwami.util.customAlertDialog
+import nox.kiwami.connections.tracking.TrackerHub
 import com.anggrayudi.storage.file.extension
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
@@ -738,7 +739,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                 kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
                     try {
                         Anilist.applyLocalProgressChange(media.anime != null, newProgress - (media.userProgress ?: 0))
-                        Anilist.mutation.editList(media.id, newProgress, status = status, isAnime = media.anime != null)
+                        TrackerHub.saveEntry(media.id, newProgress, status = status, isAnime = media.anime != null)
                         media.userProgress = newProgress
                         Anilist.query.invalidateUserStatusCache()
                         Refresh.all()

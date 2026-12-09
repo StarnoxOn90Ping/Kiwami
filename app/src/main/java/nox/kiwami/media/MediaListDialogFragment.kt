@@ -16,8 +16,8 @@ import nox.kiwami.DatePickerFragment
 import nox.kiwami.InputFilterMinMax
 import nox.kiwami.R
 import nox.kiwami.Refresh
-import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.api.FuzzyDate
+import nox.kiwami.connections.tracking.TrackerHub
 import nox.kiwami.databinding.BottomSheetMediaListBinding
 import nox.kiwami.navBarHeight
 import nox.kiwami.settings.saving.PrefManager
@@ -301,7 +301,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                                 val notes = notesText
                                 val startD = start.date
                                 val endD = end.date
-                                Anilist.mutation.editList(
+                                TrackerHub.saveEntry(
                                     mediaID = media!!.id,
                                     progress = progress,
                                     progressVolumes = progressVolumes,

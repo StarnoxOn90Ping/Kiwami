@@ -15,12 +15,12 @@ import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.InputFilterMinMax
 import nox.kiwami.R
 import nox.kiwami.Refresh
-import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.databinding.BottomSheetMediaListSmallBinding
 import nox.kiwami.navBarHeight
 import nox.kiwami.util.getSerialized
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.snackString
+import nox.kiwami.connections.tracking.TrackerHub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -212,7 +212,7 @@ class MediaListDialogSmallFragment : BottomSheetDialogFragment() {
                     val score = (_binding?.mediaListScore?.text.toString().toDoubleOrNull()?.times(10))?.toInt()
                     val statusText = _binding?.mediaListStatus?.text.toString()
                     val status = statuses[statusStrings.indexOf(statusText).coerceAtLeast(0)]
-                    Anilist.mutation.editList(
+                    TrackerHub.saveEntry(
                         mediaID = media.id,
                         progress = progress,
                         progressVolumes = progressVolumes,

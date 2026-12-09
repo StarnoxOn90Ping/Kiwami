@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.download.findValidName
 import nox.kiwami.media.MediaType
+import nox.kiwami.connections.tracking.TrackerHub
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -50,7 +51,7 @@ fun updateProgress(media: Media, number: String) {
                 val a = progressInt
                 if (a > (media.userProgress ?: -1)) {
                     Anilist.applyLocalProgressChange(media.anime != null, a - (media.userProgress ?: 0))
-                    Anilist.mutation.editList(
+                    TrackerHub.saveEntry(
                         media.id,
                         a,
                         status = if (media.userStatus == "REPEATING") media.userStatus else "CURRENT",

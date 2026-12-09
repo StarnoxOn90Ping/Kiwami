@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import nox.kiwami.R
 import nox.kiwami.Refresh
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.tracking.TrackerHub
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.settings.saving.PrefManager
@@ -67,7 +68,7 @@ object TrackerProgressDialog {
                 val isAnime = media.anime != null
                 val status = if (media.userStatus == "REPEATING") "REPEATING" else "CURRENT"
                 Anilist.applyLocalProgressChange(isAnime, progress - (media.userProgress ?: 0))
-                Anilist.mutation.editList(media.id, progress, status = status, isAnime = isAnime)
+                TrackerHub.saveEntry(media.id, progress, status = status, isAnime = isAnime)
                 media.userProgress = progress
                 Anilist.query.invalidateUserStatusCache()
                 Refresh.all()
