@@ -69,20 +69,37 @@ object MalAuth {
     }
 
     suspend fun validAccessToken(): String? = refreshLock.withLock {
-        if (!MalTokenStore.hasTokens) return@withLock null
-        val stillValid = MalTokenStore.expiresAt - System.currentTimeMillis() > REFRESH_MARGIN_MS
-        if (stillValid) return@withLock MalTokenStore.accessToken
+        when {
+            !MalTokenStore.hasTokens -> null
+            isTokenFresh() -> MalTokenStore.accessToken
+            else -> refreshLocked()
+        }
+    }
+
+    suspend fun forceRefresh(rejectedToken: String): String? = refreshLock.withLock {
+        when {
+            !MalTokenStore.hasTokens -> null
+            MalTokenStore.accessToken != rejectedToken && isTokenFresh() -> MalTokenStore.accessToken
+            else -> refreshLocked()
+        }
+    }
+
+    private fun isTokenFresh(): Boolean =
+        MalTokenStore.expiresAt - System.currentTimeMillis() > REFRESH_MARGIN_MS
+
+    private suspend fun refreshLocked(): String? {
         val form = FormBody.Builder()
             .add("client_id", MalConfig.clientId)
             .add("grant_type", "refresh_token")
             .add("refresh_token", MalTokenStore.refreshToken)
             .build()
-        when (requestTokens(form)) {
+        return when (requestTokens(form)) {
             TokenResult.Success -> MalTokenStore.accessToken
             TokenResult.Rejected -> {
                 MalTokenStore.clearTokens()
                 null
             }
+
             TokenResult.Failed -> MalTokenStore.accessToken.takeIf {
                 MalTokenStore.expiresAt > System.currentTimeMillis()
             }
