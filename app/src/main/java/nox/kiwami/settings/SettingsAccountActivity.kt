@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.discord.Discord
+import nox.kiwami.connections.mal.MalAuth
+import nox.kiwami.connections.mal.MalConfig
 import nox.kiwami.databinding.ActivitySettingsAccountsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.loadImage
@@ -179,6 +181,26 @@ class SettingsAccountActivity : AppCompatActivity() {
                 settingsDiscordLogin.setOnClickListener {
                     Discord.warning(context).show(supportFragmentManager, "dialog")
                 }
+            }
+
+            if (MalConfig.isConfigured) {
+                settingsMalCard.visibility = View.VISIBLE
+                if (MalAuth.isLoggedIn) {
+                    settingsMalStatus.setText(R.string.mal_connected)
+                    settingsMalLogin.setText(R.string.logout)
+                    settingsMalLogin.setOnClickListener {
+                        MalAuth.logout()
+                        refreshPills()
+                    }
+                } else {
+                    settingsMalStatus.setText(R.string.mal_not_connected)
+                    settingsMalLogin.setText(R.string.login)
+                    settingsMalLogin.setOnClickListener {
+                        MalAuth.startLogin(context)
+                    }
+                }
+            } else {
+                settingsMalCard.visibility = View.GONE
             }
         }
     }

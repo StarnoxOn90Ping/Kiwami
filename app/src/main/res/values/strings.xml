@@ -10,6 +10,9 @@
     <string name="logout">Logout</string>
     <string name="mal_login_success">Connected to MyAnimeList</string>
     <string name="mal_login_failed">MyAnimeList login failed</string>
+    <string name="mal_title">MyAnimeList</string>
+    <string name="mal_connected">Connected</string>
+    <string name="mal_not_connected">Not connected</string>
 
     <string name="discord" translatable="false">https://discord.gg/xfwCAmYWFc</string>
     <string name="github" translatable="false">https://github.com/StarnoxOn90Ping/Kiwami</string>
