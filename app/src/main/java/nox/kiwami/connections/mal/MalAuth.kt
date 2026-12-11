@@ -7,6 +7,8 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import nox.kiwami.logError
@@ -17,7 +19,14 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 object MalAuth {
+    private const val REFRESH_MARGIN_MS = 5 * 60 * 1000L
+
+    private enum class TokenResult { Success, Rejected, Failed }
+
     private val json = Json { ignoreUnknownKeys = true }
+    private val refreshLock = Mutex()
+
+    val isLoggedIn: Boolean get() = MalTokenStore.hasTokens
 
     fun startLogin(context: Context): Boolean {
         if (!MalConfig.isConfigured) return false
@@ -56,22 +65,58 @@ object MalAuth {
             .add("code_verifier", verifier)
             .add("redirect_uri", MalConfig.REDIRECT_URI)
             .build()
-        return requestTokens(form)
+        return requestTokens(form) == TokenResult.Success
     }
 
-    private suspend fun requestTokens(form: FormBody): Boolean = withContext(Dispatchers.IO) {
+    suspend fun validAccessToken(): String? = refreshLock.withLock {
+        if (!MalTokenStore.hasTokens) return@withLock null
+        val stillValid = MalTokenStore.expiresAt - System.currentTimeMillis() > REFRESH_MARGIN_MS
+        if (stillValid) return@withLock MalTokenStore.accessToken
+        val form = FormBody.Builder()
+            .add("client_id", MalConfig.clientId)
+            .add("grant_type", "refresh_token")
+            .add("refresh_token", MalTokenStore.refreshToken)
+            .build()
+        when (requestTokens(form)) {
+            TokenResult.Success -> MalTokenStore.accessToken
+            TokenResult.Rejected -> {
+                MalTokenStore.clearTokens()
+                null
+            }
+            TokenResult.Failed -> MalTokenStore.accessToken.takeIf {
+                MalTokenStore.expiresAt > System.currentTimeMillis()
+            }
+        }
+    }
+
+    fun logout() {
+        MalTokenStore.clearTokens()
+        MalTokenStore.clearPending()
+    }
+
+    private suspend fun requestTokens(form: FormBody): TokenResult = withContext(Dispatchers.IO) {
         try {
             val client = Injekt.get<NetworkHelper>().client
             val request = Request.Builder().url(MalConfig.TOKEN_URL).post(form).build()
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@use false
-                val token = json.decodeFromString<MalTokenResponse>(response.body.string())
-                MalTokenStore.saveTokens(token.accessToken, token.refreshToken, token.expiresIn)
-                true
+                when {
+                    response.isSuccessful -> {
+                        val token = json.decodeFromString<MalTokenResponse>(response.body.string())
+                        MalTokenStore.saveTokens(
+                            token.accessToken,
+                            token.refreshToken,
+                            token.expiresIn
+                        )
+                        TokenResult.Success
+                    }
+
+                    response.code == 400 || response.code == 401 -> TokenResult.Rejected
+                    else -> TokenResult.Failed
+                }
             }
         } catch (e: Exception) {
             logError(e)
-            false
+            TokenResult.Failed
         }
     }
 }
