@@ -35,6 +35,14 @@ fun computeGitCommitHash(): String {
     return ""
 }
 
+val localProperties = java.util.Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val malClientId: String = localProperties.getProperty("MAL_CLIENT_ID")
+    ?: System.getenv("MAL_CLIENT_ID")
+    ?: ""
+
 val gitCommitHash = computeGitCommitHash()
 // Only alpha and beta (debug) builds carry the commit hash; release stays clean
 val hashSuffix = if (gitCommitHash.isNotEmpty()) "+$gitCommitHash" else ""
@@ -64,6 +72,7 @@ android {
         targetSdk = 36
 
         versionName = baseVersion
+        buildConfigField("String", "MAL_CLIENT_ID", "\"${malClientId.trim()}\"")
         // MAJOR * 1,000,000 + MINOR * 1,000 + PATCH (each part must stay below 1000)
         versionCode = baseVersion.split(".")
             .map { it.toInt() }

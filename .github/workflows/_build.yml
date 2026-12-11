@@ -75,6 +75,7 @@ jobs:
         KIWAMI_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         KIWAMI_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         KIWAMI_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
         ALL_ABIS: ${{ inputs.all-abis }}
       run: |
         if [ "$ALL_ABIS" = "true" ]; then
