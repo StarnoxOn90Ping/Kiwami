@@ -370,6 +370,22 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".connections.mal.MalLogin"
+            android:configChanges="orientation|screenSize|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter android:label="MyAnimeList Login for Kiwami">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="kiwami" />
+                <data android:host="mal" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name=".webview.CookieCatcher"
             android:configChanges="orientation|screenSize|layoutDirection"
             android:excludeFromRecents="true"
