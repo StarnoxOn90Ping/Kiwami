@@ -39,6 +39,8 @@ object SyncQueue {
 
     fun observe(trackerId: String) = dao.observeAll(trackerId)
 
+    fun observeOne(trackerId: String, anilistId: Int) = dao.observe(trackerId, anilistId)
+
     fun payloadOf(job: SyncJob): SyncPayload = json.decodeFromString(job.payload)
 
     suspend fun complete(job: SyncJob) =

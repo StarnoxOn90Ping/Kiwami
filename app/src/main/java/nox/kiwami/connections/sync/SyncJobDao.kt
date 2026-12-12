@@ -10,6 +10,9 @@ interface SyncJobDao {
     @Query("SELECT * FROM sync_jobs WHERE trackerId = :trackerId AND anilistId = :anilistId")
     suspend fun get(trackerId: String, anilistId: Int): SyncJob?
 
+    @Query("SELECT * FROM sync_jobs WHERE trackerId = :trackerId AND anilistId = :anilistId")
+    fun observe(trackerId: String, anilistId: Int): Flow<SyncJob?>
+
     @Query("SELECT * FROM sync_jobs WHERE trackerId = :trackerId AND status != 'Failed' ORDER BY queuedAt")
     suspend fun getActive(trackerId: String): List<SyncJob>
 
