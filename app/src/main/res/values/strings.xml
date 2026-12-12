@@ -13,6 +13,7 @@
     <string name="mal_title">MyAnimeList</string>
     <string name="mal_connected">Connected</string>
     <string name="mal_not_connected">Not connected</string>
+    <string name="mal_sync_beta">Sync to MyAnimeList (beta)</string>
 
     <string name="discord" translatable="false">https://discord.gg/xfwCAmYWFc</string>
     <string name="github" translatable="false">https://github.com/StarnoxOn90Ping/Kiwami</string>

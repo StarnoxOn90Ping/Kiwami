@@ -111,6 +111,7 @@ enum class PrefName(val data: Pref) {
     QuickLoadKeepLibraryImages(Pref(Location.General, Boolean::class, true)),
     QuickLoadPinOnWifiOnly(Pref(Location.General, Boolean::class, false)),
     QuickLoadProtectApi(Pref(Location.General, Boolean::class, true)),
+    MalSyncEnabled(Pref(Location.General, Boolean::class, false)),
     QuickLoadMaxAgeHours(Pref(Location.General, Int::class, 6)),
     LastAutoBackupTimestamp(Pref(Location.General, Long::class, 0L)),
 

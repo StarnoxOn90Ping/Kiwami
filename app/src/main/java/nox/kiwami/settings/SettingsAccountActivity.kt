@@ -192,12 +192,19 @@ class SettingsAccountActivity : AppCompatActivity() {
                         MalAuth.logout()
                         refreshPills()
                     }
+                    settingsMalSync.visibility = View.VISIBLE
+                    settingsMalSync.setOnCheckedChangeListener(null)
+                    settingsMalSync.isChecked = PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled)
+                    settingsMalSync.setOnCheckedChangeListener { _, checked ->
+                        PrefManager.setVal(PrefName.MalSyncEnabled, checked)
+                    }
                 } else {
                     settingsMalStatus.setText(R.string.mal_not_connected)
                     settingsMalLogin.setText(R.string.login)
                     settingsMalLogin.setOnClickListener {
                         MalAuth.startLogin(context)
                     }
+                    settingsMalSync.visibility = View.GONE
                 }
             } else {
                 settingsMalCard.visibility = View.GONE
