@@ -3,6 +3,7 @@ package nox.kiwami.settings.saving.internal
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import nox.kiwami.connections.links.TrackerLinkBackup
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.util.Logger
 import com.google.gson.Gson
@@ -47,6 +48,7 @@ class PreferencePackager {
                     Logger.log(e)
                 }
             }
+            TrackerLinkBackup.export()?.let { prefsMap[TrackerLinkBackup.KEY] = it }
             val gson = Gson()
             return gson.toJson(prefsMap)
         }
@@ -104,6 +106,10 @@ class PreferencePackager {
         private fun unpackagePreferences(map: Map<String, Map<String, *>>): Boolean {
             var success = true
             map.forEach { (location, prefMap) ->
+                if (location == TrackerLinkBackup.KEY) {
+                    if (!TrackerLinkBackup.restore(prefMap)) success = false
+                    return@forEach
+                }
                 val locationEnum = Location.entries.find { it.name == location }
                 if (locationEnum != null) {
                     if (locationEnum != Location.ExtensionSettings) {
