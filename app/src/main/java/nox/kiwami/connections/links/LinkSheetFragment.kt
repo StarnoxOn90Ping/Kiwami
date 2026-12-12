@@ -188,9 +188,11 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
         state.link == null -> R.string.link_explain_unchecked
         else -> when (state.link.state) {
             LinkState.Matched -> R.string.link_explain_matched
-            LinkState.Doubtful ->
-                if (state.link.source == LinkSource.IdMal) R.string.link_explain_doubtful_id
-                else R.string.link_explain_doubtful_search
+            LinkState.Doubtful -> when {
+                state.link.source == LinkSource.IdMal -> R.string.link_explain_doubtful_id
+                state.link.syncEnabled -> R.string.link_explain_doubtful_synced
+                else -> R.string.link_explain_doubtful_search
+            }
 
             LinkState.Mismatch -> R.string.link_explain_mismatch
             LinkState.Skipped -> R.string.link_explain_skipped

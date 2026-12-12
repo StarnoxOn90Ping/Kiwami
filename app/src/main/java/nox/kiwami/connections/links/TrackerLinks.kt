@@ -1,8 +1,11 @@
 package nox.kiwami.connections.links
 
+import nox.kiwami.settings.saving.PrefManager
+import nox.kiwami.settings.saving.PrefName
+
 object TrackerLinks {
     private const val TTL_MATCHED_MS = 30L * 24 * 60 * 60 * 1000
-    private const val TTL_UNSETTLED_MS = 24L * 60 * 60 * 1000
+    private const val DAY_MS = 24L * 60 * 60 * 1000
 
     private val resolvers: Map<String, LinkResolver> =
         listOf<LinkResolver>(MalLinkResolver).associateBy { it.trackerId }
@@ -93,8 +96,22 @@ object TrackerLinks {
         link.confirmed || link.source == LinkSource.Manual || link.state == LinkState.Skipped
 
     private fun isStale(link: TrackerLink): Boolean {
-        val ttl = if (link.state == LinkState.Matched) TTL_MATCHED_MS else TTL_UNSETTLED_MS
+        val ttl = if (link.state == LinkState.Matched) {
+            TTL_MATCHED_MS
+        } else {
+            PrefManager.getVal<Int>(PrefName.MalRecheckDays) * DAY_MS
+        }
         return System.currentTimeMillis() - link.checkedAt > ttl
+    }
+
+    private fun syncsAutomatically(resolved: ResolvedLink): Boolean {
+        if (resolved.state == LinkState.Matched) return true
+        if (resolved.state != LinkState.Doubtful) return false
+        return when (PrefManager.getVal<Int>(PrefName.MalLinkStrictness)) {
+            0 -> false
+            2 -> true
+            else -> resolved.source == LinkSource.IdMal
+        }
     }
 
     private fun fromResolved(
@@ -110,8 +127,7 @@ object TrackerLinks {
         state = resolved.state,
         source = resolved.source,
         confidence = resolved.confidence,
-        syncEnabled = resolved.state == LinkState.Matched ||
-            (resolved.state == LinkState.Doubtful && resolved.source == LinkSource.IdMal),
+        syncEnabled = syncsAutomatically(resolved),
         confirmed = false,
         checkedAt = System.currentTimeMillis()
     )

@@ -40,6 +40,7 @@
     <string name="link_explain_matched">This title is matched to a MyAnimeList entry.</string>
     <string name="link_explain_doubtful_id">AniList points to this entry, but its details don\'t fully match.</string>
     <string name="link_explain_doubtful_search">Found by title search and not confirmed yet. It won\'t sync until you confirm it.</string>
+    <string name="link_explain_doubtful_synced">Found by title search and not confirmed yet. Sync is on for this title.</string>
     <string name="link_explain_mismatch">No MyAnimeList entry looked like a match.</string>
     <string name="link_explain_skipped">You skipped this title. Nothing is synced for it.</string>
     <string name="link_meta_id">From AniList\'s MyAnimeList ID • %1$d%% match</string>
