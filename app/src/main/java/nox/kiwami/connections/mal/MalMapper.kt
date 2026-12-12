@@ -50,17 +50,17 @@ object MalMapper {
     fun toEntryUpdate(
         update: ListUpdate,
         isAnime: Boolean,
-        includeNotes: Boolean = false
+        fields: MalSyncFields = MalSyncFields()
     ): MalEntryUpdate = MalEntryUpdate(
-        status = statusToMal(update.status, isAnime),
-        score = scoreToMal(update.scoreRaw),
-        progress = update.progress,
-        volumes = update.progressVolumes,
-        repeating = update.status?.let { it == "REPEATING" },
-        repeatCount = update.repeat,
-        comments = if (includeNotes) update.notes else null,
-        startDate = dateToMal(update.startedAt),
-        finishDate = dateToMal(update.completedAt)
+        status = if (fields.status) statusToMal(update.status, isAnime) else null,
+        score = if (fields.score) scoreToMal(update.scoreRaw) else null,
+        progress = if (fields.progress) update.progress else null,
+        volumes = if (fields.progress) update.progressVolumes else null,
+        repeating = if (fields.status) update.status?.let { it == "REPEATING" } else null,
+        repeatCount = if (fields.repeat) update.repeat else null,
+        comments = if (fields.notes) update.notes else null,
+        startDate = if (fields.dates) dateToMal(update.startedAt) else null,
+        finishDate = if (fields.dates) dateToMal(update.completedAt) else null
     )
 
     private fun Int.pad(length: Int): String = toString().padStart(length, '0')

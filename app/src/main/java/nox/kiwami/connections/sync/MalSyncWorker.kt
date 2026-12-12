@@ -18,6 +18,7 @@ import nox.kiwami.connections.mal.MalAuth
 import nox.kiwami.connections.mal.MalEntryUpdate
 import nox.kiwami.connections.mal.MalMapper
 import nox.kiwami.connections.mal.MalResult
+import nox.kiwami.connections.mal.MalSyncFields
 import nox.kiwami.connections.tracking.MalTracker
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -62,7 +63,7 @@ class MalSyncWorker(appContext: Context, workerParams: WorkerParameters) :
         }
 
         val update = SyncQueue.payloadOf(job).toListUpdate(job.anilistId)
-        val entry = MalMapper.toEntryUpdate(update, link.isAnime)
+        val entry = MalMapper.toEntryUpdate(update, link.isAnime, MalSyncFields.current())
         if (entry == MalEntryUpdate()) {
             SyncQueue.complete(job)
             return Outcome.Done
