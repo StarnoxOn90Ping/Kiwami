@@ -14,6 +14,13 @@
     <string name="mal_connected">Connected</string>
     <string name="mal_not_connected">Not connected</string>
     <string name="mal_sync_beta">Sync to MyAnimeList (beta)</string>
+    <string name="link_light_green">Linked to MyAnimeList</string>
+    <string name="link_light_yellow">MyAnimeList link needs a check</string>
+    <string name="link_light_red">No matching MyAnimeList entry</string>
+    <string name="link_light_grey">MyAnimeList link inactive</string>
+    <string name="link_badge_queued">sync queued</string>
+    <string name="link_badge_waiting">sync waiting</string>
+    <string name="link_badge_failed">sync failed</string>
 
     <string name="discord" translatable="false">https://discord.gg/xfwCAmYWFc</string>
     <string name="github" translatable="false">https://github.com/StarnoxOn90Ping/Kiwami</string>
