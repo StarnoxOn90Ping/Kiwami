@@ -3,7 +3,10 @@ package nox.kiwami.settings.search
 import android.content.Context
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.connections.mal.MalAuth
+import nox.kiwami.connections.mal.MalConfig
 import nox.kiwami.settings.AnilistSettingsActivity
+import nox.kiwami.settings.MalSettingsActivity
 import nox.kiwami.settings.DiscordSettingsActivity
 import nox.kiwami.settings.SettingsAccountActivity
 import nox.kiwami.settings.SettingsNotificationActivity
@@ -86,6 +89,18 @@ internal fun MutableList<SearchableSetting>.addAccountSettings(context: Context)
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.accounts)}",
             targetActivity = AnilistSettingsActivity::class.java,
             highlightKey = context.getString(R.string.anilist_settings)
+        )
+    )
+    add(
+        SearchableSetting(
+            title = context.getString(R.string.mal_settings),
+            desc = context.getString(R.string.mal_settings_desc),
+            icon = R.drawable.ic_round_sync_24,
+            category = context.getString(R.string.accounts),
+            breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.accounts)}",
+            targetActivity = MalSettingsActivity::class.java,
+            highlightKey = context.getString(R.string.mal_settings),
+            isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
         )
     )
     add(

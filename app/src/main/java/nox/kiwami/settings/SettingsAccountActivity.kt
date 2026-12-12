@@ -244,6 +244,17 @@ class SettingsAccountActivity : AppCompatActivity() {
                 ),
                 Settings(
                     type = 1,
+                    name = getString(R.string.mal_settings),
+                    desc = getString(R.string.mal_settings_desc),
+                    icon = R.drawable.ic_round_sync_24,
+                    onClick = {
+                        startActivity(Intent(context, MalSettingsActivity::class.java))
+                    },
+                    isActivity = true,
+                    isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
+                ),
+                Settings(
+                    type = 1,
                     name = getString(R.string.discord_settings),
                     desc = getString(R.string.discord_settings_desc),
                     icon = R.drawable.ic_discord,
