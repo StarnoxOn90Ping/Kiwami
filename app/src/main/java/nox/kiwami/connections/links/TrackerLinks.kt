@@ -92,6 +92,8 @@ object TrackerLinks {
 
     suspend fun unlink(trackerId: String, anilistId: Int) = dao.delete(trackerId, anilistId)
 
+    suspend fun resetAll(trackerId: String) = dao.deleteAllFor(trackerId)
+
     private fun isPinned(link: TrackerLink): Boolean =
         link.confirmed || link.source == LinkSource.Manual || link.state == LinkState.Skipped
 

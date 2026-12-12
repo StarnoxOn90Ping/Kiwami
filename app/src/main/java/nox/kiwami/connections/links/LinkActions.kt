@@ -59,6 +59,24 @@ object LinkActions {
         flush()
     }
 
+    suspend fun syncNow() {
+        SyncQueue.releaseAllWaiting(trackerId)
+        flush()
+    }
+
+    suspend fun retryFailed() {
+        SyncQueue.retryAllFailed(trackerId)
+        flush()
+    }
+
+    suspend fun clearQueue() = SyncQueue.clear(trackerId)
+
+    suspend fun resetLinks() {
+        TrackerLinks.resetAll(trackerId)
+        SyncQueue.releaseAllWaiting(trackerId)
+        flush()
+    }
+
     private suspend fun releaseAndFlush(anilistId: Int) {
         SyncQueue.releaseWaiting(trackerId, anilistId)
         flush()

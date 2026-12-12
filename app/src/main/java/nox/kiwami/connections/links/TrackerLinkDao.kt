@@ -30,4 +30,7 @@ interface TrackerLinkDao {
 
     @Query("DELETE FROM tracker_links")
     suspend fun deleteAll()
+
+    @Query("DELETE FROM tracker_links WHERE trackerId = :trackerId")
+    suspend fun deleteAllFor(trackerId: String)
 }

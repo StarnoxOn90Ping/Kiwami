@@ -85,6 +85,14 @@ object SyncQueue {
         )
     }
 
+    suspend fun retryAllFailed(trackerId: String) =
+        dao.retryAllFailed(trackerId, System.currentTimeMillis())
+
+    suspend fun releaseAllWaiting(trackerId: String) =
+        dao.releaseAllWaiting(trackerId, System.currentTimeMillis())
+
+    suspend fun clear(trackerId: String) = dao.clear(trackerId)
+
     suspend fun releaseWaiting(trackerId: String, anilistId: Int) {
         val current = dao.get(trackerId, anilistId) ?: return
         if (current.status != SyncStatus.Waiting) return

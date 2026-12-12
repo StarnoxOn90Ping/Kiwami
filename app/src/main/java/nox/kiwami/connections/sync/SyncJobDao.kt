@@ -25,6 +25,21 @@ interface SyncJobDao {
     @Upsert
     suspend fun upsert(job: SyncJob)
 
+    @Query(
+        "UPDATE sync_jobs SET status = 'Pending', attempts = 0, lastError = NULL, " +
+            "updatedAt = :now WHERE trackerId = :trackerId AND status = 'Failed'"
+    )
+    suspend fun retryAllFailed(trackerId: String, now: Long)
+
+    @Query(
+        "UPDATE sync_jobs SET status = 'Pending', lastError = NULL, updatedAt = :now " +
+            "WHERE trackerId = :trackerId AND status = 'Waiting'"
+    )
+    suspend fun releaseAllWaiting(trackerId: String, now: Long)
+
+    @Query("DELETE FROM sync_jobs WHERE trackerId = :trackerId")
+    suspend fun clear(trackerId: String)
+
     @Query("DELETE FROM sync_jobs WHERE trackerId = :trackerId AND anilistId = :anilistId")
     suspend fun delete(trackerId: String, anilistId: Int)
 
