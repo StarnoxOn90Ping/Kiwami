@@ -21,6 +21,13 @@
     <string name="link_badge_queued">sync queued</string>
     <string name="link_badge_waiting">sync waiting</string>
     <string name="link_badge_failed">sync failed</string>
+    <string name="link_picker_title">Change link</string>
+    <string name="link_picker_hint">Search MyAnimeList or paste a link</string>
+    <string name="link_picker_empty">No results</string>
+    <string name="link_picker_failed">Couldn\'t link that entry</string>
+    <string name="link_picker_error">Couldn\'t search MyAnimeList</string>
+    <string name="link_picker_by_id">Link by MyAnimeList ID</string>
+    <string name="link_picker_by_id_meta">Tap to link this ID</string>
 
     <string name="discord" translatable="false">https://discord.gg/xfwCAmYWFc</string>
     <string name="github" translatable="false">https://github.com/StarnoxOn90Ping/Kiwami</string>
