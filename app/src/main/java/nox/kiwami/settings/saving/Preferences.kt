@@ -122,6 +122,7 @@ enum class PrefName(val data: Pref) {
     MalRecheckDays(Pref(Location.General, Int::class, 1)),
     MalAutoCheck(Pref(Location.General, Boolean::class, true)),
     MalShowLight(Pref(Location.General, Boolean::class, true)),
+    MalWifiOnly(Pref(Location.General, Boolean::class, false)),
     QuickLoadMaxAgeHours(Pref(Location.General, Int::class, 6)),
     LastAutoBackupTimestamp(Pref(Location.General, Long::class, 0L)),
 

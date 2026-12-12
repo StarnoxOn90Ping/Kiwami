@@ -182,6 +182,13 @@ class MalSettingsActivity : AppCompatActivity() {
             PrefName.MalShowLight
         )
 
+        val wifiOnly = toggle(
+            "Sync on Wi-Fi only",
+            "Wait for an unmetered connection before sending updates",
+            R.drawable.ic_round_sync_24,
+            PrefName.MalWifiOnly
+        )
+
         val status = toggle(
             "Sync status",
             "Watching, completed, dropped and so on",
@@ -261,7 +268,7 @@ class MalSettingsActivity : AppCompatActivity() {
         )
 
         val list = arrayListOf(
-            queueItem, strictness, recheck, autoCheck, showLight,
+            queueItem, strictness, recheck, autoCheck, showLight, wifiOnly,
             status, progress, score, dates, repeat, notes,
             syncNow, retryFailed, clearQueue, resetLinks
         )

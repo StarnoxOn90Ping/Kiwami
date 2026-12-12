@@ -109,10 +109,15 @@ class MalSyncWorker(appContext: Context, workerParams: WorkerParameters) :
         const val WORK_NAME = "nox.kiwami.connections.sync.MalSyncWorker"
 
         fun enqueueFlush(context: Context) {
+            val networkType = if (PrefManager.getVal<Boolean>(PrefName.MalWifiOnly)) {
+                NetworkType.UNMETERED
+            } else {
+                NetworkType.CONNECTED
+            }
             val request = OneTimeWorkRequestBuilder<MalSyncWorker>()
                 .setConstraints(
                     Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiredNetworkType(networkType)
                         .build()
                 )
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
