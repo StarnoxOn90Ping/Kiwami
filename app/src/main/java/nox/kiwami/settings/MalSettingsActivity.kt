@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import nox.kiwami.R
 import nox.kiwami.connections.links.LinkActions
 import nox.kiwami.connections.links.LinkCenterActivity
+import nox.kiwami.connections.listimport.ImportWizardActivity
 import nox.kiwami.connections.sync.SyncQueue
 import nox.kiwami.connections.sync.SyncStatus
 import nox.kiwami.connections.tracking.MalTracker
@@ -127,6 +128,15 @@ class MalSettingsActivity : AppCompatActivity() {
             desc = getString(R.string.link_center_desc),
             icon = R.drawable.ic_round_tune_24,
             onClick = { startActivity(Intent(this, LinkCenterActivity::class.java)) },
+            isActivity = true
+        )
+
+        val importWizard = Settings(
+            type = 1,
+            name = getString(R.string.import_title),
+            desc = getString(R.string.import_desc),
+            icon = R.drawable.ic_round_sync_24,
+            onClick = { startActivity(Intent(this, ImportWizardActivity::class.java)) },
             isActivity = true
         )
 
@@ -279,7 +289,7 @@ class MalSettingsActivity : AppCompatActivity() {
         )
 
         val list = arrayListOf(
-            queueItem, linkCenter, strictness, recheck, autoCheck, showLight, wifiOnly,
+            queueItem, linkCenter, importWizard, strictness, recheck, autoCheck, showLight, wifiOnly,
             status, progress, score, dates, repeat, notes,
             syncNow, retryFailed, clearQueue, resetLinks
         )
