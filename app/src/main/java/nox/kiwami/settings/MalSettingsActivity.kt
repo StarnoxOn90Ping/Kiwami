@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -12,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nox.kiwami.R
 import nox.kiwami.connections.links.LinkActions
+import nox.kiwami.connections.links.LinkCenterActivity
 import nox.kiwami.connections.sync.SyncQueue
 import nox.kiwami.connections.sync.SyncStatus
 import nox.kiwami.connections.tracking.MalTracker
@@ -117,6 +119,15 @@ class MalSettingsActivity : AppCompatActivity() {
             icon = R.drawable.ic_round_info_24,
             attach = { b -> b.settingsDesc.text = queueSummary },
             onClick = {}
+        )
+
+        val linkCenter = Settings(
+            type = 1,
+            name = getString(R.string.link_center_title),
+            desc = getString(R.string.link_center_desc),
+            icon = R.drawable.ic_round_tune_24,
+            onClick = { startActivity(Intent(this, LinkCenterActivity::class.java)) },
+            isActivity = true
         )
 
         val strictness = Settings(
@@ -268,7 +279,7 @@ class MalSettingsActivity : AppCompatActivity() {
         )
 
         val list = arrayListOf(
-            queueItem, strictness, recheck, autoCheck, showLight, wifiOnly,
+            queueItem, linkCenter, strictness, recheck, autoCheck, showLight, wifiOnly,
             status, progress, score, dates, repeat, notes,
             syncNow, retryFailed, clearQueue, resetLinks
         )

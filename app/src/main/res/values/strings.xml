@@ -56,6 +56,7 @@
     <string name="link_sync_failed">Sync failed: %1$s</string>
     <string name="link_sync_failed_default">unknown error</string>
     <string name="link_center_title">Link Center</string>
+    <string name="link_center_desc">Review, fix and confirm every MyAnimeList link</string>
     <string name="link_filter_all">All</string>
     <string name="link_filter_review">Needs review</string>
     <string name="link_filter_no_match">No match</string>

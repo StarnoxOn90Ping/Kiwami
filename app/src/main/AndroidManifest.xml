@@ -212,6 +212,9 @@
             android:name=".settings.MalSettingsActivity"
             android:parentActivityName=".settings.SettingsActivity" />
         <activity
+            android:name=".connections.links.LinkCenterActivity"
+            android:parentActivityName=".settings.MalSettingsActivity" />
+        <activity
             android:name=".settings.SettingsActivity"
             android:parentActivityName=".MainActivity" />
         <activity
