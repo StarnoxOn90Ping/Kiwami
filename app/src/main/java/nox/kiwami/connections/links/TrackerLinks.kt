@@ -96,6 +96,12 @@ object TrackerLinks {
         )
     }
 
+    suspend fun saveResolved(trackerId: String, subject: LinkSubject, resolved: ResolvedLink) {
+        val existing = dao.get(trackerId, subject.anilistId)
+        if (existing != null && isPinned(existing)) return
+        dao.upsert(fromResolved(trackerId, subject, resolved))
+    }
+
     suspend fun fillTitle(trackerId: String, anilistId: Int, title: String) {
         if (title.isBlank()) return
         val existing = dao.get(trackerId, anilistId) ?: return
