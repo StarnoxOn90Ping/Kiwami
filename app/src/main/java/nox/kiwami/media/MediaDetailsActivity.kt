@@ -223,17 +223,19 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
 
     private fun setUpLinkLight(media: Media) {
         if (!MalConfig.isConfigured || media.id <= 0 || media.format?.startsWith("LOCAL") == true) return
-        val holder = LinkStateHolder(media.id)
-        val isAnime = media.anime != null
-        binding.mediaLink.visibility = View.VISIBLE
-        binding.mediaLink.setOnClickListener {
-            LinkSheetFragment.newInstance(media.id, isAnime, media.userPreferredName)
-                .show(supportFragmentManager, "link_sheet")
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                holder.refresh()
-                holder.state.collect { binding.mediaLink.render(it) }
+        if (PrefManager.getVal<Boolean>(PrefName.MalShowLight)) {
+            val holder = LinkStateHolder(media.id)
+            val isAnime = media.anime != null
+            binding.mediaLink.visibility = View.VISIBLE
+            binding.mediaLink.setOnClickListener {
+                LinkSheetFragment.newInstance(media.id, isAnime, media.userPreferredName)
+                    .show(supportFragmentManager, "link_sheet")
+            }
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    holder.refresh()
+                    holder.state.collect { binding.mediaLink.render(it) }
+                }
             }
         }
         lifecycleScope.launch(Dispatchers.IO) {

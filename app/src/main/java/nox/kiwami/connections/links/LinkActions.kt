@@ -5,6 +5,8 @@ import nox.kiwami.connections.mal.MalAuth
 import nox.kiwami.connections.sync.MalSyncWorker
 import nox.kiwami.connections.sync.SyncQueue
 import nox.kiwami.connections.tracking.MalTracker
+import nox.kiwami.settings.saving.PrefManager
+import nox.kiwami.settings.saving.PrefName
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -12,7 +14,8 @@ object LinkActions {
     private val trackerId = MalTracker.id
 
     suspend fun ensureChecked(anilistId: Int) {
-        if (!MalAuth.isLoggedIn || !TrackerLinks.needsCheck(trackerId, anilistId)) return
+        if (!MalAuth.isLoggedIn || !PrefManager.getVal<Boolean>(PrefName.MalAutoCheck)) return
+        if (!TrackerLinks.needsCheck(trackerId, anilistId)) return
         val subject = LinkSubjectLoader.load(anilistId) ?: return
         TrackerLinks.resolve(trackerId, subject)
         releaseAndFlush(anilistId)
