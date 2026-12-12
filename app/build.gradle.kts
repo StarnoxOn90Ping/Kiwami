@@ -192,6 +192,10 @@ configurations.all {
     exclude(group = "org.json", module = "json")
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     // ffmpeg-kit for NativeVideoDownloader
     implementation(libs.ffmpeg.kit)
@@ -219,6 +223,8 @@ dependencies {
     implementation(libs.bundles.misc)
     implementation(libs.metro.runtime)
     implementation(libs.bundles.sqldelight)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
     implementation(libs.androidx.profileInstaller)
 
     // Shizuku
