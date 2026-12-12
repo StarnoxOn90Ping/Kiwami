@@ -67,7 +67,7 @@ object TrackerLinks {
             .also { dao.upsert(it) }
     }
 
-    suspend fun skip(trackerId: String, anilistId: Int, isAnime: Boolean) {
+    suspend fun skip(trackerId: String, anilistId: Int, isAnime: Boolean, title: String? = null) {
         dao.upsert(
             TrackerLink(
                 trackerId = trackerId,
@@ -80,9 +80,17 @@ object TrackerLinks {
                 confidence = 0,
                 syncEnabled = false,
                 confirmed = true,
-                checkedAt = System.currentTimeMillis()
+                checkedAt = System.currentTimeMillis(),
+                anilistTitle = title
             )
         )
+    }
+
+    suspend fun fillTitle(trackerId: String, anilistId: Int, title: String) {
+        if (title.isBlank()) return
+        val existing = dao.get(trackerId, anilistId) ?: return
+        if (!existing.anilistTitle.isNullOrBlank()) return
+        dao.upsert(existing.copy(anilistTitle = title))
     }
 
     suspend fun setSyncEnabled(trackerId: String, anilistId: Int, enabled: Boolean) {
@@ -131,6 +139,7 @@ object TrackerLinks {
         confidence = resolved.confidence,
         syncEnabled = syncsAutomatically(resolved),
         confirmed = false,
-        checkedAt = System.currentTimeMillis()
+        checkedAt = System.currentTimeMillis(),
+        anilistTitle = subject.titles.firstOrNull()
     )
 }

@@ -13,7 +13,8 @@ import uy.kohesive.injekt.api.get
 object LinkActions {
     private val trackerId = MalTracker.id
 
-    suspend fun ensureChecked(anilistId: Int) {
+    suspend fun ensureChecked(anilistId: Int, title: String? = null) {
+        if (!title.isNullOrBlank()) TrackerLinks.fillTitle(trackerId, anilistId, title)
         if (!MalAuth.isLoggedIn || !PrefManager.getVal<Boolean>(PrefName.MalAutoCheck)) return
         if (!TrackerLinks.needsCheck(trackerId, anilistId)) return
         val subject = LinkSubjectLoader.load(anilistId) ?: return
@@ -32,8 +33,8 @@ object LinkActions {
         releaseAndFlush(anilistId)
     }
 
-    suspend fun skip(anilistId: Int, isAnime: Boolean) {
-        TrackerLinks.skip(trackerId, anilistId, isAnime)
+    suspend fun skip(anilistId: Int, isAnime: Boolean, title: String? = null) {
+        TrackerLinks.skip(trackerId, anilistId, isAnime, title)
         releaseAndFlush(anilistId)
     }
 
@@ -42,8 +43,9 @@ object LinkActions {
         releaseAndFlush(anilistId)
     }
 
-    suspend fun linkTo(anilistId: Int, isAnime: Boolean, remoteId: Int): Boolean {
-        val subject = LinkSubject(anilistId, isAnime, null, null, null, null, emptyList())
+    suspend fun linkTo(anilistId: Int, isAnime: Boolean, remoteId: Int, title: String? = null): Boolean {
+        val titles = listOfNotNull(title?.takeIf { it.isNotBlank() })
+        val subject = LinkSubject(anilistId, isAnime, null, null, null, null, titles)
         val link = TrackerLinks.linkManually(trackerId, subject, remoteId) ?: return false
         releaseAndFlush(anilistId)
         return link.remoteId == remoteId

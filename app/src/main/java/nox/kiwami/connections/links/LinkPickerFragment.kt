@@ -139,7 +139,7 @@ class LinkPickerFragment : BottomSheetDialogFragment() {
         binding.linkPickerProgress.visibility = View.VISIBLE
         viewLifecycleOwner.lifecycleScope.launch {
             val linked = withContext(Dispatchers.IO) {
-                LinkActions.linkTo(anilistId, isAnime, row.remoteId)
+                LinkActions.linkTo(anilistId, isAnime, row.remoteId, initialQuery)
             }
             if (linked) {
                 dismiss()

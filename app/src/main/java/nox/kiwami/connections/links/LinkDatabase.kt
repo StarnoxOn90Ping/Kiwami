@@ -11,7 +11,7 @@ import nox.kiwami.connections.sync.SyncJobDao
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-@Database(entities = [TrackerLink::class, SyncJob::class], version = 2, exportSchema = true)
+@Database(entities = [TrackerLink::class, SyncJob::class], version = 3, exportSchema = true)
 abstract class LinkDatabase : RoomDatabase() {
     abstract fun links(): TrackerLinkDao
 
@@ -43,10 +43,16 @@ abstract class LinkDatabase : RoomDatabase() {
             }
         }
 
+        private val migration2To3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tracker_links ADD COLUMN anilistTitle TEXT")
+            }
+        }
+
         private fun build(): LinkDatabase = Room.databaseBuilder(
             Injekt.get<Application>(),
             LinkDatabase::class.java,
             "kiwami_links.db"
-        ).addMigrations(migration1To2).build()
+        ).addMigrations(migration1To2, migration2To3).build()
     }
 }

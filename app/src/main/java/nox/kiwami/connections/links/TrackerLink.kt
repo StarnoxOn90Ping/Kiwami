@@ -20,5 +20,6 @@ data class TrackerLink(
     val confidence: Int,
     val syncEnabled: Boolean,
     val confirmed: Boolean,
-    val checkedAt: Long
+    val checkedAt: Long,
+    val anilistTitle: String? = null
 )

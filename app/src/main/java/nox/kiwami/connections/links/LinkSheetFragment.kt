@@ -104,7 +104,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
             LinkPickerFragment.newInstance(anilistId, isAnime, title)
                 .show(parentFragmentManager, "link_picker")
         }
-        binding.linkSkip.setOnClickListener { act { LinkActions.skip(anilistId, isAnime) } }
+        binding.linkSkip.setOnClickListener { act { LinkActions.skip(anilistId, isAnime, title) } }
         binding.linkUnlink.setOnClickListener { act { LinkActions.unlink(anilistId) } }
         binding.linkRetry.setOnClickListener { act { LinkActions.retrySync(anilistId) } }
     }

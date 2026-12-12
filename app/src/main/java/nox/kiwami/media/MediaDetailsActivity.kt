@@ -240,7 +240,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         }
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                LinkActions.ensureChecked(media.id)
+                LinkActions.ensureChecked(media.id, media.userPreferredName)
             } catch (e: Exception) {
                 Logger.log(e)
             }
