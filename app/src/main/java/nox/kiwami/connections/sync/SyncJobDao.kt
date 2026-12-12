@@ -24,4 +24,10 @@ interface SyncJobDao {
 
     @Query("DELETE FROM sync_jobs WHERE trackerId = :trackerId AND anilistId = :anilistId")
     suspend fun delete(trackerId: String, anilistId: Int)
+
+    @Query(
+        "DELETE FROM sync_jobs WHERE trackerId = :trackerId AND anilistId = :anilistId " +
+            "AND updatedAt = :updatedAt"
+    )
+    suspend fun deleteIfUnchanged(trackerId: String, anilistId: Int, updatedAt: Long)
 }
