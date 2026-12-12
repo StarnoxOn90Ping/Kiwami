@@ -117,6 +117,8 @@ object MalLinkResolver : LinkResolver {
         )
     }
 
+    fun candidateOf(media: MalMedia, isAnime: Boolean): LinkCandidate = media.toCandidate(isAnime)
+
     private fun MalMedia.toCandidate(isAnime: Boolean): LinkCandidate = LinkCandidate(
         remoteId = id,
         title = title,
