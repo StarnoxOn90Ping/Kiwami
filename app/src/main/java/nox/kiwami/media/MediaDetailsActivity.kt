@@ -33,6 +33,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import nox.kiwami.GesturesListener
 import nox.kiwami.MainActivity
@@ -41,6 +42,11 @@ import nox.kiwami.Refresh
 import nox.kiwami.blurImage
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.comments.CommentsAPI
+import nox.kiwami.connections.links.LinkActions
+import nox.kiwami.connections.links.LinkSheetFragment
+import nox.kiwami.connections.links.LinkStateHolder
+import nox.kiwami.connections.mal.MalConfig
+import nox.kiwami.util.Logger
 import nox.kiwami.copyToClipboard
 import nox.kiwami.databinding.ActivityMediaBinding
 import nox.kiwami.getThemeColor
@@ -215,6 +221,30 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         setUpDetails(media, savedInstanceState)
     }
 
+    private fun setUpLinkLight(media: Media) {
+        if (!MalConfig.isConfigured || media.id <= 0 || media.format?.startsWith("LOCAL") == true) return
+        val holder = LinkStateHolder(media.id)
+        val isAnime = media.anime != null
+        binding.mediaLink.visibility = View.VISIBLE
+        binding.mediaLink.setOnClickListener {
+            LinkSheetFragment.newInstance(media.id, isAnime, media.userPreferredName)
+                .show(supportFragmentManager, "link_sheet")
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                holder.refresh()
+                holder.state.collect { binding.mediaLink.render(it) }
+            }
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                LinkActions.ensureChecked(media.id)
+            } catch (e: Exception) {
+                Logger.log(e)
+            }
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun setUpDetails(initialMedia: Media, savedInstanceState: Bundle?) {
         var media = initialMedia
@@ -369,6 +399,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             "#222222"
         )
         binding.mediaStatus.text = media.status ?: ""
+        setUpLinkLight(media)
 
         fun fav(media: Media):  PopImageButton? {
             return if (Anilist.userid != null) {

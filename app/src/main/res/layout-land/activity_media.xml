@@ -125,7 +125,13 @@
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal">
 
-                                <ImageView
+                                <nox.kiwami.connections.links.LinkLightView
+                                android:id="@+id/mediaLink"
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                android:visibility="gone" />
+
+                            <ImageView
                                     android:id="@+id/mediaMapping"
                                     android:layout_width="34dp"
                                     android:layout_height="34dp"
