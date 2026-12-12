@@ -72,6 +72,19 @@ object SyncQueue {
         )
     }
 
+    suspend fun retry(trackerId: String, anilistId: Int) {
+        val current = dao.get(trackerId, anilistId) ?: return
+        if (current.status == SyncStatus.Pending) return
+        dao.upsert(
+            current.copy(
+                status = SyncStatus.Pending,
+                attempts = 0,
+                lastError = null,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
     suspend fun releaseWaiting(trackerId: String, anilistId: Int) {
         val current = dao.get(trackerId, anilistId) ?: return
         if (current.status != SyncStatus.Waiting) return

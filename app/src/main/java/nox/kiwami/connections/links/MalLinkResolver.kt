@@ -55,6 +55,23 @@ object MalLinkResolver : LinkResolver {
             is MalResult.Failure -> LinkResolution.Unavailable
         }
 
+    override suspend fun candidates(query: String, isAnime: Boolean): List<LinkCandidate>? {
+        val trimmed = query.trim().take(MAX_QUERY_LENGTH)
+        if (trimmed.length < MIN_QUERY_LENGTH) return emptyList()
+        return when (val result = MalApi.search(trimmed, isAnime, limit = 15)) {
+            is MalResult.Success -> result.value.map { it.node.toCandidate(isAnime) }
+            is MalResult.Failure -> null
+        }
+    }
+
+    override fun parseRemoteId(input: String): Int? =
+        Regex("myanimelist\\.net/(?:anime|manga)/(\\d+)").find(input)
+            ?.groupValues?.get(1)?.toIntOrNull()
+            ?: input.trim().toIntOrNull()
+
+    override fun pageUrl(remoteId: Int, isAnime: Boolean): String =
+        "https://myanimelist.net/${if (isAnime) "anime" else "manga"}/$remoteId"
+
     private suspend fun searchByTitle(subject: LinkSubject): LinkResolution {
         val queries = subject.titles
             .map { it.trim().take(MAX_QUERY_LENGTH) }

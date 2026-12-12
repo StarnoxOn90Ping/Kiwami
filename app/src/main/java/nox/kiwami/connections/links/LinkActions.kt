@@ -1,0 +1,65 @@
+package nox.kiwami.connections.links
+
+import android.app.Application
+import nox.kiwami.connections.mal.MalAuth
+import nox.kiwami.connections.sync.MalSyncWorker
+import nox.kiwami.connections.sync.SyncQueue
+import nox.kiwami.connections.tracking.MalTracker
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+
+object LinkActions {
+    private val trackerId = MalTracker.id
+
+    suspend fun ensureChecked(anilistId: Int) {
+        if (!MalAuth.isLoggedIn || !TrackerLinks.needsCheck(trackerId, anilistId)) return
+        val subject = LinkSubjectLoader.load(anilistId) ?: return
+        TrackerLinks.resolve(trackerId, subject)
+        releaseAndFlush(anilistId)
+    }
+
+    suspend fun recheck(anilistId: Int) {
+        val subject = LinkSubjectLoader.load(anilistId) ?: return
+        TrackerLinks.resolve(trackerId, subject, force = true)
+        releaseAndFlush(anilistId)
+    }
+
+    suspend fun confirm(anilistId: Int) {
+        TrackerLinks.confirm(trackerId, anilistId)
+        releaseAndFlush(anilistId)
+    }
+
+    suspend fun skip(anilistId: Int, isAnime: Boolean) {
+        TrackerLinks.skip(trackerId, anilistId, isAnime)
+        releaseAndFlush(anilistId)
+    }
+
+    suspend fun unlink(anilistId: Int) {
+        TrackerLinks.unlink(trackerId, anilistId)
+        releaseAndFlush(anilistId)
+    }
+
+    suspend fun linkTo(anilistId: Int, isAnime: Boolean, remoteId: Int): Boolean {
+        val subject = LinkSubject(anilistId, isAnime, null, null, null, null, emptyList())
+        val link = TrackerLinks.linkManually(trackerId, subject, remoteId) ?: return false
+        releaseAndFlush(anilistId)
+        return link.remoteId == remoteId
+    }
+
+    suspend fun setSync(anilistId: Int, enabled: Boolean) {
+        TrackerLinks.setSyncEnabled(trackerId, anilistId, enabled)
+        if (enabled) releaseAndFlush(anilistId)
+    }
+
+    suspend fun retrySync(anilistId: Int) {
+        SyncQueue.retry(trackerId, anilistId)
+        flush()
+    }
+
+    private suspend fun releaseAndFlush(anilistId: Int) {
+        SyncQueue.releaseWaiting(trackerId, anilistId)
+        flush()
+    }
+
+    private fun flush() = MalSyncWorker.enqueueFlush(Injekt.get<Application>())
+}

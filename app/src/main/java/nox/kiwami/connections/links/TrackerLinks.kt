@@ -30,6 +30,20 @@ object TrackerLinks {
         }
     }
 
+    suspend fun needsCheck(trackerId: String, anilistId: Int): Boolean {
+        val existing = dao.get(trackerId, anilistId) ?: return true
+        return !isPinned(existing) && isStale(existing)
+    }
+
+    suspend fun candidates(trackerId: String, query: String, isAnime: Boolean): List<LinkCandidate>? =
+        resolvers[trackerId]?.candidates(query, isAnime)
+
+    fun parseRemoteId(trackerId: String, input: String): Int? =
+        resolvers[trackerId]?.parseRemoteId(input)
+
+    fun pageUrl(trackerId: String, remoteId: Int, isAnime: Boolean): String? =
+        resolvers[trackerId]?.pageUrl(remoteId, isAnime)
+
     suspend fun linkManually(
         trackerId: String,
         subject: LinkSubject,

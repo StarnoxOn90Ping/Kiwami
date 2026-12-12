@@ -19,4 +19,10 @@ interface LinkResolver {
     suspend fun resolve(subject: LinkSubject): LinkResolution
 
     suspend fun describe(subject: LinkSubject, remoteId: Int): LinkResolution
+
+    suspend fun candidates(query: String, isAnime: Boolean): List<LinkCandidate>?
+
+    fun parseRemoteId(input: String): Int?
+
+    fun pageUrl(remoteId: Int, isAnime: Boolean): String
 }
