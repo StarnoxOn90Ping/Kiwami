@@ -33,6 +33,16 @@ object TrackerLinks {
         }
     }
 
+    fun observeAll(trackerId: String) = dao.observeAll(trackerId)
+
+    suspend fun confirmAllIdBacked(trackerId: String): Int = dao.confirmAllIdBacked(trackerId)
+
+    suspend fun unsettled(trackerId: String): List<TrackerLink> =
+        dao.getAll(trackerId).filter {
+            (it.state == LinkState.Doubtful || it.state == LinkState.Mismatch) &&
+                !it.confirmed && it.source != LinkSource.Manual
+        }
+
     suspend fun needsCheck(trackerId: String, anilistId: Int): Boolean {
         val existing = dao.get(trackerId, anilistId) ?: return true
         return !isPinned(existing) && isStale(existing)

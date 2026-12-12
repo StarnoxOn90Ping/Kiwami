@@ -11,6 +11,8 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 object LinkActions {
+    const val RECHECK_LIMIT = 20
+
     private val trackerId = MalTracker.id
 
     suspend fun ensureChecked(anilistId: Int, title: String? = null) {
@@ -77,6 +79,26 @@ object LinkActions {
         TrackerLinks.resetAll(trackerId)
         SyncQueue.releaseAllWaiting(trackerId)
         flush()
+    }
+
+    suspend fun confirmAllIdBacked(): Int {
+        val confirmed = TrackerLinks.confirmAllIdBacked(trackerId)
+        SyncQueue.releaseAllWaiting(trackerId)
+        flush()
+        return confirmed
+    }
+
+    suspend fun recheckUnsettled(limit: Int = RECHECK_LIMIT): Int {
+        val targets = TrackerLinks.unsettled(trackerId).sortedBy { it.checkedAt }.take(limit)
+        var checked = 0
+        for (link in targets) {
+            val subject = LinkSubjectLoader.load(link.anilistId) ?: continue
+            TrackerLinks.resolve(trackerId, subject, force = true)
+            checked++
+        }
+        SyncQueue.releaseAllWaiting(trackerId)
+        flush()
+        return checked
     }
 
     private suspend fun releaseAndFlush(anilistId: Int) {
