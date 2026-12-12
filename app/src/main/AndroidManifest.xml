@@ -209,6 +209,9 @@
             android:name=".settings.QuickLoadSettingsActivity"
             android:parentActivityName=".settings.SettingsActivity" />
         <activity
+            android:name=".settings.MalSettingsActivity"
+            android:parentActivityName=".settings.SettingsActivity" />
+        <activity
             android:name=".settings.SettingsActivity"
             android:parentActivityName=".MainActivity" />
         <activity
