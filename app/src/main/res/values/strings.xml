@@ -28,6 +28,40 @@
     <string name="link_picker_error">Couldn\'t search MyAnimeList</string>
     <string name="link_picker_by_id">Link by MyAnimeList ID</string>
     <string name="link_picker_by_id_meta">Tap to link this ID</string>
+    <string name="link_sheet_title">MyAnimeList</string>
+    <string name="link_status_disconnected">Not connected</string>
+    <string name="link_status_unchecked">Not checked yet</string>
+    <string name="link_status_matched">Linked</string>
+    <string name="link_status_doubtful">Needs a check</string>
+    <string name="link_status_mismatch">No matching entry</string>
+    <string name="link_status_skipped">Skipped</string>
+    <string name="link_explain_disconnected">Connect MyAnimeList to link this title and sync your list.</string>
+    <string name="link_explain_unchecked">This title hasn\'t been matched to a MyAnimeList entry yet.</string>
+    <string name="link_explain_matched">This title is matched to a MyAnimeList entry.</string>
+    <string name="link_explain_doubtful_id">AniList points to this entry, but its details don\'t fully match.</string>
+    <string name="link_explain_doubtful_search">Found by title search and not confirmed yet. It won\'t sync until you confirm it.</string>
+    <string name="link_explain_mismatch">No MyAnimeList entry looked like a match.</string>
+    <string name="link_explain_skipped">You skipped this title. Nothing is synced for it.</string>
+    <string name="link_meta_id">From AniList\'s MyAnimeList ID • %1$d%% match</string>
+    <string name="link_meta_search">From title search • %1$d%% match</string>
+    <string name="link_meta_manual">Set by you</string>
+    <string name="link_sync_off">Sync is off in account settings</string>
+    <string name="link_sync_idle">Nothing waiting to sync</string>
+    <string name="link_sync_queued">Queued to sync</string>
+    <string name="link_sync_waiting">Waiting: %1$s</string>
+    <string name="link_sync_waiting_default">waiting for the link</string>
+    <string name="link_sync_failed">Sync failed: %1$s</string>
+    <string name="link_sync_failed_default">unknown error</string>
+    <string name="link_sync_title_switch">Sync this title</string>
+    <string name="link_action_connect">Connect MyAnimeList</string>
+    <string name="link_action_confirm">Confirm match</string>
+    <string name="link_action_recheck">Check again</string>
+    <string name="link_action_change">Change link</string>
+    <string name="link_action_open">Open on MyAnimeList</string>
+    <string name="link_action_skip">Skip this title</string>
+    <string name="link_action_unlink">Unlink</string>
+    <string name="link_action_unskip">Stop skipping</string>
+    <string name="link_action_retry">Retry sync</string>
 
     <string name="discord" translatable="false">https://discord.gg/xfwCAmYWFc</string>
     <string name="github" translatable="false">https://github.com/StarnoxOn90Ping/Kiwami</string>
