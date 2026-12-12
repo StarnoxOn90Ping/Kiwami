@@ -7,6 +7,8 @@ import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import nox.kiwami.addons.download.DownloadAddonManager
+import nox.kiwami.connections.mal.MalAuth
+import nox.kiwami.connections.sync.MalSyncWorker
 import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
 import nox.kiwami.connections.discord.Discord
@@ -151,6 +153,13 @@ class App : Application(), GraphProvider<AppGraph> {
                 )
             } catch (e: Exception) {
                 Logger.log("Failed to schedule auto backup: ${e.message}")
+            }
+            try {
+                if (PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled) && MalAuth.isLoggedIn) {
+                    MalSyncWorker.enqueueFlush(this@App)
+                }
+            } catch (e: Exception) {
+                Logger.log("Failed to schedule mal sync: ${e.message}")
             }
         }
         applicationScope.launch(Dispatchers.IO) {

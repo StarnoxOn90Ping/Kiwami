@@ -18,6 +18,7 @@ import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.discord.Discord
 import nox.kiwami.connections.mal.MalAuth
 import nox.kiwami.connections.mal.MalConfig
+import nox.kiwami.connections.sync.MalSyncWorker
 import nox.kiwami.databinding.ActivitySettingsAccountsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.loadImage
@@ -197,6 +198,7 @@ class SettingsAccountActivity : AppCompatActivity() {
                     settingsMalSync.isChecked = PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled)
                     settingsMalSync.setOnCheckedChangeListener { _, checked ->
                         PrefManager.setVal(PrefName.MalSyncEnabled, checked)
+                        if (checked) MalSyncWorker.enqueueFlush(applicationContext)
                     }
                 } else {
                     settingsMalStatus.setText(R.string.mal_not_connected)
