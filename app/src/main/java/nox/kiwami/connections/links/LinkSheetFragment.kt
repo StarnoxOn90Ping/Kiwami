@@ -22,6 +22,7 @@ import nox.kiwami.databinding.BottomSheetLinkBinding
 import nox.kiwami.media.SheetMotion
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
+import nox.kiwami.snackString
 import nox.kiwami.util.Logger
 
 class LinkSheetFragment : BottomSheetDialogFragment() {
@@ -99,7 +100,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
             dismiss()
         }
         binding.linkConfirm.setOnClickListener { act { LinkActions.confirm(anilistId) } }
-        binding.linkRecheck.setOnClickListener { act { LinkActions.recheck(anilistId) } }
+        binding.linkRecheck.setOnClickListener { recheck() }
         binding.linkChange.setOnClickListener {
             LinkPickerFragment.newInstance(anilistId, isAnime, title)
                 .show(parentFragmentManager, "link_picker")
@@ -107,6 +108,22 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
         binding.linkSkip.setOnClickListener { act { LinkActions.skip(anilistId, isAnime, title) } }
         binding.linkUnlink.setOnClickListener { act { LinkActions.unlink(anilistId) } }
         binding.linkRetry.setOnClickListener { act { LinkActions.retrySync(anilistId) } }
+    }
+
+    private fun recheck() {
+        binding.linkRecheck.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            val failure = withContext(Dispatchers.IO) {
+                try {
+                    LinkActions.recheck(anilistId)
+                } catch (e: Exception) {
+                    Logger.log(e)
+                    CheckFailure.Service
+                }
+            }
+            _binding?.linkRecheck?.isEnabled = true
+            failure?.let { snackString(getString(it.message)) }
+        }
     }
 
     private fun act(block: suspend () -> Unit) {
@@ -174,6 +191,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
 
     private fun statusText(state: LinkUiState): Int = when {
         !state.connected -> R.string.link_status_disconnected
+        state.link == null && state.failure != null -> R.string.link_status_failed
         state.link == null -> R.string.link_status_unchecked
         else -> when (state.link.state) {
             LinkState.Matched -> R.string.link_status_matched
@@ -185,6 +203,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
 
     private fun explainText(state: LinkUiState): Int = when {
         !state.connected -> R.string.link_explain_disconnected
+        state.link == null && state.failure != null -> state.failure.message
         state.link == null -> R.string.link_explain_unchecked
         else -> when (state.link.state) {
             LinkState.Matched -> R.string.link_explain_matched

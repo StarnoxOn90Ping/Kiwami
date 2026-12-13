@@ -107,6 +107,7 @@ class LinkLightView @JvmOverloads constructor(
             LightColor.Yellow -> 0xFFFFB300.toInt()
             LightColor.Red -> 0xFFE53935.toInt()
             LightColor.Grey -> 0xFF9E9E9E.toInt()
+            LightColor.Slate -> 0xFF78909C.toInt()
         }
         dot.color = color
         halo.color = color
@@ -130,6 +131,7 @@ class LinkLightView @JvmOverloads constructor(
         LightColor.Yellow -> question
         LightColor.Red -> alert
         LightColor.Grey -> dash
+        LightColor.Slate -> alert
     }
 
     private fun badgeGlyph(): Drawable = when (badge) {
@@ -145,6 +147,7 @@ class LinkLightView @JvmOverloads constructor(
                 LightColor.Yellow -> R.string.link_light_yellow
                 LightColor.Red -> R.string.link_light_red
                 LightColor.Grey -> R.string.link_light_grey
+                LightColor.Slate -> R.string.link_light_slate
             }
         )
         val extra = when (badge) {

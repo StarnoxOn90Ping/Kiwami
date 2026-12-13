@@ -19,13 +19,15 @@ class LinkStateHolder(private val anilistId: Int) {
     val state: Flow<LinkUiState> = refreshTick.flatMapLatest {
         combine(
             TrackerLinks.observe(MalTracker.id, anilistId),
-            SyncQueue.observeOne(MalTracker.id, anilistId)
-        ) { link, job ->
+            SyncQueue.observeOne(MalTracker.id, anilistId),
+            LinkCheckFailures.observe(anilistId)
+        ) { link, job, failure ->
             LinkUiState.from(
                 link = link,
                 job = job,
                 connected = MalAuth.isLoggedIn,
-                syncEnabled = PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled)
+                syncEnabled = PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled),
+                failure = failure
             )
         }
     }.distinctUntilChanged()

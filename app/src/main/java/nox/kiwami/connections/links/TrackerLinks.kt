@@ -27,9 +27,15 @@ object TrackerLinks {
         if (existing != null && !force && !isStale(existing)) return existing
         val resolver = resolvers[trackerId] ?: return existing
         return when (val resolution = resolver.resolve(subject)) {
-            LinkResolution.Unavailable -> existing
-            is LinkResolution.Found -> fromResolved(trackerId, subject, resolution.link)
-                .also { dao.upsert(it) }
+            is LinkResolution.Unavailable -> {
+                LinkCheckFailures.set(subject.anilistId, LinkCheckFailures.forCode(resolution.code))
+                existing
+            }
+
+            is LinkResolution.Found -> {
+                LinkCheckFailures.clear(subject.anilistId)
+                fromResolved(trackerId, subject, resolution.link).also { dao.upsert(it) }
+            }
         }
     }
 

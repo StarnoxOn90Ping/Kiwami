@@ -19,15 +19,24 @@ object LinkActions {
         if (!title.isNullOrBlank()) TrackerLinks.fillTitle(trackerId, anilistId, title)
         if (!MalAuth.isLoggedIn || !PrefManager.getVal<Boolean>(PrefName.MalAutoCheck)) return
         if (!TrackerLinks.needsCheck(trackerId, anilistId)) return
-        val subject = LinkSubjectLoader.load(anilistId) ?: return
+        val subject = LinkSubjectLoader.load(anilistId)
+        if (subject == null) {
+            LinkCheckFailures.set(anilistId, CheckFailure.Title)
+            return
+        }
         TrackerLinks.resolve(trackerId, subject)
         releaseAndFlush(anilistId)
     }
 
-    suspend fun recheck(anilistId: Int) {
-        val subject = LinkSubjectLoader.load(anilistId) ?: return
+    suspend fun recheck(anilistId: Int): CheckFailure? {
+        val subject = LinkSubjectLoader.load(anilistId)
+        if (subject == null) {
+            LinkCheckFailures.set(anilistId, CheckFailure.Title)
+            return CheckFailure.Title
+        }
         TrackerLinks.resolve(trackerId, subject, force = true)
         releaseAndFlush(anilistId)
+        return LinkCheckFailures.get(anilistId)
     }
 
     suspend fun confirm(anilistId: Int) {

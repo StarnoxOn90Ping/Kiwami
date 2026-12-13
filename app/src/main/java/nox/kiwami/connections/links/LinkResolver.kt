@@ -10,7 +10,7 @@ data class ResolvedLink(
 
 sealed interface LinkResolution {
     data class Found(val link: ResolvedLink) : LinkResolution
-    data object Unavailable : LinkResolution
+    data class Unavailable(val code: Int? = null) : LinkResolution
 }
 
 interface LinkResolver {

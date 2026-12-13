@@ -31,7 +31,7 @@ object MalLinkResolver : LinkResolver {
                 }
 
                 is MalResult.Failure ->
-                    if (result.code != 404) return LinkResolution.Unavailable
+                    if (result.code != 404) return LinkResolution.Unavailable(result.code)
             }
         }
         return searchByTitle(subject)
@@ -52,7 +52,7 @@ object MalLinkResolver : LinkResolver {
                 )
             }
 
-            is MalResult.Failure -> LinkResolution.Unavailable
+            is MalResult.Failure -> LinkResolution.Unavailable(result.code)
         }
 
     override suspend fun candidates(query: String, isAnime: Boolean): List<LinkCandidate>? {
@@ -87,7 +87,7 @@ object MalLinkResolver : LinkResolver {
                 }
 
                 is MalResult.Failure ->
-                    if (candidates.isEmpty()) return LinkResolution.Unavailable
+                    if (candidates.isEmpty()) return LinkResolution.Unavailable(result.code)
             }
         }
 

@@ -31,6 +31,13 @@
     <string name="link_picker_by_id">Link by MyAnimeList ID</string>
     <string name="link_picker_by_id_meta">Tap to link this ID</string>
     <string name="link_sheet_title">MyAnimeList</string>
+    <string name="link_status_failed">Couldn\'t check</string>
+    <string name="link_light_slate">Couldn\'t check this title</string>
+    <string name="link_failed_title">Couldn\'t load this title\'s details from AniList. Try again in a moment.</string>
+    <string name="link_failed_offline">No connection to MyAnimeList. Check your internet and try again.</string>
+    <string name="link_failed_auth">MyAnimeList needs you to sign in again.</string>
+    <string name="link_failed_busy">MyAnimeList is busy right now. Try again in a minute.</string>
+    <string name="link_failed_service">MyAnimeList returned an error. Try again later.</string>
     <string name="link_status_disconnected">Not connected</string>
     <string name="link_status_unchecked">Not checked yet</string>
     <string name="link_status_matched">Linked</string>
