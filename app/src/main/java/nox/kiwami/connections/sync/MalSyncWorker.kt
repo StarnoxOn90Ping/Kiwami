@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import nox.kiwami.connections.history.MalHistory
 import nox.kiwami.connections.links.LinkState
 import nox.kiwami.connections.links.LinkSubjectLoader
 import nox.kiwami.connections.links.TrackerLink
@@ -16,6 +17,7 @@ import nox.kiwami.connections.links.TrackerLinks
 import nox.kiwami.connections.mal.MalApi
 import nox.kiwami.connections.mal.MalAuth
 import nox.kiwami.connections.mal.MalEntryUpdate
+import nox.kiwami.connections.mal.MalListStatus
 import nox.kiwami.connections.mal.MalMapper
 import nox.kiwami.connections.mal.MalResult
 import nox.kiwami.connections.mal.MalSyncFields
@@ -69,8 +71,37 @@ class MalSyncWorker(appContext: Context, workerParams: WorkerParameters) :
             return Outcome.Done
         }
 
+        val keepHistory = MalHistory.isEnabled()
+        var before: MalListStatus? = null
+        var beforeKnown = false
+        if (keepHistory) {
+            when (val current = MalApi.getMedia(remoteId, link.isAnime)) {
+                is MalResult.Success -> {
+                    before = current.value.myListStatus
+                    beforeKnown = true
+                }
+
+                is MalResult.Failure -> when (current.code) {
+                    401 -> return Outcome.AuthLost
+                    429 -> return Outcome.Retry
+                    else -> Unit
+                }
+            }
+        }
+        if (before != null && MalHistory.isNoOp(before, entry, link.isAnime)) {
+            SyncQueue.complete(job)
+            return Outcome.Done
+        }
+
         return when (val result = MalApi.updateEntry(remoteId, link.isAnime, entry)) {
             is MalResult.Success -> {
+                if (keepHistory) {
+                    try {
+                        MalHistory.record(job, link, remoteId, before, beforeKnown, result.value)
+                    } catch (e: Exception) {
+                        Logger.log(e)
+                    }
+                }
                 SyncQueue.complete(job)
                 Outcome.Done
             }
