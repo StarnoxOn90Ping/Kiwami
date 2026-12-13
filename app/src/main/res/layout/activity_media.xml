@@ -121,12 +121,6 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <nox.kiwami.connections.links.LinkLightView
-                                android:id="@+id/mediaLink"
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
-                                android:visibility="gone" />
-
                             <ImageView
                                 android:id="@+id/mediaMapping"
                                 android:layout_width="34dp"
@@ -165,6 +159,15 @@
                     </LinearLayout>
 
                 </LinearLayout>
+
+                <nox.kiwami.connections.links.LinkBarView
+                    android:id="@+id/mediaLinkBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="32dp"
+                    android:layout_marginEnd="32dp"
+                    android:layout_marginBottom="10dp"
+                    android:visibility="gone" />
 
                 <Button
                     android:id="@+id/mediaAddToList"

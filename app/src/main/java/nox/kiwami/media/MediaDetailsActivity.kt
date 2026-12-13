@@ -43,6 +43,9 @@ import nox.kiwami.blurImage
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.connections.links.LinkActions
+import nox.kiwami.connections.links.CheckFailure
+import nox.kiwami.connections.links.LinkBarAction
+import nox.kiwami.connections.links.LinkPickerFragment
 import nox.kiwami.connections.links.LinkSheetFragment
 import nox.kiwami.connections.links.LinkStateHolder
 import nox.kiwami.connections.mal.MalConfig
@@ -227,17 +230,57 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         if (PrefManager.getVal<Boolean>(PrefName.MalShowLight)) {
             val holder = LinkStateHolder(media.id)
             val isAnime = media.anime != null
-            binding.mediaLink.visibility = View.VISIBLE
-            binding.mediaLink.setOnClickListener {
-                LinkSheetFragment.newInstance(media.id, isAnime, media.userPreferredName, media.cover.orEmpty())
+            val title = media.userPreferredName
+            val cover = media.cover.orEmpty()
+            val bar = binding.mediaLinkBar
+            bar.setOnClickListener {
+                LinkSheetFragment.newInstance(media.id, isAnime, title, cover)
                     .show(supportFragmentManager, "link_sheet")
             }
+            bar.onAction = { handleLinkAction(it, media.id, isAnime, title, cover) }
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     holder.refresh()
-                    holder.state.collect { binding.mediaLink.render(it) }
+                    holder.state.collect { bar.render(it) }
                 }
             }
+        }
+    }
+
+    private fun handleLinkAction(
+        action: LinkBarAction,
+        anilistId: Int,
+        isAnime: Boolean,
+        title: String,
+        cover: String
+    ) {
+        if (action == LinkBarAction.Link) {
+            LinkPickerFragment.newInstance(anilistId, isAnime, title, cover)
+                .show(supportFragmentManager, "link_picker")
+            return
+        }
+        lifecycleScope.launch {
+            val failure = withContext(Dispatchers.IO) {
+                try {
+                    when (action) {
+                        LinkBarAction.Confirm -> {
+                            LinkActions.confirm(anilistId)
+                            null
+                        }
+
+                        LinkBarAction.RetrySync -> {
+                            LinkActions.retrySync(anilistId)
+                            null
+                        }
+
+                        else -> LinkActions.recheck(anilistId)
+                    }
+                } catch (e: Exception) {
+                    Logger.log(e)
+                    CheckFailure.Service
+                }
+            }
+            failure?.let { snackString(getString(it.message)) }
         }
     }
 
