@@ -58,14 +58,25 @@ object CustomMediaImages {
             return null
         }
         if (map.isEmpty()) return null
-        val match = urlRegex.find(url) ?: return null
-        val kind = match.groupValues[1]
-        val id = match.groupValues[2]
+        val match = urlRegex.find(url)
+        val kind: String
+        val id: String
+        if (match != null) {
+            kind = match.groupValues[1]
+            id = match.groupValues[2]
+        } else {
+            val alternate = ImageSources.reverseLookup(url) ?: return null
+            kind = alternate.second.tag
+            id = alternate.first.toString()
+        }
         return map["${id}_$kind"]?.takeIf { it.exists() }
     }
 
     fun idFromUrl(url: String?): Int? =
-        url?.let { urlRegex.find(it)?.groupValues?.get(2)?.toIntOrNull() }
+        url?.let {
+            urlRegex.find(it)?.groupValues?.get(2)?.toIntOrNull()
+                ?: ImageSources.reverseLookup(it)?.first
+        }
 
     fun canCustomize(mediaId: Int, cover: String?, banner: String?): Boolean =
         mediaId != 0 && (idFromUrl(cover) == mediaId || idFromUrl(banner) == mediaId)

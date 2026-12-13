@@ -10,6 +10,7 @@ import nox.kiwami.connections.anilist.api.MediaStreamingEpisode
 import nox.kiwami.connections.anilist.api.MediaType
 import nox.kiwami.connections.anilist.api.Query
 import nox.kiwami.media.anime.Anime
+import nox.kiwami.media.images.ImageSources
 import nox.kiwami.media.manga.Manga
 import nox.kiwami.profile.User
 import nox.kiwami.settings.saving.PrefManager
@@ -105,8 +106,11 @@ data class Media(
         name = apiMedia.title!!.english,
         nameRomaji = apiMedia.title!!.romaji,
         userPreferredName = apiMedia.title!!.userPreferred,
-        cover = apiMedia.coverImage?.large ?: apiMedia.coverImage?.medium,
-        banner = apiMedia.bannerImage,
+        cover = ImageSources.cover(
+            apiMedia.id,
+            apiMedia.coverImage?.large ?: apiMedia.coverImage?.medium
+        ),
+        banner = ImageSources.banner(apiMedia.id, apiMedia.bannerImage),
         status = apiMedia.status.toString(),
         isFav = apiMedia.isFavourite!!,
         isAdult = apiMedia.isAdult ?: false,

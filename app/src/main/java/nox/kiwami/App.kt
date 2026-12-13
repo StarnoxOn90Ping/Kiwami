@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.util.Log
 import nox.kiwami.addons.download.DownloadAddonManager
 import nox.kiwami.connections.mal.MalAuth
+import nox.kiwami.media.images.ImageSources
 import nox.kiwami.connections.sync.MalSyncWorker
 import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.connections.crashlytics.CrashlyticsInterface
@@ -160,6 +161,13 @@ class App : Application(), GraphProvider<AppGraph> {
                 }
             } catch (e: Exception) {
                 Logger.log("Failed to schedule mal sync: ${e.message}")
+            }
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            try {
+                ImageSources.load()
+            } catch (e: Exception) {
+                Logger.log("Failed to load image sources: ${e.message}")
             }
         }
         applicationScope.launch(Dispatchers.IO) {
