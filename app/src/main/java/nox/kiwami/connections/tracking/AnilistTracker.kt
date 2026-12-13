@@ -6,6 +6,7 @@ object AnilistTracker : Tracker {
     override val id = "anilist"
 
     override suspend fun saveEntry(update: ListUpdate) {
+        if (!TrackerAccounts.anilistConnected) return
         Anilist.mutation.editList(
             mediaID = update.mediaId,
             progress = update.progress,
