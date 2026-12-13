@@ -122,6 +122,7 @@ enum class PrefName(val data: Pref) {
     MalRecheckDays(Pref(Location.General, Int::class, 1)),
     MalAutoCheck(Pref(Location.General, Boolean::class, true)),
     MalShowLight(Pref(Location.General, Boolean::class, true)),
+    GuestMode(Pref(Location.General, Boolean::class, false)),
     MalWifiOnly(Pref(Location.General, Boolean::class, false)),
     ImageSourcesEnabled(Pref(Location.General, Boolean::class, true)),
     ImageCoverPriority(Pref(Location.General, String::class, "mal,anilist")),
