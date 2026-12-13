@@ -1,5 +1,6 @@
 package nox.kiwami.connections
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.R
 import nox.kiwami.Refresh
 import nox.kiwami.connections.anilist.Anilist
@@ -46,7 +47,7 @@ fun updateProgress(media: Media, number: String) {
         ?: return
 
     if (!incognito) {
-        if (Anilist.userid != null) {
+        if (TrackerAccounts.canSaveProgress) {
             CoroutineScope(Dispatchers.IO).launch {
                 val a = progressInt
                 if (a > (media.userProgress ?: -1)) {
@@ -64,7 +65,7 @@ fun updateProgress(media: Media, number: String) {
                 Refresh.all()
             }
         } else {
-            toast(currContext()?.getString(R.string.login_anilist_account))
+            toast(currContext()?.getString(TrackerAccounts.notConnectedMessage))
         }
     } else {
         toast("Sneaky sneaky :3")

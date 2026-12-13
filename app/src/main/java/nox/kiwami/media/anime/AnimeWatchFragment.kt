@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
 import nox.kiwami.connections.TrackerProgressDialog
@@ -726,7 +727,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
             toast("Not available in incognito mode")
             return
         }
-        if (Anilist.userid == null) {
+        if (!TrackerAccounts.canSaveProgress) {
             toast("Can't change progress right now")
             return
         }

@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime.player
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import android.os.Handler
 import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
@@ -134,7 +135,7 @@ class PlayerProgressManager(
             nox.kiwami.home.streak.StreakManager.recordActivity()
         }
 
-        if (!incognito && (episodeEnd || episode0) && Anilist.userid != null) {
+        if (!incognito && (episodeEnd || episode0) && TrackerAccounts.canSaveProgress) {
             if (PrefManager.getCustomVal("${m.id}_save_progress", true) &&
                 (if (m.isAdult) PrefManager.getVal(PrefName.UpdateForHPlayer) else true)
             ) {

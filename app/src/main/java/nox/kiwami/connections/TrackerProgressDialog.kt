@@ -1,5 +1,6 @@
 package nox.kiwami.connections
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,8 +60,8 @@ object TrackerProgressDialog {
             toast(R.string.tracker_incognito)
             return
         }
-        if (Anilist.userid == null) {
-            toast(R.string.login_anilist_account)
+        if (!TrackerAccounts.canSaveProgress) {
+            toast(TrackerAccounts.notConnectedMessage)
             return
         }
         CoroutineScope(Dispatchers.IO).launch {

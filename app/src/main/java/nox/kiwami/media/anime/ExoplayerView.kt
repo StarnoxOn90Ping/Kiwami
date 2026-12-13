@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.app.PendingIntent
@@ -838,7 +839,7 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
             return
         }
 
-        if (!incognito && showProgressDialog && Anilist.userid != null &&
+        if (!incognito && showProgressDialog && TrackerAccounts.canSaveProgress &&
             (if (media.isAdult) PrefManager.getVal(PrefName.UpdateForHPlayer) else true)
         ) {
             customAlertDialog().apply {

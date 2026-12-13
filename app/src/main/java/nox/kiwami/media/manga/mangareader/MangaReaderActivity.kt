@@ -1,5 +1,6 @@
 package nox.kiwami.media.manga.mangareader
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -1380,7 +1381,7 @@ class MangaReaderActivity : AppCompatActivity() {
                 nox.kiwami.home.streak.StreakManager.recordActivity()
             }
         }
-        if (chapterCompleted && Anilist.userid != null) {
+        if (chapterCompleted && TrackerAccounts.canSaveProgress) {
             showProgressDialog =
                 if (PrefManager.getVal(PrefName.AskIndividualReader)) PrefManager.getCustomVal(
                     "${media.id}_progressDialog",
