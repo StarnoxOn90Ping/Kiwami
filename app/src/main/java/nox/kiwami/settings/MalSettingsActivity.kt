@@ -15,6 +15,9 @@ import nox.kiwami.R
 import nox.kiwami.connections.links.LinkActions
 import nox.kiwami.connections.links.LinkCenterActivity
 import nox.kiwami.connections.listimport.ImportWizardActivity
+import nox.kiwami.media.images.CustomMediaImages
+import nox.kiwami.media.images.ImagePrioritySheet
+import nox.kiwami.media.images.ImageSources
 import nox.kiwami.connections.sync.SyncQueue
 import nox.kiwami.connections.sync.SyncStatus
 import nox.kiwami.connections.tracking.MalTracker
@@ -288,8 +291,52 @@ class MalSettingsActivity : AppCompatActivity() {
             }
         )
 
+        val imageSources = toggle(
+            "Alternate image sources",
+            "Use covers and banners from MyAnimeList, Kitsu or TMDB when they rank higher",
+            R.drawable.ic_round_info_24,
+            PrefName.ImageSourcesEnabled
+        )
+
+        val coverPriority = Settings(
+            type = 1,
+            name = getString(R.string.image_priority_cover),
+            desc = "Order and choose where covers come from",
+            icon = R.drawable.ic_round_tune_24,
+            onClick = {
+                ImagePrioritySheet.newInstance(CustomMediaImages.Kind.COVER)
+                    .show(supportFragmentManager, "image_priority")
+            }
+        )
+
+        val bannerPriority = Settings(
+            type = 1,
+            name = getString(R.string.image_priority_banner),
+            desc = "Order and choose where banners come from",
+            icon = R.drawable.ic_round_tune_24,
+            onClick = {
+                ImagePrioritySheet.newInstance(CustomMediaImages.Kind.BANNER)
+                    .show(supportFragmentManager, "image_priority")
+            }
+        )
+
+        val clearImages = Settings(
+            type = 1,
+            name = "Clear fetched images",
+            desc = "Forget the covers and banners found on other sites",
+            icon = R.drawable.ic_round_delete_24,
+            onClick = {
+                confirm(
+                    "Clear fetched images?",
+                    "Images fetched from other sources are forgotten and looked up again when you open a title.",
+                    "Clear"
+                ) { inBackground("Images cleared") { ImageSources.clear() } }
+            }
+        )
+
         val list = arrayListOf(
             queueItem, linkCenter, importWizard, strictness, recheck, autoCheck, showLight, wifiOnly,
+            imageSources, coverPriority, bannerPriority, clearImages,
             status, progress, score, dates, repeat, notes,
             syncNow, retryFailed, clearQueue, resetLinks
         )
