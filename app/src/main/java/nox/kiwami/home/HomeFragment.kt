@@ -56,6 +56,8 @@ import nox.kiwami.settings.saving.PrefManager.asLiveBool
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.statusBarHeight
+import nox.kiwami.toPx
+import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.tryWithSuspend
 import nox.kiwami.util.Logger
 import kotlinx.coroutines.Dispatchers
@@ -113,6 +115,11 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val scope = viewLifecycleOwner.lifecycleScope
+        binding.homeGuestSignIn.apply {
+            isVisible = !TrackerAccounts.anilistConnected && !TrackerAccounts.malConnected
+            updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = statusBarHeight + 12.toPx }
+            setOnClickListener { LoginSheetFragment().show(parentFragmentManager, "login_sheet") }
+        }
         Logger.log("HomeFragment")
         headerController = HomeHeaderController(binding).also { it.start() }
         pillController = InfoPillController(binding, viewLifecycleOwner, model).also { it.start() }

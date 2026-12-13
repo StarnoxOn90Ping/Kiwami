@@ -54,6 +54,7 @@ import nox.kiwami.profile.activity.FeedActivity
 import nox.kiwami.profile.notification.NotificationActivity
 import nox.kiwami.settings.AddRepositoryBottomSheet
 import nox.kiwami.settings.ExtensionsActivity
+import nox.kiwami.connections.mal.MalAuth
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefManager.asLiveBool
 import nox.kiwami.settings.saving.PrefName
@@ -590,7 +591,9 @@ class MainActivity : AppCompatActivity() {
             if (offline) itemId == OFFLINE_ITEM_ID else itemId in 0L..2L
 
         private fun homeOrLogin(): Fragment =
-            if (!Anilist.token.isNullOrEmpty() || Anilist.getSavedToken()) HomeFragment() else LoginFragment()
+            if (!Anilist.token.isNullOrEmpty() || Anilist.getSavedToken() || MalAuth.isLoggedIn ||
+                PrefManager.getVal<Boolean>(PrefName.GuestMode)
+            ) HomeFragment() else LoginFragment()
 
         override fun createFragment(position: Int): Fragment {
             if (offline) return homeOrLogin()
