@@ -111,7 +111,7 @@ enum class PrefName(val data: Pref) {
     QuickLoadKeepLibraryImages(Pref(Location.General, Boolean::class, true)),
     QuickLoadPinOnWifiOnly(Pref(Location.General, Boolean::class, false)),
     QuickLoadProtectApi(Pref(Location.General, Boolean::class, true)),
-    MalSyncEnabled(Pref(Location.General, Boolean::class, false)),
+    MalSyncEnabled(Pref(Location.General, Boolean::class, true)),
     MalLinkStrictness(Pref(Location.General, Int::class, 1)),
     MalSyncStatus(Pref(Location.General, Boolean::class, true)),
     MalSyncProgress(Pref(Location.General, Boolean::class, true)),
