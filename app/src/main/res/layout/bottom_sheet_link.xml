@@ -65,22 +65,42 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:padding="16dp">
 
-            <TextView
-                android:id="@+id/linkSheetEntryTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/poppins_bold"
-                android:textSize="15sp" />
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/linkSheetEntryCover"
+                android:layout_width="56dp"
+                android:layout_height="84dp"
+                android:layout_marginEnd="14dp"
+                android:background="#22888888"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearanceOverlay="@style/roundedImageViewSmall" />
 
-            <TextView
-                android:id="@+id/linkSheetEntryMeta"
-                android:layout_width="match_parent"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:alpha="0.7"
-                android:textSize="12sp" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/linkSheetEntryTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/poppins_bold"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/linkSheetEntryMeta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.7"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
 
         </LinearLayout>
 

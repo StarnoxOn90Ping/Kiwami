@@ -7,7 +7,8 @@ data class LinkSubject(
     val format: String?,
     val year: Int?,
     val count: Int?,
-    val titles: List<String>
+    val titles: List<String>,
+    val cover: String? = null
 )
 
 data class LinkCandidate(
@@ -16,7 +17,8 @@ data class LinkCandidate(
     val altTitles: List<String>,
     val mediaType: String?,
     val year: Int?,
-    val count: Int?
+    val count: Int?,
+    val cover: String? = null
 )
 
 data class MatchScore(

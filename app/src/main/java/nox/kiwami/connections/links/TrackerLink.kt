@@ -21,5 +21,6 @@ data class TrackerLink(
     val syncEnabled: Boolean,
     val confirmed: Boolean,
     val checkedAt: Long,
-    val anilistTitle: String? = null
+    val anilistTitle: String? = null,
+    val remoteCover: String? = null
 )

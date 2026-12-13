@@ -8,7 +8,7 @@ object LinkSubjectLoader {
     suspend fun load(anilistId: Int): LinkSubject? {
         val response = Anilist.executeQuery<Query.Media>(
             "{Media(id:$anilistId){id idMal type format episodes chapters seasonYear " +
-                "startDate{year month day} title{english romaji} synonyms}}",
+                "startDate{year month day} title{english romaji} synonyms coverImage{large}}}",
             force = true
         )
         val media = response?.data?.media ?: return null
@@ -25,7 +25,8 @@ object LinkSubjectLoader {
             format = media.format?.name,
             year = media.startDate?.year ?: media.seasonYear,
             count = count?.takeIf { it > 0 },
-            titles = titles
+            titles = titles,
+            cover = media.coverImage?.large
         )
     }
 }

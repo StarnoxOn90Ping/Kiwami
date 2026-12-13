@@ -25,7 +25,8 @@ object MalLinkResolver : LinkResolver {
                             source = LinkSource.IdMal,
                             remoteId = candidate.remoteId,
                             remoteTitle = candidate.title,
-                            confidence = match.score
+                            confidence = match.score,
+                            remoteCover = candidate.cover
                         )
                     )
                 }
@@ -47,7 +48,8 @@ object MalLinkResolver : LinkResolver {
                         source = LinkSource.Manual,
                         remoteId = candidate.remoteId,
                         remoteTitle = candidate.title,
-                        confidence = LinkMatcher.score(subject, candidate).score
+                        confidence = LinkMatcher.score(subject, candidate).score,
+                        remoteCover = candidate.cover
                     )
                 )
             }
@@ -102,7 +104,8 @@ object MalLinkResolver : LinkResolver {
                     source = LinkSource.Search,
                     remoteId = best.first.remoteId,
                     remoteTitle = best.first.title,
-                    confidence = best.second.score
+                    confidence = best.second.score,
+                    remoteCover = best.first.cover
                 )
             )
         }
@@ -126,6 +129,7 @@ object MalLinkResolver : LinkResolver {
             alternativeTitles?.synonyms.orEmpty(),
         mediaType = mediaType,
         year = startDate?.take(4)?.toIntOrNull(),
-        count = (if (isAnime) numEpisodes else numChapters).takeIf { it > 0 }
+        count = (if (isAnime) numEpisodes else numChapters).takeIf { it > 0 },
+        cover = mainPicture?.large ?: mainPicture?.medium
     )
 }

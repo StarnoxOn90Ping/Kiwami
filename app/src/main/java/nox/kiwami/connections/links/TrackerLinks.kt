@@ -115,6 +115,19 @@ object TrackerLinks {
         dao.upsert(existing.copy(anilistTitle = title))
     }
 
+    suspend fun fillCover(trackerId: String, anilistId: Int) {
+        val existing = dao.get(trackerId, anilistId) ?: return
+        val remoteId = existing.remoteId ?: return
+        if (existing.remoteCover != null) return
+        val resolver = resolvers[trackerId] ?: return
+        val subject = LinkSubject(
+            anilistId, existing.isAnime, null, null, null, null,
+            listOfNotNull(existing.anilistTitle)
+        )
+        val found = resolver.describe(subject, remoteId) as? LinkResolution.Found ?: return
+        dao.upsert(existing.copy(remoteCover = found.link.remoteCover.orEmpty()))
+    }
+
     suspend fun setSyncEnabled(trackerId: String, anilistId: Int, enabled: Boolean) {
         val existing = dao.get(trackerId, anilistId) ?: return
         dao.upsert(existing.copy(syncEnabled = enabled))
@@ -162,6 +175,7 @@ object TrackerLinks {
         syncEnabled = syncsAutomatically(resolved),
         confirmed = false,
         checkedAt = System.currentTimeMillis(),
-        anilistTitle = subject.titles.firstOrNull()
+        anilistTitle = subject.titles.firstOrNull(),
+        remoteCover = resolved.remoteCover
     )
 }

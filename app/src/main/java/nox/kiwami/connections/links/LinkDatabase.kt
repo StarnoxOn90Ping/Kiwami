@@ -16,7 +16,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 @Database(entities = [TrackerLink::class, SyncJob::class, MediaImage::class, SyncHistoryEntry::class],
-    version = 5, exportSchema = true)
+    version = 6, exportSchema = true)
 abstract class LinkDatabase : RoomDatabase() {
     abstract fun links(): TrackerLinkDao
 
@@ -94,10 +94,16 @@ abstract class LinkDatabase : RoomDatabase() {
             }
         }
 
+        private val migration5To6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tracker_links ADD COLUMN remoteCover TEXT")
+            }
+        }
+
         private fun build(): LinkDatabase = Room.databaseBuilder(
             Injekt.get<Application>(),
             LinkDatabase::class.java,
             "kiwami_links.db"
-        ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5).build()
+        ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6).build()
     }
 }

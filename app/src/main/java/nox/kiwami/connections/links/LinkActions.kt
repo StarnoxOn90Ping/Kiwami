@@ -18,6 +18,7 @@ object LinkActions {
     suspend fun ensureChecked(anilistId: Int, title: String? = null) {
         if (!title.isNullOrBlank()) TrackerLinks.fillTitle(trackerId, anilistId, title)
         if (!MalAuth.isLoggedIn || !PrefManager.getVal<Boolean>(PrefName.MalAutoCheck)) return
+        TrackerLinks.fillCover(trackerId, anilistId)
         if (!TrackerLinks.needsCheck(trackerId, anilistId)) return
         val subject = LinkSubjectLoader.load(anilistId)
         if (subject == null) {

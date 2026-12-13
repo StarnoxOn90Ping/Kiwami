@@ -5,7 +5,8 @@ data class ResolvedLink(
     val source: LinkSource,
     val remoteId: Int?,
     val remoteTitle: String?,
-    val confidence: Int
+    val confidence: Int,
+    val remoteCover: String? = null
 )
 
 sealed interface LinkResolution {

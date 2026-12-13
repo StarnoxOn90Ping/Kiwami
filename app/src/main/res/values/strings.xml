@@ -23,6 +23,7 @@
     <string name="link_badge_queued">sync queued</string>
     <string name="link_badge_waiting">sync waiting</string>
     <string name="link_badge_failed">sync failed</string>
+    <string name="link_picker_matching">Matching</string>
     <string name="link_picker_title">Change link</string>
     <string name="link_picker_hint">Search MyAnimeList or paste a link</string>
     <string name="link_picker_empty">No results</string>

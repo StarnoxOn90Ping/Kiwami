@@ -229,7 +229,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             val isAnime = media.anime != null
             binding.mediaLink.visibility = View.VISIBLE
             binding.mediaLink.setOnClickListener {
-                LinkSheetFragment.newInstance(media.id, isAnime, media.userPreferredName)
+                LinkSheetFragment.newInstance(media.id, isAnime, media.userPreferredName, media.cover.orEmpty())
                     .show(supportFragmentManager, "link_sheet")
             }
             lifecycleScope.launch {

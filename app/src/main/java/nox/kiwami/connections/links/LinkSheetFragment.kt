@@ -22,6 +22,7 @@ import nox.kiwami.databinding.BottomSheetLinkBinding
 import nox.kiwami.media.SheetMotion
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
+import nox.kiwami.loadImage
 import nox.kiwami.snackString
 import nox.kiwami.util.Logger
 
@@ -29,6 +30,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
     private var anilistId = 0
     private var isAnime = true
     private var title = ""
+    private var cover = ""
 
     private var _binding: BottomSheetLinkBinding? = null
     private val binding get() = _binding!!
@@ -36,12 +38,13 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
     private lateinit var holder: LinkStateHolder
 
     companion object {
-        fun newInstance(anilistId: Int, isAnime: Boolean, title: String) =
+        fun newInstance(anilistId: Int, isAnime: Boolean, title: String, cover: String = "") =
             LinkSheetFragment().apply {
                 arguments = Bundle().apply {
                     putInt("anilistId", anilistId)
                     putBoolean("isAnime", isAnime)
                     putString("title", title)
+                    putString("cover", cover)
                 }
             }
     }
@@ -52,6 +55,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
             anilistId = it.getInt("anilistId")
             isAnime = it.getBoolean("isAnime", true)
             title = it.getString("title").orEmpty()
+            cover = it.getString("cover").orEmpty()
         }
     }
 
@@ -102,7 +106,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
         binding.linkConfirm.setOnClickListener { act { LinkActions.confirm(anilistId) } }
         binding.linkRecheck.setOnClickListener { recheck() }
         binding.linkChange.setOnClickListener {
-            LinkPickerFragment.newInstance(anilistId, isAnime, title)
+            LinkPickerFragment.newInstance(anilistId, isAnime, title, cover)
                 .show(parentFragmentManager, "link_picker")
         }
         binding.linkSkip.setOnClickListener { act { LinkActions.skip(anilistId, isAnime, title) } }
@@ -151,6 +155,9 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
         b.linkSheetExplain.setText(explainText(state))
 
         b.linkSheetEntry.isVisible = state.connected && canOpen
+        val entryCover = link?.remoteCover?.takeIf { it.isNotBlank() }
+        b.linkSheetEntryCover.isVisible = entryCover != null
+        if (entryCover != null) b.linkSheetEntryCover.loadImage(entryCover)
         if (link?.remoteId != null) {
             b.linkSheetEntryTitle.text = link.remoteTitle ?: "#${link.remoteId}"
             b.linkSheetEntryMeta.text = metaText(link)
