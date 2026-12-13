@@ -106,6 +106,10 @@
     <string name="import_sync_leave_off">Keep off</string>
     <string name="import_applying">Saving links and queueing changes…</string>
     <string name="import_done">Done: %1$d links saved, %2$d changes queued.</string>
+    <string name="image_source_anilist">AniList</string>
+    <string name="image_source_mal">MyAnimeList</string>
+    <string name="image_source_kitsu">Kitsu</string>
+    <string name="image_source_tmdb">TMDB</string>
     <string name="link_sync_title_switch">Sync this title</string>
     <string name="link_action_connect">Connect MyAnimeList</string>
     <string name="link_action_confirm">Confirm match</string>
