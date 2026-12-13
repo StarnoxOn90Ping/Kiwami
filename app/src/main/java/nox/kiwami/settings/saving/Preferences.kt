@@ -123,6 +123,9 @@ enum class PrefName(val data: Pref) {
     MalAutoCheck(Pref(Location.General, Boolean::class, true)),
     MalShowLight(Pref(Location.General, Boolean::class, true)),
     MalWifiOnly(Pref(Location.General, Boolean::class, false)),
+    ImageSourcesEnabled(Pref(Location.General, Boolean::class, true)),
+    ImageCoverPriority(Pref(Location.General, String::class, "mal,anilist")),
+    ImageBannerPriority(Pref(Location.General, String::class, "anilist,kitsu,tmdb")),
     QuickLoadMaxAgeHours(Pref(Location.General, Int::class, 6)),
     LastAutoBackupTimestamp(Pref(Location.General, Long::class, 0L)),
 
