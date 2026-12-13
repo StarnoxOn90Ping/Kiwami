@@ -232,8 +232,8 @@ class MalSettingsActivity : AppCompatActivity() {
             PrefName.MalAutoCheck
         )
         val showLight = toggle(
-            "Show link light",
-            "Show the link light on media pages",
+            "Show link bar",
+            "Show the link status bar on media pages",
             R.drawable.ic_round_remove_red_eye_24,
             PrefName.MalShowLight
         )
