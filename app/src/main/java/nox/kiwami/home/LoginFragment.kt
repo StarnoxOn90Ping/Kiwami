@@ -10,7 +10,6 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import nox.kiwami.R
-import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.databinding.DialogUserAgentBinding
 import nox.kiwami.databinding.FragmentLoginBinding
 import nox.kiwami.openLinkInBrowser
@@ -50,7 +49,9 @@ class LoginFragment : Fragment() {
             SettingsDialogFragment.newInstance(SettingsDialogFragment.Companion.PageType.HOME)
                 .show(parentFragmentManager, "dialog")
         }
-        binding.loginButton.setOnClickListener { Anilist.loginIntent(requireActivity()) }
+        binding.loginButton.setOnClickListener {
+            LoginSheetFragment().show(parentFragmentManager, "login_sheet")
+        }
         binding.loginDiscord.setOnClickListener { openLinkInBrowser(getString(R.string.discord)) }
         binding.loginGithub.setOnClickListener { openLinkInBrowser(getString(R.string.github)) }
 
