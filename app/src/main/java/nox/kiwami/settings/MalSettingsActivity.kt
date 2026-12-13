@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nox.kiwami.R
+import nox.kiwami.connections.history.MalHistory
+import nox.kiwami.connections.history.SyncHistoryActivity
 import nox.kiwami.connections.links.LinkActions
 import nox.kiwami.connections.links.LinkCenterActivity
 import nox.kiwami.connections.listimport.ImportWizardActivity
@@ -141,6 +143,36 @@ class MalSettingsActivity : AppCompatActivity() {
             icon = R.drawable.ic_round_sync_24,
             onClick = { startActivity(Intent(this, ImportWizardActivity::class.java)) },
             isActivity = true
+        )
+
+        val historyItem = Settings(
+            type = 1,
+            name = getString(R.string.history_title),
+            desc = getString(R.string.history_desc),
+            icon = R.drawable.ic_round_history_24,
+            onClick = { startActivity(Intent(this, SyncHistoryActivity::class.java)) },
+            isActivity = true
+        )
+
+        val keepHistory = toggle(
+            "Keep sync history",
+            "Record what each sync changes so it can be undone. Costs one extra request per sync",
+            R.drawable.ic_round_history_24,
+            PrefName.MalHistoryEnabled
+        )
+
+        val clearHistory = Settings(
+            type = 1,
+            name = "Clear sync history",
+            desc = "Forget every recorded change. Nothing on MyAnimeList changes",
+            icon = R.drawable.ic_round_delete_24,
+            onClick = {
+                confirm(
+                    "Clear sync history?",
+                    "You won't be able to undo past syncs afterwards.",
+                    "Clear"
+                ) { inBackground("History cleared") { MalHistory.clear() } }
+            }
         )
 
         val strictness = Settings(
@@ -335,10 +367,11 @@ class MalSettingsActivity : AppCompatActivity() {
         )
 
         val list = arrayListOf(
-            queueItem, linkCenter, importWizard, strictness, recheck, autoCheck, showLight, wifiOnly,
+            queueItem, linkCenter, importWizard, historyItem, strictness, recheck, autoCheck, showLight, wifiOnly,
             imageSources, coverPriority, bannerPriority, clearImages,
             status, progress, score, dates, repeat, notes,
-            syncNow, retryFailed, clearQueue, resetLinks
+            syncNow, retryFailed, clearQueue, resetLinks,
+            keepHistory, clearHistory
         )
 
         binding.malSettingsRecyclerView.apply {
