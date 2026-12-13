@@ -7,6 +7,7 @@ import nox.kiwami.connections.mal.MalEntryUpdate
 import nox.kiwami.connections.mal.MalListStatus
 import nox.kiwami.connections.sync.SyncJob
 import nox.kiwami.connections.sync.SyncOrigin
+import nox.kiwami.connections.tracking.MalTracker
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 
@@ -66,6 +67,10 @@ object MalHistory {
         )
         prune()
     }
+
+    fun observe() = dao.observeAll(MalTracker.id)
+
+    suspend fun clear() = dao.deleteAll()
 
     suspend fun prune() {
         dao.deleteOlderThan(System.currentTimeMillis() - RETENTION_MS)

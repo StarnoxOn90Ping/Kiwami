@@ -218,6 +218,9 @@
             android:name=".connections.listimport.ImportWizardActivity"
             android:parentActivityName=".settings.MalSettingsActivity" />
         <activity
+            android:name=".connections.history.SyncHistoryActivity"
+            android:parentActivityName=".settings.MalSettingsActivity" />
+        <activity
             android:name=".settings.SettingsActivity"
             android:parentActivityName=".MainActivity" />
         <activity
