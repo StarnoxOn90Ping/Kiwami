@@ -110,6 +110,11 @@
     <string name="image_source_mal">MyAnimeList</string>
     <string name="image_source_kitsu">Kitsu</string>
     <string name="image_source_tmdb">TMDB</string>
+    <string name="image_priority_up">Move up</string>
+    <string name="image_priority_down">Move down</string>
+    <string name="image_priority_hint">The first checked source that has an image wins. Custom images always win. Changes apply the next time a title loads.</string>
+    <string name="image_priority_cover">Cover sources</string>
+    <string name="image_priority_banner">Banner sources</string>
     <string name="link_sync_title_switch">Sync this title</string>
     <string name="link_action_connect">Connect MyAnimeList</string>
     <string name="link_action_confirm">Confirm match</string>
