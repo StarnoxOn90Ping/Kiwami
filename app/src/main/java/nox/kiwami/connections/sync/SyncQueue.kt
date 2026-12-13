@@ -11,7 +11,11 @@ object SyncQueue {
 
     private val dao get() = LinkDatabase.get().syncJobs()
 
-    suspend fun enqueue(trackerId: String, update: ListUpdate) {
+    suspend fun enqueue(
+        trackerId: String,
+        update: ListUpdate,
+        origin: SyncOrigin = SyncOrigin.Sync
+    ) {
         val existing = dao.get(trackerId, update.mediaId)
         val incoming = SyncPayload.from(update)
         val merged = existing
@@ -28,7 +32,8 @@ object SyncQueue {
                 attempts = 0,
                 lastError = null,
                 queuedAt = existing?.queuedAt ?: now,
-                updatedAt = now
+                updatedAt = now,
+                origin = origin
             )
         )
     }

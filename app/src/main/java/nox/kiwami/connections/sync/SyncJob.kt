@@ -7,6 +7,8 @@ import nox.kiwami.connections.tracking.ListUpdate
 
 enum class SyncStatus { Pending, Waiting, Failed }
 
+enum class SyncOrigin { Sync, Import }
+
 @Serializable
 data class SyncPayload(
     val progress: Int? = null,
@@ -69,5 +71,6 @@ data class SyncJob(
     val attempts: Int,
     val lastError: String?,
     val queuedAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val origin: SyncOrigin? = null
 )

@@ -2,6 +2,7 @@ package nox.kiwami.connections.listimport
 
 import nox.kiwami.connections.links.LinkActions
 import nox.kiwami.connections.links.TrackerLinks
+import nox.kiwami.connections.sync.SyncOrigin
 import nox.kiwami.connections.sync.SyncQueue
 import nox.kiwami.connections.tracking.MalTracker
 
@@ -21,7 +22,11 @@ object ListImportApplier {
         var queued = 0
         for (push in plan.pushes) {
             val anilistId = push.entry.anilistId ?: continue
-            SyncQueue.enqueue(MalTracker.id, push.payload.toListUpdate(anilistId))
+            SyncQueue.enqueue(
+                MalTracker.id,
+                push.payload.toListUpdate(anilistId),
+                SyncOrigin.Import
+            )
             queued++
             done++
             if (done % PROGRESS_STEP == 0) onProgress(done, total)

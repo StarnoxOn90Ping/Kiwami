@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import nox.kiwami.connections.history.SyncHistoryDao
+import nox.kiwami.connections.history.SyncHistoryEntry
 import nox.kiwami.connections.sync.SyncJob
 import nox.kiwami.connections.sync.SyncJobDao
 import nox.kiwami.media.images.MediaImage
@@ -13,13 +15,16 @@ import nox.kiwami.media.images.MediaImageDao
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-@Database(entities = [TrackerLink::class, SyncJob::class, MediaImage::class], version = 4, exportSchema = true)
+@Database(entities = [TrackerLink::class, SyncJob::class, MediaImage::class, SyncHistoryEntry::class],
+    version = 5, exportSchema = true)
 abstract class LinkDatabase : RoomDatabase() {
     abstract fun links(): TrackerLinkDao
 
     abstract fun syncJobs(): SyncJobDao
 
     abstract fun mediaImages(): MediaImageDao
+
+    abstract fun syncHistory(): SyncHistoryDao
 
     companion object {
         @Volatile
@@ -67,10 +72,32 @@ abstract class LinkDatabase : RoomDatabase() {
             }
         }
 
+        private val migration4To5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE sync_jobs ADD COLUMN origin TEXT")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS sync_history (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "trackerId TEXT NOT NULL, " +
+                        "anilistId INTEGER NOT NULL, " +
+                        "remoteId INTEGER NOT NULL, " +
+                        "isAnime INTEGER NOT NULL, " +
+                        "title TEXT, " +
+                        "origin TEXT NOT NULL, " +
+                        "beforeJson TEXT, " +
+                        "afterJson TEXT, " +
+                        "undoable INTEGER NOT NULL, " +
+                        "undone INTEGER NOT NULL, " +
+                        "createdAt INTEGER NOT NULL, " +
+                        "undoneAt INTEGER)"
+                )
+            }
+        }
+
         private fun build(): LinkDatabase = Room.databaseBuilder(
             Injekt.get<Application>(),
             LinkDatabase::class.java,
             "kiwami_links.db"
-        ).addMigrations(migration1To2, migration2To3, migration3To4).build()
+        ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5).build()
     }
 }
