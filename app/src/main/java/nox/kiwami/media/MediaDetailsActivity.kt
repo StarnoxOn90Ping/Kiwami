@@ -46,6 +46,7 @@ import nox.kiwami.connections.links.LinkActions
 import nox.kiwami.connections.links.LinkSheetFragment
 import nox.kiwami.connections.links.LinkStateHolder
 import nox.kiwami.connections.mal.MalConfig
+import nox.kiwami.media.images.ImageSourceResolver
 import nox.kiwami.util.Logger
 import nox.kiwami.copyToClipboard
 import nox.kiwami.databinding.ActivityMediaBinding
@@ -238,9 +239,22 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 }
             }
         }
+    }
+
+    private fun runMediaBackgroundChecks(media: Media) {
+        if (media.id <= 0 || media.format?.startsWith("LOCAL") == true) return
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                LinkActions.ensureChecked(media.id, media.userPreferredName)
+                if (MalConfig.isConfigured) {
+                    LinkActions.ensureChecked(media.id, media.userPreferredName)
+                }
+                ImageSourceResolver.ensureResolved(
+                    media.id,
+                    media.anime != null,
+                    media.format,
+                    media.cover,
+                    media.banner
+                )
             } catch (e: Exception) {
                 Logger.log(e)
             }
@@ -402,6 +416,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         )
         binding.mediaStatus.text = media.status ?: ""
         setUpLinkLight(media)
+        runMediaBackgroundChecks(media)
 
         fun fav(media: Media):  PopImageButton? {
             return if (Anilist.userid != null) {

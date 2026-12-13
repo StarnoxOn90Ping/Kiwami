@@ -8,12 +8,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 
+data class TmdbArtwork(val poster: String?, val backdrop: String?)
+
 object TmdbService {
     private const val TAG = "TmdbService"
     private const val API_KEY = "926bf284e333aa31eba7658bca87200a"
     private const val BASE_URL = "https://api.themoviedb.org/3"
     private const val IMAGE_BASE_ORIGINAL = "https://image.tmdb.org/t/p/original"
     private const val IMAGE_BASE_W500 = "https://image.tmdb.org/t/p/w500"
+    private const val IMAGE_BASE_W1280 = "https://image.tmdb.org/t/p/w1280"
 
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
@@ -53,6 +56,36 @@ object TmdbService {
             Logger.log("$TAG: getClearLogo failed for $url: ${e.message}")
             null
         }
+    }
+
+    suspend fun getArtwork(tmdbId: Int, isMovie: Boolean = false): TmdbArtwork? =
+        withContext(Dispatchers.IO) {
+            if (tmdbId <= 0) return@withContext null
+            val type = if (isMovie) "movie" else "tv"
+            val url = "$BASE_URL/$type/$tmdbId/images?api_key=$API_KEY&include_image_language=en,null"
+            try {
+                val text = client.get(url).text
+                if (text.isBlank()) return@withContext null
+                val root = json.parseToJsonElement(text).jsonObject
+                val backdrop = firstPath(root["backdrops"]?.jsonArray, preferTextless = true)
+                val poster = firstPath(root["posters"]?.jsonArray, preferTextless = false)
+                TmdbArtwork(
+                    poster = poster?.let { "$IMAGE_BASE_W500$it" },
+                    backdrop = backdrop?.let { "$IMAGE_BASE_W1280$it" }
+                )
+            } catch (e: Exception) {
+                Logger.log("$TAG: getArtwork failed for $url: ${e.message}")
+                null
+            }
+        }
+
+    private fun firstPath(images: JsonArray?, preferTextless: Boolean): String? {
+        if (images.isNullOrEmpty()) return null
+        val wanted = if (preferTextless) null else "en"
+        val match = images.firstOrNull {
+            it.jsonObject["iso_639_1"]?.jsonPrimitive?.contentOrNull == wanted
+        } ?: images.first()
+        return match.jsonObject["file_path"]?.jsonPrimitive?.contentOrNull
     }
 
     suspend fun getEpisodeDetails(tmdbId: Int, season: Int = 1): Map<String, Episode>? = withContext(Dispatchers.IO) {
