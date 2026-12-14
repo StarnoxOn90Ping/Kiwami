@@ -1,5 +1,6 @@
 package nox.kiwami.home
 
+import androidx.core.view.isVisible
 import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -38,6 +39,9 @@ class LoginSheetFragment : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val activity = requireActivity()
+        val showSkip = arguments?.getBoolean("showSkip", true) ?: true
+        binding.loginSheetSkip.isVisible = showSkip
+        binding.loginSheetSkipDesc.isVisible = showSkip
         binding.loginSheetAnilist.setOnClickListener {
             dismiss()
             Anilist.loginIntent(activity)
@@ -55,5 +59,11 @@ class LoginSheetFragment : BottomSheetDialogFragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        fun newInstance(showSkip: Boolean = true) = LoginSheetFragment().apply {
+            arguments = Bundle().apply { putBoolean("showSkip", showSkip) }
+        }
     }
 }

@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import nox.kiwami.home.LoginSheetFragment
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -109,7 +110,7 @@ class SettingsAccountActivity : AppCompatActivity() {
                 settingsAnilistScrim.visibility = View.GONE
                 settingsAnilistLogin.setText(R.string.login)
                 settingsAnilistLogin.setOnClickListener {
-                    Anilist.loginIntent(context)
+                    LoginSheetFragment.newInstance(false).show(supportFragmentManager, "login_sheet")
                 }
             }
 
