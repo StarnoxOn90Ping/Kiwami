@@ -52,7 +52,7 @@ while IFS= read -r subject; do
   sections[$heading]+="$line"$'\n'
 done < <(git log --no-merges --pretty=tformat:%s $limit "$range")
 
-echo "## What's changed"
+echo "## What's New"
 for heading in "${order[@]}"; do
   if [ -n "${sections[$heading]:-}" ]; then
     printf '\n### %s\n%s' "$heading" "${sections[$heading]}"
