@@ -6,6 +6,7 @@ object TrackerHub {
     private val trackers: List<Tracker> = listOf(AnilistTracker, MalTracker, LocalTracker)
 
     suspend fun save(update: ListUpdate) {
+        ListSources.invalidate()
         for (tracker in trackers) {
             tracker.saveEntry(update)
         }

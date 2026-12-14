@@ -14,6 +14,19 @@ object MalHomeRows {
         "id idMal type isAdult status chapters episodes nextAiringEpisode{episode} meanScore " +
                 "isFavourite format bannerImage coverImage{large} title{english romaji userPreferred}"
 
+    suspend fun loadAll(isAnime: Boolean): List<MediaList> {
+        val items = when (val result = MalApi.getList(isAnime)) {
+            is MalResult.Success -> result.value
+            is MalResult.Failure -> {
+                Logger.log("MalHomeRows: full list fetch failed (${result.code}): ${result.message}")
+                return emptyList()
+            }
+        }
+        if (items.isEmpty()) return emptyList()
+        val found = lookup(items.map { it.node.id }, isAnime)
+        return items.mapNotNull { toMediaList(it, found[it.node.id], isAnime) }
+    }
+
     suspend fun load(isAnime: Boolean, malStatus: String): List<MediaList> {
         val items = when (val result = MalApi.getListByStatus(isAnime, malStatus)) {
             is MalResult.Success -> result.value
@@ -28,7 +41,7 @@ object MalHomeRows {
         return items.mapNotNull { toMediaList(it, found[it.node.id], isAnime) }
     }
 
-    private suspend fun lookup(malIds: List<Int>, isAnime: Boolean): Map<Int, Media> {
+    internal suspend fun lookup(malIds: List<Int>, isAnime: Boolean): Map<Int, Media> {
         val type = if (isAnime) "ANIME" else "MANGA"
         val found = mutableMapOf<Int, Media>()
         malIds.chunked(LOOKUP_SIZE).forEach { chunk ->
@@ -44,7 +57,7 @@ object MalHomeRows {
         return found
     }
 
-    private fun toMediaList(item: MalListItem, media: Media?, isAnime: Boolean): MediaList? {
+    internal fun toMediaList(item: MalListItem, media: Media?, isAnime: Boolean): MediaList? {
         if (media == null) return null
         val status = item.listStatus
         val repeating = if (isAnime) status?.isRewatching == true else status?.isRereading == true

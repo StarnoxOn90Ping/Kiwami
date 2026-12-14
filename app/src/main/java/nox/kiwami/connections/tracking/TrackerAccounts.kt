@@ -24,6 +24,8 @@ object TrackerAccounts {
 
     val localActive: Boolean get() = primary == PrimaryTracker.Local && guestMode
 
+    val hasLibrary: Boolean get() = Anilist.userid != null || malConnected || localActive
+
     val canSaveProgress: Boolean get() = Anilist.userid != null || malConnected || localActive
 
     @get:StringRes

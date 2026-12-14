@@ -1,5 +1,7 @@
 package nox.kiwami.connections.anilist
 
+import nox.kiwami.connections.tracking.ListSources
+import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.connections.anilist.api.FeedResponse
 import nox.kiwami.connections.anilist.api.NotificationResponse
 import nox.kiwami.connections.anilist.api.Query
@@ -65,7 +67,9 @@ class AnilistQueries {
         anime: Boolean,
         userId: Int,
         sortOrder: String? = null
-    ): MutableMap<String, ArrayList<Media>> = profileQueries.getMediaLists(anime, userId, sortOrder)
+    ): MutableMap<String, ArrayList<Media>> =
+        if (TrackerAccounts.anilistConnected) profileQueries.getMediaLists(anime, userId, sortOrder)
+        else ListSources.mediaLists(anime, sortOrder)
 
     suspend fun getGenresAndTags(): Boolean = searchQueries.getGenresAndTags()
 

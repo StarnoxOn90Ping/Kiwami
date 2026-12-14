@@ -13,6 +13,13 @@ import nox.kiwami.util.Logger
 object LocalHomeRows {
     private const val LIMIT = 50
 
+    suspend fun loadAll(isAnime: Boolean): List<MediaList> {
+        val entries = LinkDatabase.get().localList().getAll().filter { it.isAnime == isAnime }
+        if (entries.isEmpty()) return emptyList()
+        val found = lookup(entries.map { it.anilistId }, isAnime)
+        return entries.mapNotNull { toMediaList(it, found[it.anilistId]) }
+    }
+
     suspend fun load(isAnime: Boolean, statuses: List<String>): List<MediaList> {
         val entries = LinkDatabase.get().localList().byStatus(isAnime, statuses, LIMIT)
         if (entries.isEmpty()) return emptyList()
@@ -22,15 +29,18 @@ object LocalHomeRows {
 
     private suspend fun lookup(ids: List<Int>, isAnime: Boolean): Map<Int, Media> {
         val type = if (isAnime) "ANIME" else "MANGA"
-        val query = "{Page(page:1,perPage:$LIMIT){media(id_in:[${ids.joinToString(",")}]," +
-                "type:$type){${MalHomeRows.MEDIA_FIELDS}}}}"
-        return try {
-            executeQuery<Query.Page>(query, force = true)?.data?.page?.media.orEmpty()
-                .associateBy { it.id }
-        } catch (e: Exception) {
-            Logger.log(e)
-            emptyMap()
+        val found = mutableMapOf<Int, Media>()
+        ids.chunked(LIMIT).forEach { chunk ->
+            val query = "{Page(page:1,perPage:$LIMIT){media(id_in:[${chunk.joinToString(",")}]," +
+                    "type:$type){${MalHomeRows.MEDIA_FIELDS}}}}"
+            try {
+                executeQuery<Query.Page>(query, force = true)?.data?.page?.media.orEmpty()
+                    .forEach { found[it.id] = it }
+            } catch (e: Exception) {
+                Logger.log(e)
+            }
         }
+        return found
     }
 
     private fun toMediaList(entry: LocalListEntry, media: Media?): MediaList? {
