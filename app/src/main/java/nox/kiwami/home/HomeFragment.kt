@@ -197,7 +197,7 @@ class HomeFragment : Fragment() {
                 binding.homeUserDataContainer.visibility = View.VISIBLE
                 binding.homeAnimeList.visibility = View.VISIBLE
                 binding.homeMangaList.visibility = View.VISIBLE
-                if (!TrackerAccounts.anilistConnected) binding.homeListContainer.visibility = View.GONE
+                if (!TrackerAccounts.hasLibrary) binding.homeListContainer.visibility = View.GONE
                 if (!introPlayed) {
                     introPlayed = true
                     binding.homeUserAvatarContainer.startAnimation(setSlideUp())
