@@ -2,6 +2,8 @@ package nox.kiwami.connections.anilist
 
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist.executeQuery
+import nox.kiwami.connections.mal.MalHomeRows
+import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.connections.anilist.api.Activity
 import nox.kiwami.connections.anilist.api.MediaEdge
 import nox.kiwami.connections.anilist.api.MediaList
@@ -342,12 +344,14 @@ class AnilistHomeQueries {
 
         val continueBarOn = toShow.getOrElse(9) { true }
         val queries = mutableListOf<String>()
-        if (toShow.getOrNull(0) == true || continueBarOn) {
+        val useAnilist = TrackerAccounts.anilistConnected
+        val useMal = !useAnilist && TrackerAccounts.malConnected
+        if (useAnilist && (toShow.getOrNull(0) == true || continueBarOn)) {
             queries.add("""currentAnime: ${continueMediaQuery("ANIME", "CURRENT")}""")
             queries.add("""repeatingAnime: ${continueMediaQuery("ANIME", "REPEATING")}""")
         }
-        if (toShow.getOrNull(1) == true) queries.add("""favoriteAnime: ${favMediaQuery(true, 1)}""")
-        if (toShow.getOrNull(2) == true) queries.add(
+        if (useAnilist && toShow.getOrNull(1) == true) queries.add("""favoriteAnime: ${favMediaQuery(true, 1)}""")
+        if (useAnilist && toShow.getOrNull(2) == true) queries.add(
             """plannedAnime: ${
                 continueMediaQuery(
                     "ANIME",
@@ -355,11 +359,11 @@ class AnilistHomeQueries {
                 )
             }"""
         )
-        if (toShow.getOrNull(3) == true) {
+        if (useAnilist && toShow.getOrNull(3) == true) {
             queries.add("""currentManga: ${continueMediaQuery("MANGA", "CURRENT")}""")
             queries.add("""repeatingManga: ${continueMediaQuery("MANGA", "REPEATING")}""")
         }
-        if (toShow.getOrNull(4) == true) queries.add(
+        if (useAnilist && toShow.getOrNull(4) == true) queries.add(
             """favoriteManga: ${
                 favMediaQuery(
                     false,
@@ -367,7 +371,7 @@ class AnilistHomeQueries {
                 )
             }"""
         )
-        if (toShow.getOrNull(5) == true) queries.add(
+        if (useAnilist && toShow.getOrNull(5) == true) queries.add(
             """plannedManga: ${
                 continueMediaQuery(
                     "MANGA",
@@ -379,11 +383,11 @@ class AnilistHomeQueries {
             queries.add("""recommendationQuery: ${recommendationQuery("RATING_DESC", 1, 50)}""")
             queries.add("""recommendationQueryNew: ${recommendationQuery("ID_DESC", 1, 50)}""")
         }
-        if (toShow.getOrNull(8) == true) {
+        if (useAnilist && toShow.getOrNull(8) == true) {
             queries.add("""missingSequelsCompletedQuery: ${missingSequelsCompletedSourceQuery()}""")
             queries.add("""missingSequelsAllListQuery: ${missingSequelsAllListSourceQuery()}""")
         }
-        if (queries.isEmpty() && toShow.getOrNull(8) != true) {
+        if (queries.isEmpty() && toShow.getOrNull(8) != true && !useMal) {
             return mutableMapOf("hidden" to arrayListOf())
         }
 
@@ -434,6 +438,39 @@ class AnilistHomeQueries {
             response?.data?.plannedManga?.lists?.flatMap { it.entries ?: emptyList() }?.reversed(),
             null
         )
+
+        if (useMal) {
+            coroutineScope {
+                val animeNow = if (toShow.getOrNull(0) == true || continueBarOn) {
+                    async { MalHomeRows.load(true, "watching") }
+                } else null
+                val animePlanned = if (toShow.getOrNull(2) == true) {
+                    async { MalHomeRows.load(true, "plan_to_watch") }
+                } else null
+                val mangaNow = if (toShow.getOrNull(3) == true) {
+                    async { MalHomeRows.load(false, "reading") }
+                } else null
+                val mangaPlanned = if (toShow.getOrNull(5) == true) {
+                    async { MalHomeRows.load(false, "plan_to_read") }
+                } else null
+                animeNow?.let {
+                    returnMap["currentAnime"] =
+                        continueRow("Anime", it.await(), null, removeList, hidePrivate, removedMedia)
+                }
+                animePlanned?.let {
+                    returnMap["currentAnimePlanned"] =
+                        continueRow("AnimePlanned", it.await(), null, removeList, hidePrivate, removedMedia)
+                }
+                mangaNow?.let {
+                    returnMap["currentManga"] =
+                        continueRow("Manga", it.await(), null, removeList, hidePrivate, removedMedia)
+                }
+                mangaPlanned?.let {
+                    returnMap["currentMangaPlanned"] =
+                        continueRow("MangaPlanned", it.await(), null, removeList, hidePrivate, removedMedia)
+                }
+            }
+        }
 
         fun processFavorites(type: String, favorites: List<MediaEdge>?) {
             val returnArray = arrayListOf<Media>()
