@@ -619,6 +619,10 @@
     <string name="error_loading_data">Error loading data %1$s</string>
     <string name="saved_to_path">Saved to:\n%s</string>
     <string name="setting_progress">Setting progress to %1$d</string>
+    <string name="comments_try_again">Try again</string>
+    <string name="comments_connect_title">Connect AniList to comment</string>
+    <string name="comments_connect_subtitle">Comments use your AniList account. Connecting it also makes AniList your main list.</string>
+    <string name="comments_connect_action">Connect AniList</string>
     <string name="login_tracker_account">Connect a tracker account to save your progress</string>
     <string name="login_anilist_account">Please Login into AniList account!</string>
     <string name="congrats_vro">Congrats Vro</string>

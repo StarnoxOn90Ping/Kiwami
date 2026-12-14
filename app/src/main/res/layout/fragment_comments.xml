@@ -131,7 +131,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:fontFamily="@font/poppins_bold"
-                android:text="Try again"
+                android:text="@string/comments_try_again"
                 android:textColor="#1A1A1A"
                 android:textSize="14sp"
                 tools:ignore="HardcodedText" />

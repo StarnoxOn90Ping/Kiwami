@@ -65,6 +65,8 @@ import java.util.TimeZone
 
 @SuppressLint("ClickableViewAccessibility")
 class CommentsFragment : Fragment() {
+
+    private var needsAnilistLogin = false
     private var _binding: FragmentCommentsBinding? = null
     val binding get() = _binding!!
     val activity: MediaDetailsActivity get() = requireActivity() as MediaDetailsActivity
@@ -159,7 +161,9 @@ class CommentsFragment : Fragment() {
         binding.commentsRetry.setOnClickListener {
             if (!reloadComments()) shake(binding.commentsOfflineText)
         }
-        binding.commentsEmptyAction.setOnClickListener { reloadComments() }
+        binding.commentsEmptyAction.setOnClickListener {
+            if (needsAnilistLogin) Anilist.loginIntent(requireActivity()) else reloadComments()
+        }
 
         binding.commentsList.adapter = adapter
         binding.commentsList.layoutManager = LinearLayoutManager(activity)
@@ -717,8 +721,14 @@ class CommentsFragment : Fragment() {
 
     private fun showSignInProblem() {
         val loggedIn = PrefManager.getVal(PrefName.AnilistToken, null as String?) != null
+        needsAnilistLogin = !loggedIn
         if (!loggedIn) {
-            showEmptyState("Log in to see comments", "Sign in with AniList to read and post comments.")
+            showEmptyState(
+                getString(R.string.comments_connect_title),
+                getString(R.string.comments_connect_subtitle),
+                true,
+                R.string.comments_connect_action
+            )
         } else {
             showEmptyState(
                 "Couldn\u2019t sign in to comments",
@@ -734,10 +744,16 @@ class CommentsFragment : Fragment() {
         ).setDuration(420).start()
     }
 
-    private fun showEmptyState(title: String, subtitle: String, retry: Boolean = false) {
+    private fun showEmptyState(
+        title: String,
+        subtitle: String,
+        retry: Boolean = false,
+        actionText: Int = R.string.comments_try_again
+    ) {
         val state = binding.commentsEmptyState
         binding.commentsEmptyTitle.text = title
         binding.commentsEmptySubtitle.text = subtitle
+        binding.commentsEmptyAction.setText(actionText)
         binding.commentsEmptyAction.visibility = if (retry) View.VISIBLE else View.GONE
         state.animate().cancel()
         state.visibility = View.VISIBLE
