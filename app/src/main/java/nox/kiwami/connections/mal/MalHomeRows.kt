@@ -17,10 +17,14 @@ object MalHomeRows {
     suspend fun load(isAnime: Boolean, malStatus: String): List<MediaList> {
         val items = when (val result = MalApi.getListByStatus(isAnime, malStatus)) {
             is MalResult.Success -> result.value
-            is MalResult.Failure -> return emptyList()
+            is MalResult.Failure -> {
+                Logger.log("MalHomeRows: $malStatus fetch failed (${result.code}): ${result.message}")
+                return emptyList()
+            }
         }
         if (items.isEmpty()) return emptyList()
         val found = lookup(items.map { it.node.id }, isAnime)
+        Logger.log("MalHomeRows: matched ${found.size} of ${items.size} $malStatus titles")
         return items.mapNotNull { toMediaList(it, found[it.node.id], isAnime) }
     }
 

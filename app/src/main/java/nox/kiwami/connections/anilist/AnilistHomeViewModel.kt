@@ -1,5 +1,6 @@
 package nox.kiwami.connections.anilist
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -121,6 +122,10 @@ class AnilistHomeViewModel : ViewModel() {
 
     fun getUserStatus(): LiveData<ArrayList<User>?> = userStatus
     suspend fun initUserStatus(forceRefresh: Boolean = false) {
+        if (!TrackerAccounts.anilistConnected) {
+            userStatus.postValue(arrayListOf())
+            return
+        }
         val keepIfSame = !forceRefresh && userStatus.value != null
         val before = userStatus.value?.let { userStatusSignature(it) }
         if (!keepIfSame) {

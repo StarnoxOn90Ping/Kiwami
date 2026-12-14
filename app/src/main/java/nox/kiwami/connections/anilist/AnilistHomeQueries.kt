@@ -201,7 +201,8 @@ class AnilistHomeQueries {
     }
 
     private fun recommendationQuery(sort: String = "RATING_DESC", page: Int = 1, perPage: Int = 50): String {
-        return """ Page(page: $page, perPage:$perPage) { $standardPageInformation recommendations(sort: $sort, onList: true) { rating userRating mediaRecommendation { id idMal isAdult mediaListEntry { progress progressVolumes private score(format:POINT_100) status } chapters volumes isFavourite format episodes nextAiringEpisode {episode} popularity meanScore isFavourite format title {english romaji userPreferred } type status(version: 2) bannerImage coverImage { large } description genres tags { name isMediaSpoiler } } } } """
+        val onListFilter = if (TrackerAccounts.anilistConnected) ", onList: true" else ""
+        return """ Page(page: $page, perPage:$perPage) { $standardPageInformation recommendations(sort: $sort$onListFilter) { rating userRating mediaRecommendation { id idMal isAdult mediaListEntry { progress progressVolumes private score(format:POINT_100) status } chapters volumes isFavourite format episodes nextAiringEpisode {episode} popularity meanScore isFavourite format title {english romaji userPreferred } type status(version: 2) bannerImage coverImage { large } description genres tags { name isMediaSpoiler } } } } """
     }
 
     suspend fun getRecommendations(page: Int, perPage: Int = 50): Pair<ArrayList<Media>, Boolean> {
@@ -399,7 +400,7 @@ class AnilistHomeQueries {
             val query = "{${queries.joinToString(",")}}"
             executeQuery<Query.HomePageMedia>(query, show = true)
         }
-        if (queries.isNotEmpty() && response == null) {
+        if (queries.isNotEmpty() && response == null && !useMal && !useLocal) {
             return emptyMap()
         }
 
