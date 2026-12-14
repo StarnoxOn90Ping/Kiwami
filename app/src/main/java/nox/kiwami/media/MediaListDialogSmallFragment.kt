@@ -218,7 +218,8 @@ class MediaListDialogSmallFragment : BottomSheetDialogFragment() {
                         progressVolumes = progressVolumes,
                         score = score,
                         status = status,
-                        private = media.isListPrivate
+                        private = media.isListPrivate,
+                        isAnime = media.anime != null
                     )
                 }
                 if (remove == true) {

@@ -314,7 +314,8 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                                     private = media?.isListPrivate ?: false,
                                     startedAt = startD,
                                     completedAt = endD,
-                                    customList = media?.inCustomListsOf?.mapNotNull { if (it.value) it.key else null }
+                                    customList = media?.inCustomListsOf?.mapNotNull { if (it.value) it.key else null },
+                                    isAnime = media?.anime != null
                                 )
                             }
                         }
