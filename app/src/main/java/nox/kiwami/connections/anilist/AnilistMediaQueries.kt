@@ -1,5 +1,6 @@
 package nox.kiwami.connections.anilist
 
+import nox.kiwami.connections.mal.MalMediaStatus
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist.authorRoles
 import nox.kiwami.connections.anilist.Anilist.executeQuery
@@ -472,6 +473,7 @@ class AnilistMediaQueries {
             }
             awaitAll(anilist)
         }
+        MalMediaStatus.apply(media)
         return media
     }
 
