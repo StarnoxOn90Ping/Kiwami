@@ -73,6 +73,13 @@ object MalApi {
         }
     }
 
+    suspend fun getUser(): MalResult<MalUser> {
+        val url = baseUrl.newBuilder()
+            .addPathSegments("users/@me")
+            .build()
+        return send { authed(it, url).get().build() }.decoded()
+    }
+
     suspend fun getMedia(id: Int, isAnime: Boolean): MalResult<MalMedia> {
         val url = baseUrl.newBuilder()
             .addPathSegments("${kind(isAnime)}/$id")

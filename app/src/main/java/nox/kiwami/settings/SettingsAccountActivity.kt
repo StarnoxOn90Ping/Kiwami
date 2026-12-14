@@ -1,5 +1,9 @@
 package nox.kiwami.settings
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import nox.kiwami.blurImage
+import nox.kiwami.connections.mal.MalProfile
 import nox.kiwami.home.LoginSheetFragment
 import android.content.Intent
 import android.graphics.Color
@@ -70,6 +74,8 @@ class SettingsAccountActivity : AppCompatActivity() {
             }
         }
     }
+
+    private var malProfileRequested = false
 
     private fun refreshPills() {
         val context = this
@@ -188,26 +194,44 @@ class SettingsAccountActivity : AppCompatActivity() {
             if (MalConfig.isConfigured) {
                 settingsMalCard.visibility = View.VISIBLE
                 if (MalAuth.isLoggedIn) {
-                    settingsMalStatus.setText(R.string.mal_connected)
                     settingsMalLogin.setText(R.string.logout)
                     settingsMalLogin.setOnClickListener {
                         MalAuth.logout()
+                        MalProfile.clear()
+                        restartMainActivity.isEnabled = true
                         refreshPills()
+                        refreshSettingsList()
                     }
-                    settingsMalSync.visibility = View.VISIBLE
-                    settingsMalSync.setOnCheckedChangeListener(null)
-                    settingsMalSync.isChecked = PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled)
-                    settingsMalSync.setOnCheckedChangeListener { _, checked ->
-                        PrefManager.setVal(PrefName.MalSyncEnabled, checked)
-                        if (checked) MalSyncWorker.enqueueFlush(applicationContext)
+                    settingsMalUsername.visibility = View.VISIBLE
+                    settingsMalUsername.text = MalProfile.name ?: getString(R.string.mal_title)
+                    val picture = MalProfile.picture
+                    if (picture != null) {
+                        settingsMalAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+                        settingsMalAvatar.loadImage(picture)
+                        settingsMalBanner.visibility = View.VISIBLE
+                        settingsMalScrim.visibility = View.VISIBLE
+                        blurImage(settingsMalBanner, picture)
+                    } else {
+                        settingsMalAvatar.setImageResource(R.drawable.ic_round_person_24)
+                        settingsMalBanner.visibility = View.GONE
+                        settingsMalScrim.visibility = View.GONE
+                    }
+                    if (MalProfile.name == null && !malProfileRequested) {
+                        malProfileRequested = true
+                        lifecycleScope.launch {
+                            val loaded = withContext(Dispatchers.IO) { MalProfile.refresh() }
+                            if (loaded) refreshPills()
+                        }
                     }
                 } else {
-                    settingsMalStatus.setText(R.string.mal_not_connected)
+                    settingsMalAvatar.setImageResource(R.drawable.ic_round_person_24)
+                    settingsMalUsername.visibility = View.GONE
+                    settingsMalBanner.visibility = View.GONE
+                    settingsMalScrim.visibility = View.GONE
                     settingsMalLogin.setText(R.string.login)
                     settingsMalLogin.setOnClickListener {
                         MalAuth.startLogin(context)
                     }
-                    settingsMalSync.visibility = View.GONE
                 }
             } else {
                 settingsMalCard.visibility = View.GONE

@@ -78,3 +78,10 @@ data class MalEntryUpdate(
     val startDate: String? = null,
     val finishDate: String? = null
 )
+
+@Serializable
+data class MalUser(
+    val id: Int,
+    val name: String,
+    val picture: String? = null
+)
