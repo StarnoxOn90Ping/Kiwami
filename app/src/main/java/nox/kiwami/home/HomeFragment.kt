@@ -120,11 +120,6 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val scope = viewLifecycleOwner.lifecycleScope
-        binding.homeGuestSignIn.apply {
-            isVisible = !TrackerAccounts.anilistConnected && !TrackerAccounts.malConnected
-            updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = statusBarHeight + 12.toPx }
-            setOnClickListener { LoginSheetFragment().show(parentFragmentManager, "login_sheet") }
-        }
         viewLifecycleOwner.lifecycleScope.launch {
             if (TrackerAccounts.primary == PrimaryTracker.Local) return@launch
             val count = withContext(Dispatchers.IO) { LinkDatabase.get().localList().count() }

@@ -8,7 +8,6 @@
 
     <string name="login">Login</string>
     <string name="logout">Logout</string>
-    <string name="home_sign_in">Sign in</string>
     <string name="login_sheet_title">Connect an account</string>
     <string name="login_sheet_subtitle">Pick where your lists live. You can add more later in Settings.</string>
     <string name="login_sheet_anilist_desc">Lists, social features and comments</string>
