@@ -10,7 +10,7 @@ import java.time.OffsetDateTime
 
 object MalHomeRows {
     private const val LOOKUP_SIZE = 50
-    private const val MEDIA_FIELDS =
+    internal const val MEDIA_FIELDS =
         "id idMal type isAdult status chapters episodes nextAiringEpisode{episode} meanScore " +
                 "isFavourite format bannerImage coverImage{large} title{english romaji userPreferred}"
 

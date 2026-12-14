@@ -1,5 +1,6 @@
 package nox.kiwami.connections.anilist
 
+import nox.kiwami.connections.local.LocalHomeRows
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist.executeQuery
 import nox.kiwami.connections.mal.MalHomeRows
@@ -346,6 +347,7 @@ class AnilistHomeQueries {
         val queries = mutableListOf<String>()
         val useAnilist = TrackerAccounts.anilistConnected
         val useMal = !useAnilist && TrackerAccounts.malConnected
+        val useLocal = TrackerAccounts.localActive
         if (useAnilist && (toShow.getOrNull(0) == true || continueBarOn)) {
             queries.add("""currentAnime: ${continueMediaQuery("ANIME", "CURRENT")}""")
             queries.add("""repeatingAnime: ${continueMediaQuery("ANIME", "REPEATING")}""")
@@ -387,7 +389,7 @@ class AnilistHomeQueries {
             queries.add("""missingSequelsCompletedQuery: ${missingSequelsCompletedSourceQuery()}""")
             queries.add("""missingSequelsAllListQuery: ${missingSequelsAllListSourceQuery()}""")
         }
-        if (queries.isEmpty() && toShow.getOrNull(8) != true && !useMal) {
+        if (queries.isEmpty() && toShow.getOrNull(8) != true && !useMal && !useLocal) {
             return mutableMapOf("hidden" to arrayListOf())
         }
 
@@ -439,19 +441,22 @@ class AnilistHomeQueries {
             null
         )
 
-        if (useMal) {
+        if (useMal || useLocal) {
+            suspend fun listRows(isAnime: Boolean, malStatus: String, localStatuses: List<String>) =
+                if (useMal) MalHomeRows.load(isAnime, malStatus)
+                else LocalHomeRows.load(isAnime, localStatuses)
             coroutineScope {
                 val animeNow = if (toShow.getOrNull(0) == true || continueBarOn) {
-                    async { MalHomeRows.load(true, "watching") }
+                    async { listRows(true, "watching", listOf("CURRENT", "REPEATING")) }
                 } else null
                 val animePlanned = if (toShow.getOrNull(2) == true) {
-                    async { MalHomeRows.load(true, "plan_to_watch") }
+                    async { listRows(true, "plan_to_watch", listOf("PLANNING")) }
                 } else null
                 val mangaNow = if (toShow.getOrNull(3) == true) {
-                    async { MalHomeRows.load(false, "reading") }
+                    async { listRows(false, "reading", listOf("CURRENT", "REPEATING")) }
                 } else null
                 val mangaPlanned = if (toShow.getOrNull(5) == true) {
-                    async { MalHomeRows.load(false, "plan_to_read") }
+                    async { listRows(false, "plan_to_read", listOf("PLANNING")) }
                 } else null
                 animeNow?.let {
                     returnMap["currentAnime"] =

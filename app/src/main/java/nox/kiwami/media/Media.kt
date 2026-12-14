@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import nox.kiwami.connections.links.LinkDatabase
 import nox.kiwami.connections.mal.MalResult
 import nox.kiwami.connections.mal.MalApi
 import nox.kiwami.connections.tracking.PrimaryTracker
@@ -238,6 +239,13 @@ fun Media?.deleteFromList(
     scope.launch {
         withContext(Dispatchers.IO) {
             this@deleteFromList?.let { media ->
+                if (TrackerAccounts.localActive) {
+                    LinkDatabase.get().localList().delete(media.id)
+                    val removeList = PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
+                    PrefManager.setCustomVal("removeList", removeList.minus(media.id.toString()))
+                    onSuccess()
+                    return@let
+                }
                 if (TrackerAccounts.primary == PrimaryTracker.Mal) {
                     val malId = media.idMAL
                     if (malId == null) {
