@@ -16,6 +16,7 @@ import java.io.IOException
 object MalApi {
     private const val MAX_ATTEMPTS = 3
     private const val PAGE_SIZE = 100
+    private const val HOME_LIMIT = 50
     private const val MAX_OFFSET = 20000
     private const val DEFAULT_BACKOFF_MS = 5000L
 
@@ -51,6 +52,25 @@ object MalApi {
             offset += PAGE_SIZE
         }
         return MalResult.Success(items)
+    }
+
+    suspend fun getListByStatus(
+        isAnime: Boolean,
+        status: String,
+        limit: Int = HOME_LIMIT
+    ): MalResult<List<MalListItem>> {
+        val url = baseUrl.newBuilder()
+            .addPathSegments("users/@me/${kind(isAnime)}list")
+            .addQueryParameter("status", status)
+            .addQueryParameter("sort", "list_updated_at")
+            .addQueryParameter("fields", "list_status")
+            .addQueryParameter("limit", limit.toString())
+            .addQueryParameter("nsfw", "true")
+            .build()
+        return when (val result = send { authed(it, url).get().build() }.decoded<MalListPage>()) {
+            is MalResult.Success -> MalResult.Success(result.value.data)
+            is MalResult.Failure -> result
+        }
     }
 
     suspend fun getMedia(id: Int, isAnime: Boolean): MalResult<MalMedia> {
