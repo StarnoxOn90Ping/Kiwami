@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import android.app.Dialog
 import android.os.Bundle
 import android.text.InputFilter.LengthFilter
@@ -243,7 +244,8 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     }
                 }
 
-                binding.mediaListPrivate.visibility = View.VISIBLE
+                binding.mediaListPrivate.visibility =
+                    if (TrackerAccounts.anilistConnected) View.VISIBLE else View.GONE
                 binding.mediaListPrivate.isChecked = media?.isListPrivate ?: false
                 binding.mediaListPrivate.setOnCheckedChangeListener { _, checked ->
                     media?.isListPrivate = checked

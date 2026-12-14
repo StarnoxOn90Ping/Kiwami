@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.graphics.drawable.Drawable
@@ -570,10 +571,10 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 binding.mediaAddToList.setText(R.string.add_list)
             }
             binding.mediaAddToList.setOnClickListener {
-                if (Anilist.userid != null) {
+                if (TrackerAccounts.canSaveProgress) {
                     if (supportFragmentManager.findFragmentByTag("dialog") == null)
                         MediaListDialogFragment().show(supportFragmentManager, "dialog")
-                } else snackString(getString(R.string.please_login_anilist))
+                } else snackString(getString(TrackerAccounts.notConnectedMessage))
             }
             binding.mediaAddToList.setOnLongClickListener {
                 PrefManager.setCustomVal(

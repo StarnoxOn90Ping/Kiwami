@@ -1,5 +1,9 @@
 package nox.kiwami.media
 
+import nox.kiwami.connections.mal.MalResult
+import nox.kiwami.connections.mal.MalApi
+import nox.kiwami.connections.tracking.PrimaryTracker
+import nox.kiwami.connections.tracking.TrackerAccounts
 import android.graphics.Bitmap
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.api.FuzzyDate
@@ -234,6 +238,24 @@ fun Media?.deleteFromList(
     scope.launch {
         withContext(Dispatchers.IO) {
             this@deleteFromList?.let { media ->
+                if (TrackerAccounts.primary == PrimaryTracker.Mal) {
+                    val malId = media.idMAL
+                    if (malId == null) {
+                        onNotFound()
+                        return@let
+                    }
+                    when (val result = MalApi.deleteEntry(malId, media.anime != null)) {
+                        is MalResult.Success -> {
+                            val removeList =
+                                PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
+                            PrefManager.setCustomVal("removeList", removeList.minus(media.id.toString()))
+                            onSuccess()
+                        }
+
+                        is MalResult.Failure -> onError(Exception(result.message ?: "MyAnimeList error"))
+                    }
+                    return@let
+                }
                 val _id = id ?: Anilist.query.userMediaDetails(media).userListId
                 _id?.let { listId ->
                     try {
