@@ -3,7 +3,7 @@ package nox.kiwami.connections.tracking
 import nox.kiwami.connections.anilist.api.FuzzyDate
 
 object TrackerHub {
-    private val trackers: List<Tracker> = listOf(AnilistTracker, MalTracker)
+    private val trackers: List<Tracker> = listOf(AnilistTracker, MalTracker, LocalTracker)
 
     suspend fun save(update: ListUpdate) {
         for (tracker in trackers) {

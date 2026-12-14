@@ -1,5 +1,7 @@
 package nox.kiwami.connections.tracking
 
+import nox.kiwami.settings.saving.PrefName
+import nox.kiwami.settings.saving.PrefManager
 import androidx.annotation.StringRes
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
@@ -18,7 +20,11 @@ object TrackerAccounts {
             else -> PrimaryTracker.Local
         }
 
-    val canSaveProgress: Boolean get() = Anilist.userid != null || malConnected
+    val guestMode: Boolean get() = PrefManager.getVal<Boolean>(PrefName.GuestMode)
+
+    val localActive: Boolean get() = primary == PrimaryTracker.Local && guestMode
+
+    val canSaveProgress: Boolean get() = Anilist.userid != null || malConnected || localActive
 
     @get:StringRes
     val notConnectedMessage: Int

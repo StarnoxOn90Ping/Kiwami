@@ -14,7 +14,7 @@
     <string name="login_sheet_anilist_desc">Lists, social features and comments</string>
     <string name="login_sheet_mal_desc">Sync your MyAnimeList lists</string>
     <string name="login_sheet_skip">Skip for now</string>
-    <string name="login_sheet_skip_desc">Browse without an account. Saving progress needs an account for now.</string>
+    <string name="login_sheet_skip_desc">Browse without an account. Your progress stays on this phone.</string>
     <string name="mal_not_configured">MyAnimeList isn\'t set up in this build</string>
     <string name="mal_login_success">Connected to MyAnimeList</string>
     <string name="mal_login_failed">MyAnimeList login failed</string>
