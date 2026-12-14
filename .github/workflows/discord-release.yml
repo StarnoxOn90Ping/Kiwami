@@ -57,7 +57,7 @@ jobs:
                 title: $title,
                 url: $url,
                 description: (
-                  "*" + $tagline + "*\n\n## What’s New\n" +
+                  "*" + $tagline + "*\n\n" +
                   (
                     if $body == ""
                     then "No release notes provided. View the GitHub release for details."
