@@ -1,5 +1,10 @@
 package nox.kiwami.home
 
+import kotlinx.coroutines.CoroutineScope
+import nox.kiwami.connections.tracking.PrimaryTracker
+import nox.kiwami.connections.local.LocalListUploader
+import nox.kiwami.connections.links.LinkDatabase
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import nox.kiwami.calendar.CalendarRepository
 import android.animation.ObjectAnimator
 import android.content.Intent
@@ -119,6 +124,29 @@ class HomeFragment : Fragment() {
             isVisible = !TrackerAccounts.anilistConnected && !TrackerAccounts.malConnected
             updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = statusBarHeight + 12.toPx }
             setOnClickListener { LoginSheetFragment().show(parentFragmentManager, "login_sheet") }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (TrackerAccounts.primary == PrimaryTracker.Local) return@launch
+            val count = withContext(Dispatchers.IO) { LinkDatabase.get().localList().count() }
+            if (count == 0 || count == PrefManager.getVal<Int>(PrefName.LocalUploadHandled)) return@launch
+            val activity = activity ?: return@launch
+            MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.local_upload_title)
+                .setMessage(getString(R.string.local_upload_message, count))
+                .setPositiveButton(R.string.local_upload_confirm) { _, _ ->
+                    PrefManager.setVal(PrefName.LocalUploadHandled, count)
+                    snackString(getString(R.string.local_upload_started, count))
+                    CoroutineScope(Dispatchers.IO).launch {
+                        val uploaded = LocalListUploader.upload()
+                        withContext(Dispatchers.Main) {
+                            snackString(getString(R.string.local_upload_done, uploaded))
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.local_upload_keep) { _, _ ->
+                    PrefManager.setVal(PrefName.LocalUploadHandled, count)
+                }
+                .show()
         }
         Logger.log("HomeFragment")
         headerController = HomeHeaderController(binding).also { it.start() }

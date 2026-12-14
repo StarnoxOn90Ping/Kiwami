@@ -623,6 +623,12 @@
     <string name="comments_connect_title">Connect AniList to comment</string>
     <string name="comments_connect_subtitle">Comments use your AniList account. Connecting it also makes AniList your main list.</string>
     <string name="comments_connect_action">Connect AniList</string>
+    <string name="local_upload_title">Upload your phone list?</string>
+    <string name="local_upload_message">You have %1$d titles saved on this phone from before you signed in. Upload them to your account? Titles already on your list will be overwritten by the phone\'s version.</string>
+    <string name="local_upload_confirm">Upload</string>
+    <string name="local_upload_keep">Keep on phone</string>
+    <string name="local_upload_started">Uploading %1$d titles…</string>
+    <string name="local_upload_done">Uploaded %1$d titles</string>
     <string name="login_tracker_account">Connect a tracker account to save your progress</string>
     <string name="login_anilist_account">Please Login into AniList account!</string>
     <string name="congrats_vro">Congrats Vro</string>
