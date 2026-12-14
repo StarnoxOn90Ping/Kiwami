@@ -1,5 +1,6 @@
 package nox.kiwami.calendar
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.currContext
@@ -231,7 +232,7 @@ object CalendarRepository {
     }
 
     private suspend fun run(source: Int, force: Boolean) {
-        if (source != CalendarPrefs.SOURCE_ALL && Anilist.userid == null) return
+        if (source != CalendarPrefs.SOURCE_ALL && !TrackerAccounts.hasLibrary) return
         val (from, to) = window(source)
         val now = System.currentTimeMillis()
         val snap = snapshot(source)
@@ -297,7 +298,7 @@ object CalendarRepository {
                 CalendarEntry(m, ep, at, m.userStatus, m.userProgress)
             }.sortedBy { it.airingAt }
         } else {
-            val userId = Anilist.userid ?: return true
+            val userId = Anilist.userid ?: if (TrackerAccounts.hasLibrary) 0 else return true
             val library = Anilist.query.getMediaLists(true, userId)["All"] ?: arrayListOf()
             if (library.isEmpty()) {
                 if (old != null) return false
@@ -333,7 +334,7 @@ object CalendarRepository {
     }
 
     private suspend fun runFullManga(from: Long, to: Long, old: Snapshot?, force: Boolean): Boolean {
-        val userId = Anilist.userid ?: return true
+        val userId = Anilist.userid ?: if (TrackerAccounts.hasLibrary) 0 else return true
         val now = System.currentTimeMillis()
         mangaIssue = null
         val library = Anilist.query.getMediaLists(false, userId)["All"] ?: arrayListOf()

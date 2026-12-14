@@ -1,5 +1,6 @@
 package nox.kiwami.calendar
 
+import nox.kiwami.connections.tracking.TrackerAccounts
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
@@ -455,7 +456,7 @@ class AiringCalendarActivity : AppCompatActivity() {
 
     private fun load(force: Boolean = false) {
         val source = CalendarPrefs.activeSource
-        if (source != CalendarPrefs.SOURCE_ALL && Anilist.userid == null) {
+        if (source != CalendarPrefs.SOURCE_ALL && !TrackerAccounts.hasLibrary) {
             raw = emptyList()
             snapshotTime = 0L
             loadState = LoadState.NEEDS_LOGIN
