@@ -230,6 +230,8 @@
     <string name="recommended">Recommended</string>
 
     <string name="get_recommendations">Watch/Read some Anime or Manga to get Recommendations</string>
+    <string name="home_empty_title">Nothing here yet</string>
+    <string name="home_empty_subtitle">Add a title to your list and it will show up here</string>
     <string name="empty">All caught up, when New?</string>
     <string name="action_settings">Settings</string>
 
