@@ -15,8 +15,6 @@ object MalTracker : Tracker {
 
     override suspend fun saveEntry(update: ListUpdate) {
         if (!MalAuth.isLoggedIn) return
-        val isPrimary = TrackerAccounts.primary == PrimaryTracker.Mal
-        if (!isPrimary && !PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled)) return
         try {
             SyncQueue.enqueue(id, update)
             MalSyncWorker.enqueueFlush(Injekt.get<Application>())

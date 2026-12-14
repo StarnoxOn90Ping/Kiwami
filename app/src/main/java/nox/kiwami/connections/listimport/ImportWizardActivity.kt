@@ -173,20 +173,7 @@ class ImportWizardActivity : AppCompatActivity() {
     }
 
     private fun ensureSyncThenApply(current: ImportPlan) {
-        if (PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled) || current.pushes.isEmpty()) {
-            applyPlan(current)
-            return
-        }
-        customAlertDialog().apply {
-            setTitle(getString(R.string.import_sync_off_title))
-            setMessage(getString(R.string.import_sync_off_message))
-            setPosButton(getString(R.string.import_sync_turn_on)) {
-                PrefManager.setVal(PrefName.MalSyncEnabled, true)
-                applyPlan(current)
-            }
-            setNegButton(getString(R.string.import_sync_leave_off)) { applyPlan(current) }
-            show()
-        }
+        applyPlan(current)
     }
 
     private fun applyPlan(current: ImportPlan) {

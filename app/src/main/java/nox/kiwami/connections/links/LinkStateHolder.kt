@@ -26,7 +26,7 @@ class LinkStateHolder(private val anilistId: Int) {
                 link = link,
                 job = job,
                 connected = MalAuth.isLoggedIn,
-                syncEnabled = PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled),
+                syncEnabled = true,
                 failure = failure
             )
         }

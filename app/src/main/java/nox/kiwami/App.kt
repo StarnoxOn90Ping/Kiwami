@@ -156,7 +156,7 @@ class App : Application(), GraphProvider<AppGraph> {
                 Logger.log("Failed to schedule auto backup: ${e.message}")
             }
             try {
-                if (PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled) && MalAuth.isLoggedIn) {
+                if (MalAuth.isLoggedIn) {
                     MalSyncWorker.enqueueFlush(this@App)
                 }
             } catch (e: Exception) {

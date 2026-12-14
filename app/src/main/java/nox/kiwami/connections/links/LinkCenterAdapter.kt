@@ -37,7 +37,7 @@ class LinkCenterAdapter(private val onClick: (LinkCenterRow) -> Unit) :
                 link = link,
                 job = row.job,
                 connected = true,
-                syncEnabled = PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled)
+                syncEnabled = true
             )
         )
         holder.binding.root.setOnClickListener { onClick(row) }

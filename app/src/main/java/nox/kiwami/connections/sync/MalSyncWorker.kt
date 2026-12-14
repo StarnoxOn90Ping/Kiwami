@@ -34,7 +34,7 @@ class MalSyncWorker(appContext: Context, workerParams: WorkerParameters) :
 
     override suspend fun doWork(): Result {
         PrefManager.init(applicationContext)
-        if (!PrefManager.getVal<Boolean>(PrefName.MalSyncEnabled) || !MalAuth.isLoggedIn) {
+        if (!MalAuth.isLoggedIn) {
             return Result.success()
         }
 
