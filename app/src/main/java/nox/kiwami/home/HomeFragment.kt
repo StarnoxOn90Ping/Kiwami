@@ -139,7 +139,8 @@ class HomeFragment : Fragment() {
                     currentBinding.homeUserAvatar.loadImage(Anilist.avatar)
                 }
 
-                currentBinding.homeNotificationCount.isVisible = Anilist.unreadNotificationCount > 0
+                currentBinding.homeNotificationCount.isVisible = TrackerAccounts.anilistConnected
+                        && Anilist.unreadNotificationCount > 0
                         && PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot) == true
                 currentBinding.homeNotificationCount.text = Anilist.unreadNotificationCount.toString()
 
@@ -173,6 +174,7 @@ class HomeFragment : Fragment() {
                 binding.homeUserDataContainer.visibility = View.VISIBLE
                 binding.homeAnimeList.visibility = View.VISIBLE
                 binding.homeMangaList.visibility = View.VISIBLE
+                if (!TrackerAccounts.anilistConnected) binding.homeListContainer.visibility = View.GONE
                 if (!introPlayed) {
                     introPlayed = true
                     binding.homeUserAvatarContainer.startAnimation(setSlideUp())
@@ -201,6 +203,7 @@ class HomeFragment : Fragment() {
             )
         }
         binding.homeUserAvatarContainer.setOnLongClickListener {
+            if (!TrackerAccounts.anilistConnected) return@setOnLongClickListener false
             it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             ContextCompat.startActivity(
                 requireContext(), Intent(requireContext(), ProfileActivity::class.java)
@@ -644,7 +647,7 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
             val homeLayoutShow: List<Boolean> = PrefManager.getVal(PrefName.HomeLayout)
             val alOnlyIndices = listOf(1, 4, 7, 8)
             alOnlySections.forEachIndexed { idx, view ->
-                if (homeLayoutShow.getOrElse(alOnlyIndices[idx]) { true }) {
+                if (TrackerAccounts.anilistConnected && homeLayoutShow.getOrElse(alOnlyIndices[idx]) { true }) {
                     view.visibility = View.VISIBLE
                 } else {
                     view.visibility = View.GONE
