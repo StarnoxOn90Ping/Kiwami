@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import nox.kiwami.connections.tracking.ListOverlay
 import android.os.Handler
 import android.os.Looper
 import androidx.fragment.app.FragmentManager
@@ -187,7 +188,10 @@ class MediaDetailsViewModel : ViewModel() {
             val remembered = nox.kiwami.connections.anilist.MediaDetailsCache.getMemory(m.id)
             if (remembered != null) {
                 remembered.cameFromContinue = false
-                media.postValue(remembered)
+                viewModelScope.launch(Dispatchers.IO) {
+                    ListOverlay.apply(remembered)
+                    media.postValue(remembered)
+                }
                 loadImdbId(remembered)
                 if (nox.kiwami.connections.anilist.MediaDetailsCache.has(m.id)) {
                     viewModelScope.launch(Dispatchers.IO) {
@@ -259,6 +263,7 @@ class MediaDetailsViewModel : ViewModel() {
                     if (details.shareLink != null) {
                         nox.kiwami.connections.anilist.MediaDetailsCache.putMemory(m.id, details)
                     }
+                    ListOverlay.apply(details)
                     media.postValue(details)
                     if (servedFromCache) {
                         viewModelScope.launch(Dispatchers.IO) {

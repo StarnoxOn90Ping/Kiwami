@@ -1,5 +1,6 @@
 package nox.kiwami.connections.mal
 
+import nox.kiwami.connections.tracking.ListOverlay
 import nox.kiwami.connections.tracking.PrimaryTracker
 import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.media.Media
@@ -10,10 +11,13 @@ object MalMediaStatus {
         if (TrackerAccounts.primary != PrimaryTracker.Mal) return
         val malId = media.idMAL ?: return
         val isAnime = media.anime != null
-        val entry = when (val result = MalApi.getMedia(malId, isAnime)) {
-            is MalResult.Success -> result.value.myListStatus
-            is MalResult.Failure -> null
-        } ?: return
+        val result = MalApi.getMedia(malId, isAnime)
+        if (result is MalResult.Failure) return
+        val entry = (result as MalResult.Success).value.myListStatus
+        if (entry == null) {
+            ListOverlay.clear(media)
+            return
+        }
         val repeating = if (isAnime) entry.isRewatching else entry.isRereading
         media.userProgress = if (isAnime) entry.episodesWatched else entry.chaptersRead
         media.userProgressVolumes = entry.volumesRead

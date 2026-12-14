@@ -1,5 +1,6 @@
 package nox.kiwami.connections.local
 
+import nox.kiwami.connections.tracking.ListOverlay
 import nox.kiwami.connections.anilist.api.FuzzyDate
 import nox.kiwami.connections.links.LinkDatabase
 import nox.kiwami.connections.mal.MalMapper
@@ -9,7 +10,11 @@ import nox.kiwami.media.Media
 object LocalMediaStatus {
     suspend fun apply(media: Media) {
         if (!TrackerAccounts.localActive) return
-        val entry = LinkDatabase.get().localList().get(media.id) ?: return
+        val entry = LinkDatabase.get().localList().get(media.id)
+        if (entry == null) {
+            ListOverlay.clear(media)
+            return
+        }
         media.userProgress = entry.progress
         media.userProgressVolumes = entry.progressVolumes
         media.userStatus = entry.status
