@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import nox.kiwami.connections.anilist.api.MediaTitle
 import nox.kiwami.connections.links.LinkDatabase
 import nox.kiwami.connections.mal.MalResult
 import nox.kiwami.connections.mal.MalApi
@@ -110,7 +111,7 @@ data class Media(
         popularity = apiMedia.popularity,
         name = apiMedia.title!!.english,
         nameRomaji = apiMedia.title!!.romaji,
-        userPreferredName = apiMedia.title!!.userPreferred,
+        userPreferredName = preferredTitle(apiMedia.title!!),
         cover = ImageSources.cover(
             apiMedia.id,
             apiMedia.coverImage?.large ?: apiMedia.coverImage?.medium
@@ -301,3 +302,7 @@ object MediaSingleton {
     var media: Media? = null
     var bitmap: Bitmap? = null
 }
+
+private fun preferredTitle(title: MediaTitle): String =
+    if (TrackerAccounts.anilistConnected) title.userPreferred
+    else title.english?.takeIf { it.isNotBlank() } ?: title.userPreferred
