@@ -8,6 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import nox.kiwami.connections.history.SyncHistoryDao
 import nox.kiwami.connections.history.SyncHistoryEntry
+import nox.kiwami.connections.local.LocalListDao
+import nox.kiwami.connections.local.LocalListEntry
 import nox.kiwami.connections.sync.SyncJob
 import nox.kiwami.connections.sync.SyncJobDao
 import nox.kiwami.media.images.MediaImage
@@ -15,8 +17,9 @@ import nox.kiwami.media.images.MediaImageDao
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-@Database(entities = [TrackerLink::class, SyncJob::class, MediaImage::class, SyncHistoryEntry::class],
-    version = 6, exportSchema = true)
+@Database(entities = [TrackerLink::class, SyncJob::class, MediaImage::class, SyncHistoryEntry::class,
+        LocalListEntry::class],
+    version = 7, exportSchema = true)
 abstract class LinkDatabase : RoomDatabase() {
     abstract fun links(): TrackerLinkDao
 
@@ -25,6 +28,8 @@ abstract class LinkDatabase : RoomDatabase() {
     abstract fun mediaImages(): MediaImageDao
 
     abstract fun syncHistory(): SyncHistoryDao
+
+    abstract fun localList(): LocalListDao
 
     companion object {
         @Volatile
@@ -100,10 +105,29 @@ abstract class LinkDatabase : RoomDatabase() {
             }
         }
 
+        private val migration6To7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS local_list (" +
+                        "anilistId INTEGER NOT NULL, " +
+                        "isAnime INTEGER NOT NULL, " +
+                        "status TEXT, " +
+                        "progress INTEGER, " +
+                        "progressVolumes INTEGER, " +
+                        "score INTEGER, " +
+                        "repeat INTEGER, " +
+                        "startedAt TEXT, " +
+                        "completedAt TEXT, " +
+                        "updatedAt INTEGER NOT NULL, " +
+                        "PRIMARY KEY(anilistId))"
+                )
+            }
+        }
+
         private fun build(): LinkDatabase = Room.databaseBuilder(
             Injekt.get<Application>(),
             LinkDatabase::class.java,
             "kiwami_links.db"
-        ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6).build()
+        ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7).build()
     }
 }
