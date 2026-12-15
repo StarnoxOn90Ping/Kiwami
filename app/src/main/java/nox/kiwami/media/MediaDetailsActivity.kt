@@ -298,7 +298,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                     media.anime != null,
                     media.format,
                     media.cover,
-                    media.banner
+                    media.banner,
+                    media.idMAL
                 )
             } catch (e: Exception) {
                 Logger.log(e)

@@ -30,7 +30,8 @@ object ImageSourceResolver {
         isAnime: Boolean,
         format: String?,
         baseCover: String?,
-        baseBanner: String?
+        baseBanner: String?,
+        malId: Int? = null
     ) {
         if (!ImageSources.isEnabled() || anilistId <= 0) return
         val wanted = LinkedHashSet<ImageSource>()
@@ -40,7 +41,7 @@ object ImageSourceResolver {
         for (source in wanted) {
             val existing = ImageSources.cached(anilistId, source)
             if (existing != null && now - existing.fetchedAt < TTL_MS) continue
-            val fetched = fetch(source, anilistId, isAnime, format) ?: continue
+            val fetched = fetch(source, anilistId, isAnime, format, malId) ?: continue
             ImageSources.store(
                 MediaImage(anilistId, source, fetched.cover, fetched.banner, now)
             )
@@ -65,11 +66,12 @@ object ImageSourceResolver {
         source: ImageSource,
         anilistId: Int,
         isAnime: Boolean,
-        format: String?
+        format: String?,
+        malId: Int?
     ): Fetched? = try {
         when (source) {
             ImageSource.AniList -> null
-            ImageSource.Mal -> fetchMal(anilistId, isAnime)
+            ImageSource.Mal -> fetchMal(anilistId, isAnime, malId)
             ImageSource.Kitsu -> fetchKitsu(anilistId, isAnime)
             ImageSource.Tmdb -> fetchTmdb(anilistId, isAnime, format)
         }
@@ -78,7 +80,10 @@ object ImageSourceResolver {
         null
     }
 
-    private suspend fun fetchMal(anilistId: Int, isAnime: Boolean): Fetched? {
+    private suspend fun fetchMal(anilistId: Int, isAnime: Boolean, malId: Int?): Fetched? {
+        malId?.takeIf { it > 0 }?.let { id ->
+            fetchJikan(id, isAnime)?.let { return it }
+        }
         if (!MalAuth.isLoggedIn) return null
         val link = TrackerLinks.get(MalTracker.id, anilistId) ?: return null
         val remoteId = link.remoteId
@@ -92,6 +97,18 @@ object ImageSourceResolver {
             is MalResult.Failure -> null
         }
     }
+
+    private suspend fun fetchJikan(malId: Int, isAnime: Boolean): Fetched? =
+        withContext(Dispatchers.IO) {
+            val kind = if (isAnime) "anime" else "manga"
+            val text = client.get("https://api.jikan.moe/v4/$kind/$malId").text
+            if (text.isBlank()) return@withContext null
+            val jpg = json.parseToJsonElement(text).jsonObject["data"]?.jsonObject
+                ?.get("images")?.jsonObject?.get("jpg")?.jsonObject
+            val cover = jpg?.get("large_image_url")?.jsonPrimitive?.contentOrNull
+                ?: jpg?.get("image_url")?.jsonPrimitive?.contentOrNull
+            cover?.takeIf { it.isNotBlank() }?.let { Fetched(it, null) }
+        }
 
     private suspend fun fetchKitsu(anilistId: Int, isAnime: Boolean): Fetched? =
         withContext(Dispatchers.IO) {
