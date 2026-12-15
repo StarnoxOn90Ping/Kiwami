@@ -6,97 +6,53 @@
     android:layout_height="wrap_content"
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:minHeight="60dp"
+    android:minHeight="48dp"
     android:orientation="horizontal"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="6dp">
+    android:paddingStart="8dp"
+    android:paddingEnd="12dp"
+    android:paddingVertical="5dp">
 
-    <FrameLayout
-        android:layout_width="38dp"
-        android:layout_height="52dp">
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/linkBarCover"
+        android:layout_width="28dp"
+        android:layout_height="38dp"
+        android:background="#33888888"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        app:shapeAppearanceOverlay="@style/roundedImageViewSmall" />
 
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/linkBarCover"
-            android:layout_width="34dp"
-            android:layout_height="48dp"
-            android:background="#33888888"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            app:shapeAppearanceOverlay="@style/roundedImageViewSmall" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:background="@drawable/link_bar_badge"
-            android:fontFamily="@font/poppins_bold"
-            android:paddingHorizontal="4dp"
-            android:text="@string/link_bar_badge"
-            android:textColor="#FFFFFF"
-            android:textSize="8sp" />
-
-    </FrameLayout>
-
-    <LinearLayout
+    <TextView
+        android:id="@+id/linkBarTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/linkBarTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:fontFamily="@font/poppins_bold"
-            android:maxLines="1"
-            android:textColor="@color/bg_opp"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/linkBarSub"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:alpha="0.75"
-            android:ellipsize="end"
-            android:fontFamily="@font/poppins_semi_bold"
-            android:maxLines="1"
-            android:textColor="@color/bg_opp"
-            android:textSize="11sp" />
-
-    </LinearLayout>
-
-    <View
-        android:id="@+id/linkBarDot"
-        android:layout_width="9dp"
-        android:layout_height="9dp"
         android:layout_marginStart="10dp"
-        android:importantForAccessibility="no" />
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="@font/poppins_bold"
+        android:maxLines="1"
+        android:textColor="@color/bg_opp"
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/linkBarAction"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="8dp"
         android:clickable="true"
         android:focusable="true"
         android:fontFamily="@font/poppins_bold"
         android:gravity="center"
-        android:minHeight="36dp"
+        android:minHeight="32dp"
         android:paddingHorizontal="12dp"
         android:textColor="#000000"
         android:textSize="11sp"
         android:visibility="gone" />
 
-    <ImageView
-        android:id="@+id/linkBarChevron"
-        android:layout_width="14dp"
-        android:layout_height="14dp"
+    <LinearLayout
+        android:id="@+id/linkBarAvatars"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
-        android:alpha="0.6"
-        android:importantForAccessibility="no"
-        app:srcCompat="@drawable/ic_round_arrow_forward_ios_24"
-        app:tint="@color/bg_opp" />
+        android:orientation="horizontal" />
 
 </LinearLayout>

@@ -1,9 +1,7 @@
 package nox.kiwami.connections.links
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
-import android.provider.Settings
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
@@ -32,14 +30,14 @@ class LinkBarView @JvmOverloads constructor(
 
     private val binding = ViewLinkBarBinding.inflate(LayoutInflater.from(context), this, true)
     private val density = resources.displayMetrics.density
-    private var animator: ValueAnimator? = null
+    private val avatar = TrackerAvatarView(context)
     private var action: LinkBarAction? = null
-    private var pulsing = false
     private var shownCover: String? = null
 
     var onAction: ((LinkBarAction) -> Unit)? = null
 
     init {
+        binding.linkBarAvatars.addView(avatar)
         isClickable = true
         isFocusable = true
         binding.linkBarAction.setOnClickListener { action?.let { onAction?.invoke(it) } }
@@ -48,35 +46,19 @@ class LinkBarView @JvmOverloads constructor(
     fun render(state: LinkUiState) {
         if (!state.connected) {
             isVisible = false
-            pulsing = false
-            stopPulse()
             return
         }
         isVisible = true
         val content = contentFor(state)
         applyTint(content.tint)
         binding.linkBarTitle.text = content.title
-        binding.linkBarSub.text = content.sub
         contentDescription = "${content.title}, ${content.sub}"
         showCover(state.link?.remoteCover?.takeIf { it.isNotBlank() })
 
         action = content.action
         binding.linkBarAction.isVisible = content.action != null
-        binding.linkBarChevron.isVisible = content.action == null
         content.label?.let { binding.linkBarAction.setText(it) }
-
-        pulsing = content.pulse
-        updatePulse()
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        updatePulse()
-    }
-
-    override fun onDetachedFromWindow() {
-        stopPulse()
-        super.onDetachedFromWindow()
+        avatar.bind(str(R.string.link_bar_badge), MAL_BRAND, content.tint, content.pulse)
     }
 
     private fun showCover(url: String?) {
@@ -138,49 +120,11 @@ class LinkBarView @JvmOverloads constructor(
             cornerRadius = dp(16f)
             setStroke(dp(1f).toInt(), ColorUtils.setAlphaComponent(tint, 115))
         }
-        binding.linkBarDot.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(tint)
-        }
         binding.linkBarAction.background = GradientDrawable().apply {
             cornerRadius = dp(14f)
             setColor(tint)
         }
     }
-
-    private fun updatePulse() {
-        if (pulsing && isAttachedToWindow && animationsEnabled()) {
-            if (animator?.isRunning == true) return
-            animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 1100L
-                repeatCount = ValueAnimator.INFINITE
-                repeatMode = ValueAnimator.REVERSE
-                addUpdateListener {
-                    val v = it.animatedValue as Float
-                    binding.linkBarDot.alpha = 1f - 0.5f * v
-                    binding.linkBarDot.scaleX = 1f + 0.3f * v
-                    binding.linkBarDot.scaleY = 1f + 0.3f * v
-                }
-                start()
-            }
-        } else {
-            stopPulse()
-        }
-    }
-
-    private fun stopPulse() {
-        animator?.cancel()
-        animator = null
-        binding.linkBarDot.alpha = 1f
-        binding.linkBarDot.scaleX = 1f
-        binding.linkBarDot.scaleY = 1f
-    }
-
-    private fun animationsEnabled(): Boolean = Settings.Global.getFloat(
-        context.contentResolver,
-        Settings.Global.ANIMATOR_DURATION_SCALE,
-        1f
-    ) > 0f
 
     private fun str(@StringRes id: Int) = context.getString(id)
 
@@ -192,5 +136,6 @@ class LinkBarView @JvmOverloads constructor(
         val RED = 0xFFFF6B6B.toInt()
         val GREY = 0xFF9E9E9E.toInt()
         val SLATE = 0xFF78909C.toInt()
+        val MAL_BRAND = 0xFF2E51A2.toInt()
     }
 }
