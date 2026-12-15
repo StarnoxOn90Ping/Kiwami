@@ -1,10 +1,12 @@
 package nox.kiwami.connections.links
 
 import android.app.Dialog
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.Lifecycle
@@ -36,8 +38,19 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
 
     private lateinit var holder: LinkStateHolder
+    private var snapshotKey: String? = null
+    private var snapshot: LinkSnapshot? = null
+    private var primary = PrimaryAction.None
+
+    private enum class PrimaryAction { None, Connect, Confirm, RetrySync, SyncNow, Recheck }
 
     companion object {
+        private const val GREEN = 0xFF5FD068.toInt()
+        private const val AMBER = 0xFFF2C14E.toInt()
+        private const val RED = 0xFFFF6B6B.toInt()
+        private const val GREY = 0xFF9E9E9E.toInt()
+        private const val SLATE = 0xFF78909C.toInt()
+
         fun newInstance(anilistId: Int, isAnime: Boolean, title: String, cover: String = "") =
             LinkSheetFragment().apply {
                 arguments = Bundle().apply {
@@ -99,23 +112,32 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
     }
 
     private fun bindActions() {
-        binding.linkConnect.setOnClickListener {
-            MalAuth.startLogin(requireContext())
-            dismiss()
-        }
-        binding.linkConfirm.setOnClickListener { act { LinkActions.confirm(anilistId) } }
-        binding.linkRecheck.setOnClickListener { recheck() }
+        binding.linkPrimary.setOnClickListener { runPrimary() }
         binding.linkChange.setOnClickListener {
             LinkPickerFragment.newInstance(anilistId, isAnime, title, cover)
                 .show(parentFragmentManager, "link_picker")
         }
         binding.linkSkip.setOnClickListener { act { LinkActions.skip(anilistId, isAnime, title) } }
         binding.linkUnlink.setOnClickListener { act { LinkActions.unlink(anilistId) } }
-        binding.linkRetry.setOnClickListener { act { LinkActions.retrySync(anilistId) } }
+    }
+
+    private fun runPrimary() {
+        when (primary) {
+            PrimaryAction.Connect -> {
+                MalAuth.startLogin(requireContext())
+                dismiss()
+            }
+
+            PrimaryAction.Confirm -> act { LinkActions.confirm(anilistId) }
+            PrimaryAction.RetrySync -> act { LinkActions.retrySync(anilistId) }
+            PrimaryAction.SyncNow -> act { LinkActions.syncNow() }
+            PrimaryAction.Recheck -> recheck()
+            PrimaryAction.None -> Unit
+        }
     }
 
     private fun recheck() {
-        binding.linkRecheck.isEnabled = false
+        binding.linkPrimary.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
             val failure = withContext(Dispatchers.IO) {
                 try {
@@ -125,7 +147,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
                     CheckFailure.Service
                 }
             }
-            _binding?.linkRecheck?.isEnabled = true
+            _binding?.linkPrimary?.isEnabled = true
             failure?.let { snackString(getString(it.message)) }
         }
     }
@@ -145,7 +167,6 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
     private fun render(state: LinkUiState) {
         val link = state.link
         val b = binding
-        b.linkSheetLight.render(state)
 
         val canSync = link?.remoteId != null &&
             (link.state == LinkState.Matched || link.state == LinkState.Doubtful)
@@ -153,6 +174,7 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
 
         b.linkSheetStatus.setText(statusText(state))
         b.linkSheetExplain.setText(explainText(state))
+        renderChip(state)
 
         b.linkSheetEntry.isVisible = state.connected && canOpen
         val entryCover = link?.remoteCover?.takeIf { it.isNotBlank() }
@@ -163,21 +185,18 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
             b.linkSheetEntryMeta.text = metaText(link)
         }
 
-        b.linkSheetSync.isVisible = state.connected
+        b.linkSheetSnapshot.isVisible = state.connected && canOpen
         b.linkSheetSync.text = syncText(state)
-
         b.linkSheetSyncSwitch.isVisible = state.connected && canSync
         b.linkSheetSyncSwitch.setOnCheckedChangeListener(null)
         b.linkSheetSyncSwitch.isChecked = link?.syncEnabled == true
         b.linkSheetSyncSwitch.setOnCheckedChangeListener { _, checked ->
             act { LinkActions.setSync(anilistId, checked) }
         }
+        loadSnapshot(state)
 
-        b.linkConnect.isVisible = !state.connected
-        b.linkConfirm.isVisible = state.connected && link?.state == LinkState.Doubtful &&
-            link.remoteId != null
-        b.linkRecheck.isVisible = state.connected && (link == null ||
-            (!link.confirmed && link.state != LinkState.Skipped))
+        renderPrimary(state)
+        b.linkSecondaryRow.isVisible = state.connected
         b.linkChange.isVisible = state.connected
         b.linkOpen.isVisible = state.connected && canOpen
         b.linkSkip.isVisible = state.connected && link != null &&
@@ -187,12 +206,108 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
             if (link?.state == LinkState.Skipped) R.string.link_action_unskip
             else R.string.link_action_unlink
         )
-        b.linkRetry.isVisible = state.connected && state.job?.status == SyncStatus.Failed
 
         b.linkOpen.setOnClickListener {
             val remoteId = link?.remoteId ?: return@setOnClickListener
             TrackerLinks.pageUrl(MalTracker.id, remoteId, link?.isAnime ?: isAnime)
                 ?.let { openLinkInBrowser(it) }
+        }
+    }
+
+    private fun renderPrimary(state: LinkUiState) {
+        val link = state.link
+        primary = when {
+            !state.connected -> PrimaryAction.Connect
+            link?.state == LinkState.Doubtful && link.remoteId != null -> PrimaryAction.Confirm
+            state.job?.status == SyncStatus.Failed -> PrimaryAction.RetrySync
+            state.job != null && state.syncEnabled -> PrimaryAction.SyncNow
+            link == null || (!link.confirmed && link.state != LinkState.Skipped) -> PrimaryAction.Recheck
+            else -> PrimaryAction.None
+        }
+        val label = when (primary) {
+            PrimaryAction.Connect -> R.string.link_action_connect
+            PrimaryAction.Confirm -> R.string.link_action_confirm
+            PrimaryAction.RetrySync -> R.string.link_action_retry
+            PrimaryAction.SyncNow -> R.string.link_action_sync_now
+            PrimaryAction.Recheck -> R.string.link_action_recheck
+            PrimaryAction.None -> null
+        }
+        binding.linkPrimary.isVisible = label != null
+        label?.let { binding.linkPrimary.setText(it) }
+    }
+
+    private fun renderChip(state: LinkUiState) {
+        val link = state.link
+        val (label, tint) = when {
+            !state.connected -> R.string.link_chip_disconnected to GREY
+            link == null && state.failure != null -> R.string.link_chip_unreachable to SLATE
+            link == null -> R.string.link_chip_unchecked to GREY
+            link.state == LinkState.Skipped -> R.string.link_chip_skipped to GREY
+            link.state == LinkState.Mismatch || link.remoteId == null -> R.string.link_chip_no_match to RED
+            link.state == LinkState.Doubtful -> R.string.link_chip_doubtful to AMBER
+            state.badge == SyncBadge.Failed -> R.string.link_chip_failed to RED
+            state.badge == SyncBadge.Waiting || state.badge == SyncBadge.Queued -> R.string.link_chip_pending to AMBER
+            !state.syncEnabled || !link.syncEnabled -> R.string.link_chip_sync_off to GREY
+            else -> R.string.link_chip_synced to GREEN
+        }
+        binding.linkSheetChip.setText(label)
+        binding.linkSheetChip.setTextColor(tint)
+        binding.linkSheetChip.background = GradientDrawable().apply {
+            cornerRadius = 100f * resources.displayMetrics.density
+            setColor(ColorUtils.setAlphaComponent(tint, 46))
+        }
+    }
+
+    private fun loadSnapshot(state: LinkUiState) {
+        val link = state.link
+        val remoteId = link?.remoteId
+        if (!state.connected || remoteId == null) {
+            snapshotKey = null
+            snapshot = null
+            binding.linkSnapRows.isVisible = false
+            return
+        }
+        val key = "$remoteId:${state.badge}"
+        if (key == snapshotKey) return
+        snapshotKey = key
+        val anime = link?.isAnime ?: isAnime
+        viewLifecycleOwner.lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                try {
+                    LinkSnapshotLoader.load(remoteId, anime)
+                } catch (e: Exception) {
+                    Logger.log(e)
+                    null
+                }
+            }
+            if (key != snapshotKey) return@launch
+            snapshot = loaded
+            _binding?.let { bindSnapshot(it, anime) }
+        }
+    }
+
+    private fun bindSnapshot(b: BottomSheetLinkBinding, anime: Boolean) {
+        val snap = snapshot
+        b.linkSnapRows.isVisible = snap != null
+        if (snap == null) return
+        b.linkSnapStatus.text = getString(statusRes(snap, anime))
+        val total = if (snap.total > 0) snap.total.toString() else "?"
+        b.linkSnapProgress.text = getString(R.string.link_snap_progress_value, snap.progress, total)
+        b.linkSnapScore.text =
+            if (snap.score > 0) getString(R.string.link_snap_score_value, snap.score)
+            else getString(R.string.link_snap_not_set)
+    }
+
+    private fun statusRes(snap: LinkSnapshot, anime: Boolean): Int = when {
+        !snap.inList -> R.string.link_snap_not_in_list
+        else -> when (snap.status) {
+            "CURRENT" -> if (anime) R.string.link_snap_watching else R.string.link_snap_reading
+            "PLANNING" -> R.string.link_snap_planning
+            "COMPLETED" -> R.string.link_snap_completed
+            "PAUSED" -> R.string.link_snap_paused
+            "DROPPED" -> R.string.link_snap_dropped
+            "REPEATING" -> R.string.link_snap_repeating
+            else -> R.string.link_snap_not_in_list
         }
     }
 

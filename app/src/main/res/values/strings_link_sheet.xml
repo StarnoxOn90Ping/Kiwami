@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_chip_synced">Synced</string>
+    <string name="link_chip_pending">Pending</string>
+    <string name="link_chip_failed">Failed</string>
+    <string name="link_chip_doubtful">Doubtful</string>
+    <string name="link_chip_no_match">No match</string>
+    <string name="link_chip_skipped">Skipped</string>
+    <string name="link_chip_sync_off">Sync off</string>
+    <string name="link_chip_unchecked">Not checked</string>
+    <string name="link_chip_unreachable">Couldn\'t check</string>
+    <string name="link_chip_disconnected">Offline</string>
+    <string name="link_action_sync_now">Sync now</string>
+    <string name="link_snap_status">Status</string>
+    <string name="link_snap_progress">Progress</string>
+    <string name="link_snap_score">Score</string>
+    <string name="link_snap_watching">Watching</string>
+    <string name="link_snap_reading">Reading</string>
+    <string name="link_snap_planning">Planning</string>
+    <string name="link_snap_completed">Completed</string>
+    <string name="link_snap_paused">Paused</string>
+    <string name="link_snap_dropped">Dropped</string>
+    <string name="link_snap_repeating">Repeating</string>
+    <string name="link_snap_not_in_list">Not in list</string>
+    <string name="link_snap_not_set">Not set</string>
+    <string name="link_snap_progress_value">%1$d / %2$s</string>
+    <string name="link_snap_score_value">%1$d / 10</string>
+</resources>
