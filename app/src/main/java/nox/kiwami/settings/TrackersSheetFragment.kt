@@ -45,43 +45,59 @@ class TrackersSheetFragment : BottomSheetDialogFragment() {
         val activity = requireActivity()
         val primary = TrackerAccounts.primary
 
-        addRow(
-            logo = R.drawable.ic_anilist,
-            name = getString(R.string.service_anilist),
-            sub = if (TrackerAccounts.anilistConnected) Anilist.username.orEmpty()
-            else getString(R.string.trackers_not_signed_in),
-            tag = if (primary == PrimaryTracker.Anilist) getString(R.string.trackers_main) else null,
-            onClick = {
-                if (!TrackerAccounts.anilistConnected) {
-                    dismiss()
-                    Anilist.loginIntent(activity)
-                }
-            },
-            onGear = {
-                dismiss()
-                startActivity(Intent(activity, SettingsAccountActivity::class.java))
-            }
-        )
+        val anilistRow = {
+            addRow(
+                logo = R.drawable.ic_anilist,
+                name = getString(R.string.service_anilist),
+                sub = if (TrackerAccounts.anilistConnected) Anilist.username.orEmpty()
+                else getString(R.string.trackers_not_signed_in),
+                tag = if (primary == PrimaryTracker.Anilist) getString(R.string.trackers_main) else null,
+                onClick = {
+                    if (!TrackerAccounts.anilistConnected) {
+                        dismiss()
+                        Anilist.loginIntent(activity)
+                    }
+                },
+                onGear = if (TrackerAccounts.anilistConnected) {
+                    {
+                        dismiss()
+                        startActivity(Intent(activity, AnilistSettingsActivity::class.java))
+                    }
+                } else null
+            )
+        }
 
-        addRow(
-            logo = R.drawable.ic_mal,
-            name = getString(R.string.mal_title),
-            sub = when {
-                TrackerAccounts.malConnected -> MalProfile.name ?: getString(R.string.mal_title)
-                !MalConfig.isConfigured -> getString(R.string.trackers_not_configured)
-                else -> getString(R.string.trackers_not_signed_in)
-            },
-            tag = if (primary == PrimaryTracker.Mal) getString(R.string.trackers_main) else null,
-            onClick = {
-                if (!TrackerAccounts.malConnected) {
-                    if (MalAuth.startLogin(activity)) dismiss() else toast(R.string.mal_not_configured)
-                }
-            },
-            onGear = {
-                dismiss()
-                startActivity(Intent(activity, MalSettingsActivity::class.java))
-            }
-        )
+        val malRow = {
+            addRow(
+                logo = R.drawable.ic_mal,
+                name = getString(R.string.mal_title),
+                sub = when {
+                    TrackerAccounts.malConnected -> MalProfile.name ?: getString(R.string.mal_title)
+                    !MalConfig.isConfigured -> getString(R.string.trackers_not_configured)
+                    else -> getString(R.string.trackers_not_signed_in)
+                },
+                tag = if (primary == PrimaryTracker.Mal) getString(R.string.trackers_main) else null,
+                onClick = {
+                    if (!TrackerAccounts.malConnected) {
+                        if (MalAuth.startLogin(activity)) dismiss() else toast(R.string.mal_not_configured)
+                    }
+                },
+                onGear = if (TrackerAccounts.malConnected) {
+                    {
+                        dismiss()
+                        startActivity(Intent(activity, MalSettingsActivity::class.java))
+                    }
+                } else null
+            )
+        }
+
+        if (!TrackerAccounts.anilistConnected && TrackerAccounts.malConnected) {
+            malRow()
+            anilistRow()
+        } else {
+            anilistRow()
+            malRow()
+        }
 
         addRow(logoText = "Kitsu", name = "Kitsu", sub = getString(R.string.trackers_not_available),
             tag = getString(R.string.trackers_soon), dim = true)
