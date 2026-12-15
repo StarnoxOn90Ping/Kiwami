@@ -73,14 +73,14 @@
             <ImageView
                 android:id="@+id/settingsAnilistBanner"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="80dp"
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
 
             <View
                 android:id="@+id/settingsAnilistScrim"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="80dp"
                 android:background="?attr/colorSurface"
                 android:alpha="0.75"
                 android:visibility="gone" />
@@ -172,7 +172,7 @@
             <ImageView
                 android:id="@+id/settingsMalBanner"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="80dp"
                 android:importantForAccessibility="no"
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
@@ -180,7 +180,7 @@
             <View
                 android:id="@+id/settingsMalScrim"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="80dp"
                 android:alpha="0.75"
                 android:background="?attr/colorSurface"
                 android:visibility="gone" />
