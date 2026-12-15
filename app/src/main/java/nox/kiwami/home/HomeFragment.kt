@@ -30,6 +30,8 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
+import android.widget.ImageView
+import nox.kiwami.connections.mal.MalProfile
 import nox.kiwami.Refresh
 import nox.kiwami.bottomBarOrNull
 import nox.kiwami.connections.anilist.Anilist
@@ -152,14 +154,34 @@ class HomeFragment : Fragment() {
         // Only the first run plays the intro animations; later runs just refresh what changed.
         var introPlayed = false
         var shownAvatar: String? = null
+        var malProfileRequested = false
         var shownBanner: String? = null
         fun load() {
             Logger.log("Loading HomeFragment")
             if (activity != null && _binding != null) viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
                 val currentBinding = _binding ?: return@launch
-                if (shownAvatar == null || shownAvatar != Anilist.avatar) {
-                    shownAvatar = Anilist.avatar
-                    currentBinding.homeUserAvatar.loadImage(Anilist.avatar)
+                val avatarUrl = when {
+                    TrackerAccounts.anilistConnected -> Anilist.avatar
+                    TrackerAccounts.malConnected -> MalProfile.picture
+                    else -> Anilist.avatar
+                }
+                if (avatarUrl != null && avatarUrl != shownAvatar) {
+                    shownAvatar = avatarUrl
+                    currentBinding.homeUserAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+                    currentBinding.homeUserAvatar.loadImage(avatarUrl)
+                } else if (avatarUrl == null && shownAvatar != null) {
+                    shownAvatar = null
+                    currentBinding.homeUserAvatar.scaleType = ImageView.ScaleType.CENTER
+                    currentBinding.homeUserAvatar.setImageResource(R.drawable.ic_round_settings_24)
+                }
+                if (TrackerAccounts.malConnected && !TrackerAccounts.anilistConnected
+                    && MalProfile.picture == null && !malProfileRequested
+                ) {
+                    malProfileRequested = true
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val loaded = withContext(Dispatchers.IO) { MalProfile.refresh() }
+                        if (loaded && _binding != null) load()
+                    }
                 }
 
                 currentBinding.homeNotificationCount.isVisible = TrackerAccounts.anilistConnected
