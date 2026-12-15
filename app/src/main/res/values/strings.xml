@@ -1627,10 +1627,10 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="addons_requires_extensions">Requires Extensions</string>
     <string name="tracker_episode_title">Episode %1$s</string>
     <string name="tracker_chapter_title">Chapter %1$s</string>
-    <string name="tracker_watch_message">AniList tracks one progress number, so this sets your progress to episode %1$d.</string>
-    <string name="tracker_unwatch_message">This episode is already watched. Your AniList progress will go back to episode %1$d.</string>
-    <string name="tracker_read_message">AniList tracks one progress number, so this sets your progress to chapter %1$d.</string>
-    <string name="tracker_unread_message">This chapter is already read. Your AniList progress will go back to chapter %1$d.</string>
+    <string name="tracker_watch_message">Trackers save a single progress number, so this sets your progress to episode %1$d.</string>
+    <string name="tracker_unwatch_message">This episode is already watched. Your progress will go back to episode %1$d.</string>
+    <string name="tracker_read_message">Trackers save a single progress number, so this sets your progress to chapter %1$d.</string>
+    <string name="tracker_unread_message">This chapter is already read. Your progress will go back to chapter %1$d.</string>
     <string name="tracker_mark_watched">Mark watched</string>
     <string name="tracker_mark_unwatched">Mark unwatched</string>
     <string name="tracker_mark_read">Mark read</string>
@@ -1638,7 +1638,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="tracker_progress_set">Progress set to %1$d</string>
     <string name="tracker_progress_failed">Couldn\'t update progress</string>
     <string name="tracker_incognito">Not available in incognito mode</string>
-    <string name="episode_missing_message">This episode isn\'t available on the extension you\'re using. You can still update your AniList progress.</string>
+    <string name="episode_missing_message">This episode isn\'t available on the extension you\'re using. You can still update your progress.</string>
     <string name="episode_view_downloaded">View downloaded</string>
     <string name="episode_missing_update">Update progress</string>
     <string name="episode_unreleased_message">%1$s. It can\'t be marked as watched until it comes out.</string>

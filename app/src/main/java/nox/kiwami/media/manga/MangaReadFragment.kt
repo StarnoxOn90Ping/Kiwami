@@ -433,7 +433,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         }
         requireContext().customAlertDialog().apply {
             setTitle("Mark as unread")
-            setMessage("AniList only tracks one progress number, so this sets your progress back to chapter $newProgress. Continue?")
+            setMessage("Trackers save a single progress number, so this sets your progress back to chapter $newProgress. Continue?")
             setPosButton(R.string.yes) {
                 val status = if (media.userStatus == "REPEATING") "REPEATING" else "CURRENT"
                 chapterAdapter.clearSelection()
