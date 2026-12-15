@@ -14,6 +14,7 @@ import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
+import nox.kiwami.snackString
 import nox.kiwami.toast
 import nox.kiwami.util.Logger
 import nox.kiwami.util.customAlertDialog
@@ -61,7 +62,7 @@ object TrackerProgressDialog {
             return
         }
         if (!TrackerAccounts.canSaveProgress) {
-            toast(TrackerAccounts.notConnectedMessage)
+            snackString(TrackerAccounts.notConnectedMessage)
             return
         }
         CoroutineScope(Dispatchers.IO).launch {

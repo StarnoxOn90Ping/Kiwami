@@ -8,6 +8,7 @@ import nox.kiwami.currContext
 import nox.kiwami.media.Media
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
+import nox.kiwami.snackString
 import nox.kiwami.toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +66,7 @@ fun updateProgress(media: Media, number: String) {
                 Refresh.all()
             }
         } else {
-            toast(currContext()?.getString(TrackerAccounts.notConnectedMessage))
+            snackString(TrackerAccounts.notConnectedMessage)
         }
     } else {
         toast("Sneaky sneaky :3")
