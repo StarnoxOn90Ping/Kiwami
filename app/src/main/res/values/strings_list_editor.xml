@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_minus">\u2212</string>
+    <string name="editor_plus">+</string>
+    <string name="editor_not_set">Not set</string>
+    <string name="editor_set_today">Set to today</string>
+    <string name="editor_change">Change</string>
+    <string name="editor_score_value">%1$s / 10</string>
+</resources>
