@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_sync_to">SYNC TO</string>
+    <string name="editor_sync_off">off</string>
+    <string name="editor_sync_not_linked">not linked</string>
+    <string name="editor_sync_note">Changes are sent when you save.</string>
+    <string name="editor_sync_none">No tracker is connected.</string>
+</resources>
