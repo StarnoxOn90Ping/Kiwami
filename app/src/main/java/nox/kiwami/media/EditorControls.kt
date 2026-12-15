@@ -90,3 +90,26 @@ class ScoreStrip(
         cells.forEachIndexed { i, view -> styleChip(view, value == (i + 1).toDouble(), 10) }
     }
 }
+
+class PillToggle(
+    private val view: TextView,
+    initial: Boolean,
+    private val onChange: (Boolean) -> Unit
+) {
+    var checked = initial
+        private set
+
+    init {
+        view.setOnClickListener {
+            checked = !checked
+            render()
+            onChange(checked)
+        }
+        render()
+    }
+
+    private fun render() {
+        view.setText(if (checked) R.string.editor_on else R.string.editor_off)
+        styleChip(view, checked, 100)
+    }
+}

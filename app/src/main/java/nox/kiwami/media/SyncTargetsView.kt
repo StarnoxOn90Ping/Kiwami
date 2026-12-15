@@ -1,13 +1,18 @@
 package nox.kiwami.media
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
+import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,25 +33,39 @@ class SyncTargetsView @JvmOverloads constructor(
 
     private val density = resources.displayMetrics.density
     private val row = LinearLayout(context)
-    private val note = TextView(context)
+    private val status = TextView(context)
     private var job: Job? = null
+
+    private val idle = MaterialColors.getColor(
+        context,
+        com.google.android.material.R.attr.colorOnBackground,
+        Color.WHITE
+    )
+    private val accent = MaterialColors.getColor(
+        context,
+        androidx.appcompat.R.attr.colorPrimary,
+        Color.WHITE
+    )
 
     init {
         orientation = VERTICAL
-        addView(TextView(context).apply {
+        background = ResourcesCompat.getDrawable(resources, R.drawable.bg_editor_box, context.theme)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        val header = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(TextView(context).apply {
             setText(R.string.editor_sync_to)
             textSize = 11f
             alpha = 0.7f
             typeface = ResourcesCompat.getFont(context, R.font.poppins_semi_bold)
+        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(status.apply {
+            textSize = 13f
+            setTextColor(accent)
+            typeface = ResourcesCompat.getFont(context, R.font.poppins_semi_bold)
         })
+        addView(header, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
-        })
-        addView(note.apply {
-            textSize = 12f
-            alpha = 0.7f
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
+            topMargin = dp(10)
         })
     }
 
@@ -65,26 +84,38 @@ class SyncTargetsView @JvmOverloads constructor(
 
     private fun render(anilistId: Int, scope: CoroutineScope, state: LinkUiState) {
         row.removeAllViews()
+        val active = mutableListOf<Boolean>()
         if (TrackerAccounts.anilistConnected) {
-            addChip(context.getString(R.string.anilist), GREEN, null)
+            addTile(context.getString(R.string.editor_sync_al), context.getString(R.string.anilist), GREEN, true, null)
+            active += true
         }
-        if (state.connected) addMalChip(anilistId, scope, state)
+        if (state.connected) active += addMalTile(anilistId, scope, state)
         isVisible = row.childCount > 0
-        note.setText(if (row.childCount > 0) R.string.editor_sync_note else R.string.editor_sync_none)
+
+        val malSwitchable = state.connected && state.link?.remoteId != null
+        val allOn = active.all { it }
+        status.setText(if (allOn) R.string.editor_sync_all_on else R.string.editor_sync_some_off)
+        status.isClickable = malSwitchable
+        status.setOnClickListener(
+            if (malSwitchable) {
+                View.OnClickListener { toggle(scope, anilistId, state.link?.syncEnabled != true) }
+            } else {
+                null
+            }
+        )
     }
 
-    private fun addMalChip(anilistId: Int, scope: CoroutineScope, state: LinkUiState) {
-        val name = context.getString(R.string.link_sheet_title)
+    private fun addMalTile(anilistId: Int, scope: CoroutineScope, state: LinkUiState): Boolean {
+        val short = context.getString(R.string.editor_sync_mal)
+        val full = context.getString(R.string.link_sheet_title)
         val link = state.link
         if (link?.remoteId == null) {
-            addChip("$name · ${context.getString(R.string.editor_sync_not_linked)}", GREY, null)
-            return
+            addTile(short, full, GREY, false, null)
+            return false
         }
         if (!link.syncEnabled) {
-            addChip("$name · ${context.getString(R.string.editor_sync_off)}", GREY) {
-                toggle(scope, anilistId, true)
-            }
-            return
+            addTile(short, full, GREY, false) { toggle(scope, anilistId, true) }
+            return false
         }
         val tint = when {
             state.badge == SyncBadge.Failed -> RED
@@ -92,7 +123,8 @@ class SyncTargetsView @JvmOverloads constructor(
             link.state == LinkState.Doubtful -> AMBER
             else -> GREEN
         }
-        addChip(name, tint) { toggle(scope, anilistId, false) }
+        addTile(short, full, tint, true) { toggle(scope, anilistId, false) }
+        return true
     }
 
     private fun toggle(scope: CoroutineScope, anilistId: Int, enabled: Boolean) {
@@ -101,20 +133,36 @@ class SyncTargetsView @JvmOverloads constructor(
         }
     }
 
-    private fun addChip(label: String, tint: Int, onClick: (() -> Unit)?) {
-        val chip = TextView(context).apply {
-            text = label
-            textSize = 12f
-            setTextColor(tint)
-            typeface = ResourcesCompat.getFont(context, R.font.poppins_bold)
-            setPadding(dp(12), dp(7), dp(12), dp(7))
+    private fun addTile(label: String, name: String, tint: Int, active: Boolean, onClick: (() -> Unit)?) {
+        val tile = FrameLayout(context).apply {
+            minimumWidth = dp(52)
+            contentDescription = name
             background = GradientDrawable().apply {
-                cornerRadius = dp(100).toFloat()
-                setColor(ColorUtils.setAlphaComponent(tint, 46))
+                cornerRadius = dp(10).toFloat()
+                setColor(ColorUtils.setAlphaComponent(idle, if (active) 30 else 16))
             }
             if (onClick != null) setOnClickListener { onClick() }
         }
-        row.addView(chip, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+        tile.addView(TextView(context).apply {
+            text = label
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(ColorUtils.setAlphaComponent(idle, if (active) 230 else 120))
+            typeface = ResourcesCompat.getFont(context, R.font.poppins_bold)
+            setPadding(dp(12), 0, dp(12), dp(6))
+        }, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        tile.addView(View(context).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(tint)
+            }
+        }, FrameLayout.LayoutParams(dp(8), dp(8), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = dp(5)
+        })
+        row.addView(tile, LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)).apply {
             marginEnd = dp(8)
         })
     }
@@ -125,6 +173,6 @@ class SyncTargetsView @JvmOverloads constructor(
         const val GREEN = 0xFF5FD068.toInt()
         const val AMBER = 0xFFF2C14E.toInt()
         const val RED = 0xFFFF6B6B.toInt()
-        const val GREY = 0xFF9E9E9E.toInt()
+        const val GREY = 0xFF6B6B6B.toInt()
     }
 }

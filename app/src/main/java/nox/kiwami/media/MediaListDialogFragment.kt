@@ -250,16 +250,14 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     }
                 }
 
-                binding.mediaListPrivate.visibility =
+                binding.mediaListPrivateRow.visibility =
                     if (TrackerAccounts.anilistConnected) View.VISIBLE else View.GONE
-                binding.mediaListPrivate.isChecked = media?.isListPrivate ?: false
-                binding.mediaListPrivate.setOnCheckedChangeListener { _, checked ->
+                PillToggle(binding.mediaListPrivate, media?.isListPrivate ?: false) { checked ->
                     media?.isListPrivate = checked
                 }
                 val removeList = PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
                 var remove: Boolean? = null
-                binding.mediaListShow.isChecked = media?.id?.toString() in removeList
-                binding.mediaListShow.setOnCheckedChangeListener { _, checked ->
+                PillToggle(binding.mediaListShow, media?.id?.toString() in removeList) { checked ->
                     remove = checked
                 }
                 media?.userRepeat?.apply {
@@ -269,7 +267,6 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     val current = binding.mediaListRewatch.text.toString().toIntOrNull() ?: 0
                     binding.mediaListRewatch.setText((current + delta).coerceIn(0, 9999).toString())
                 }
-                binding.mediaListRewatchMinus.setOnClickListener { stepRewatch(-1) }
                 binding.mediaListRewatchPlus.setOnClickListener { stepRewatch(1) }
 
                 media?.notes?.apply {

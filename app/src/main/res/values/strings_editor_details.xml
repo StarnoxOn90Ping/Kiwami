@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_rewatches">Rewatches</string>
+    <string name="editor_notes">Notes</string>
+    <string name="editor_add_note">Add a note</string>
+    <string name="editor_private_entry">Private entry</string>
+    <string name="editor_on">On</string>
+    <string name="editor_off">Off</string>
+</resources>

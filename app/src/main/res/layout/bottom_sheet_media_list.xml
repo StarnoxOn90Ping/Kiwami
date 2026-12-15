@@ -328,53 +328,33 @@
 
             </LinearLayout>
 
-                        <nox.kiwami.ui.Xpandable
-                android:id="@+id/mediaListExpandable"
+            <LinearLayout
+                android:id="@+id/mediaListDetails"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:fontFamily="@font/poppins_bold"
-                    android:gravity="center_vertical"
-                    android:text="@string/other"
-                    android:textColor="?attr/colorSecondary"
-                    app:drawableEndCompat="@drawable/ic_round_arrow_drop_down_24" />
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_editor_box"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp">
 
                 <LinearLayout
                     android:id="@+id/mediaListRepeatLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_editor_box"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
+                    android:minHeight="48dp"
+                    android:orientation="horizontal">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/poppins_semi_bold"
-                        android:text="@string/total_repeats"
-                        android:textSize="13sp" />
-
-                    <Button
-                        android:id="@+id/mediaListRewatchMinus"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:padding="0dp"
-                        android:text="@string/editor_minus"
-                        android:textSize="18sp"
-                        app:cornerRadius="18dp" />
+                        android:text="@string/editor_rewatches"
+                        android:textSize="14sp" />
 
                     <EditText
                         android:id="@+id/mediaListRewatch"
@@ -382,102 +362,146 @@
                         android:layout_height="wrap_content"
                         android:background="@null"
                         android:fontFamily="@font/poppins_bold"
-                        android:gravity="center"
+                        android:gravity="end"
                         android:hint="@string/editor_zero"
                         android:importantForAutofill="no"
                         android:inputType="number"
                         android:maxLength="4"
-                        android:minWidth="44dp"
+                        android:minWidth="32dp"
                         android:padding="4dp"
-                        android:textSize="16sp"
+                        android:textColor="?attr/colorPrimary"
+                        android:textColorHint="?attr/colorPrimary"
+                        android:textSize="15sp"
                         tools:ignore="LabelFor,TextContrastCheck" />
 
-                    <Button
+                    <TextView
                         android:id="@+id/mediaListRewatchPlus"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:padding="0dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/editor_rewatches"
+                        android:fontFamily="@font/poppins_bold"
+                        android:gravity="center"
                         android:text="@string/editor_plus"
-                        android:textSize="18sp"
-                        app:cornerRadius="18dp" />
+                        android:textColor="?attr/colorPrimary"
+                        android:textSize="20sp" />
 
                 </LinearLayout>
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/mediaListNotesLayout"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:hint="@string/note"
-                    app:boxCornerRadiusBottomEnd="16dp"
-                    app:boxCornerRadiusBottomStart="16dp"
-                    app:boxCornerRadiusTopEnd="16dp"
-                    app:boxCornerRadiusTopStart="16dp"
-                    app:endIconMode="none"
-                    app:hintAnimationEnabled="true"
-                    app:startIconDrawable="@drawable/ic_round_edit_note_24"
-                    app:suffixTextAppearance="@style/Suffix">
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal">
 
-                    <AutoCompleteTextView
-                        android:id="@+id/mediaListNotes"
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="@font/poppins_semi_bold"
+                        android:text="@string/editor_notes"
+                        android:textSize="14sp" />
+
+                    <EditText
+                        android:id="@+id/mediaListNotes"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
                         android:layout_weight="1"
-                        android:fontFamily="@font/poppins_bold"
-                        android:inputType="textMultiLine"
-                        android:padding="8dp"
-                        android:textColor="?android:attr/textColorSecondary"
+                        android:background="@null"
+                        android:fontFamily="@font/poppins_semi_bold"
+                        android:gravity="end|center_vertical"
+                        android:hint="@string/editor_add_note"
+                        android:importantForAutofill="no"
+                        android:inputType="textMultiLine|textCapSentences"
+                        android:maxLines="4"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
                         android:textSize="14sp"
                         tools:ignore="LabelFor,TextContrastCheck" />
 
-                </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/mediaListPrivate"
+                <LinearLayout
+                    android:id="@+id/mediaListPrivateRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:fontFamily="@font/poppins_bold"
-                    android:text="@string/list_private" />
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal">
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/mediaListShow"
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/poppins_semi_bold"
+                        android:text="@string/editor_private_entry"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/mediaListPrivate"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/poppins_bold"
+                        android:paddingStart="14dp"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="6dp"
+                        android:textSize="12sp" />
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:fontFamily="@font/poppins_bold"
-                    android:text="@string/hide_in_home_screen" />
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/poppins_semi_bold"
+                        android:text="@string/hide_in_home_screen"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/mediaListShow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/poppins_bold"
+                        android:paddingStart="14dp"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="6dp"
+                        android:textSize="12sp" />
+
+                </LinearLayout>
+
                 <TextView
                     android:id="@+id/mediaListAddCustomList"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:gravity="center_vertical"
                     android:text="@string/custom_lists"
-                    android:textColor="?attr/colorPrimary" />
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp" />
 
                 <LinearLayout
                     android:id="@+id/mediaListCustomListContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical" />
 
-                </LinearLayout>
-
-            </nox.kiwami.ui.Xpandable>
+            </LinearLayout>
 
             <nox.kiwami.media.SyncTargetsView
                 android:id="@+id/mediaListSyncTargets"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:visibility="gone" />
 
             <LinearLayout
