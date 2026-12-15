@@ -49,6 +49,7 @@ import nox.kiwami.connections.links.LinkBarAction
 import nox.kiwami.connections.links.LinkPickerFragment
 import nox.kiwami.connections.links.LinkSheetFragment
 import nox.kiwami.connections.links.LinkStateHolder
+import nox.kiwami.connections.links.LinkTrackers
 import nox.kiwami.connections.mal.MalConfig
 import nox.kiwami.media.images.ImageSourceResolver
 import nox.kiwami.util.Logger
@@ -242,7 +243,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     holder.refresh()
-                    holder.state.collect { bar.render(it) }
+                    holder.state.collect { bar.render(it, LinkTrackers.extraChips()) }
                 }
             }
         }

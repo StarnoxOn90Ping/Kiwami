@@ -5,12 +5,14 @@ import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import nox.kiwami.databinding.ViewLinkBarBinding
 import nox.kiwami.loadImage
 import nox.kiwami.R
+import nox.kiwami.connections.tracking.MalTracker
 
 enum class LinkBarAction { Confirm, Link, Check, RetrySync }
 
@@ -30,27 +32,29 @@ class LinkBarView @JvmOverloads constructor(
 
     private val binding = ViewLinkBarBinding.inflate(LayoutInflater.from(context), this, true)
     private val density = resources.displayMetrics.density
-    private val avatar = TrackerAvatarView(context)
+    private val avatars = mutableListOf<TrackerAvatarView>()
     private var action: LinkBarAction? = null
     private var shownCover: String? = null
 
     var onAction: ((LinkBarAction) -> Unit)? = null
 
     init {
-        binding.linkBarAvatars.addView(avatar)
         isClickable = true
         isFocusable = true
         binding.linkBarAction.setOnClickListener { action?.let { onAction?.invoke(it) } }
     }
 
-    fun render(state: LinkUiState) {
+    fun render(state: LinkUiState, extras: List<TrackerChip> = emptyList()) {
         if (!state.connected) {
             isVisible = false
             return
         }
         isVisible = true
         val content = contentFor(state)
-        applyTint(content.tint)
+        val chips = extras + TrackerChip(
+            MalTracker.id, str(R.string.link_bar_badge), MAL_BRAND, content.tint, content.pulse
+        )
+        applyTint(worstTint(chips), content.tint)
         binding.linkBarTitle.text = content.title
         contentDescription = "${content.title}, ${content.sub}"
         showCover(state.link?.remoteCover?.takeIf { it.isNotBlank() })
@@ -58,7 +62,35 @@ class LinkBarView @JvmOverloads constructor(
         action = content.action
         binding.linkBarAction.isVisible = content.action != null
         content.label?.let { binding.linkBarAction.setText(it) }
-        avatar.bind(str(R.string.link_bar_badge), MAL_BRAND, content.tint, content.pulse)
+        showChips(chips)
+    }
+
+    private fun showChips(chips: List<TrackerChip>) {
+        val container = binding.linkBarAvatars
+        while (avatars.size < chips.size) {
+            val view = TrackerAvatarView(context)
+            avatars.add(view)
+            container.addView(view, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        while (avatars.size > chips.size) container.removeView(avatars.removeAt(avatars.lastIndex))
+        chips.forEachIndexed { index, chip ->
+            val view = avatars[index]
+            (view.layoutParams as LinearLayout.LayoutParams).marginStart = if (index == 0) 0 else -dp(6f).toInt()
+            view.bind(chip.label, chip.brand, chip.tint, chip.pulse)
+        }
+    }
+
+    private fun worstTint(chips: List<TrackerChip>): Int = chips.maxBy { severity(it.tint) }.tint
+
+    private fun severity(tint: Int): Int = when (tint) {
+        RED -> 4
+        AMBER -> 3
+        SLATE -> 2
+        GREEN -> 1
+        else -> 0
     }
 
     private fun showCover(url: String?) {
@@ -112,7 +144,7 @@ class LinkBarView @JvmOverloads constructor(
             else -> Content(title, str(R.string.link_bar_in_sync), GREEN)
         }
 
-    private fun applyTint(tint: Int) {
+    private fun applyTint(tint: Int, actionTint: Int) {
         binding.linkBarRoot.background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(ColorUtils.setAlphaComponent(tint, 46), ColorUtils.setAlphaComponent(tint, 10))
@@ -122,7 +154,7 @@ class LinkBarView @JvmOverloads constructor(
         }
         binding.linkBarAction.background = GradientDrawable().apply {
             cornerRadius = dp(14f)
-            setColor(tint)
+            setColor(actionTint)
         }
     }
 
