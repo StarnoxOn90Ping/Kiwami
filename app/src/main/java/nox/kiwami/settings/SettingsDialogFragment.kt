@@ -1,5 +1,16 @@
 package nox.kiwami.settings
 
+import nox.kiwami.connections.tracking.TrackerAccounts
+import nox.kiwami.connections.sync.MalSyncWorker
+import nox.kiwami.connections.mal.MalProfile
+import nox.kiwami.home.LoginSheetFragment
+import nox.kiwami.toast
+import nox.kiwami.blurImage
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.lifecycleScope
+import android.widget.ImageView
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -50,45 +61,7 @@ class SettingsDialogFragment : BottomSheetDialogFragment() {
         window?.statusBarColor = Color.CYAN
         window?.navigationBarColor =
             requireContext().getThemeColor(com.google.android.material.R.attr.colorSurface)
-        val notificationIcon = if (Anilist.unreadNotificationCount > 0) {
-            R.drawable.ic_round_notifications_active_24
-        } else {
-            R.drawable.ic_round_notifications_none_24
-        }
-        binding.settingsNotification.setImageResource(notificationIcon)
-
-        if (Anilist.token != null) {
-            binding.settingsLogin.setText(R.string.logout)
-            binding.settingsLogin.setOnClickListener {
-                requireContext().customAlertDialog().apply {
-                    setTitle(R.string.logout)
-                    setMessage(R.string.logout_confirm)
-                    setPosButton(R.string.yes) {
-                        Anilist.removeSavedToken()
-                        startMainActivity(requireActivity())
-                    }
-                    setNegButton(R.string.no)
-                    show()
-                }
-            }
-            binding.settingsUsername.text = Anilist.username
-            binding.settingsUserAvatar.loadImage(Anilist.avatar)
-        } else {
-            binding.settingsUsername.visibility = View.GONE
-            binding.settingsLogin.setText(R.string.login)
-            binding.settingsLogin.setOnClickListener {
-                dismiss()
-                Anilist.loginIntent(requireActivity())
-            }
-        }
-        binding.settingsNotificationCount.isVisible = Anilist.unreadNotificationCount > 0
-        binding.settingsNotificationCount.text = Anilist.unreadNotificationCount.toString()
-        binding.settingsUserAvatar.setOnClickListener {
-            ContextCompat.startActivity(
-                requireContext(), Intent(requireContext(), ProfileActivity::class.java)
-                    .putExtra("userId", Anilist.userid), null
-            )
-        }
+        bindHeader()
 
         binding.settingsIncognito.isChecked = PrefManager.getVal(PrefName.Incognito)
         binding.settingsIncognito.setOnCheckedChangeListener { _, isChecked ->
@@ -116,6 +89,97 @@ class SettingsDialogFragment : BottomSheetDialogFragment() {
         binding.settingsNotification.setOnClickListener {
             startActivity(Intent(activity, NotificationActivity::class.java))
             dismiss()
+        }
+    }
+
+    private fun bindHeader() {
+        val anilist = TrackerAccounts.anilistConnected
+        val mal = TrackerAccounts.malConnected
+        binding.settingsNotificationContainer.isVisible = false
+        binding.settingsSyncContainer.isVisible = false
+        binding.settingsLogin.isVisible = false
+        binding.settingsBanner.isVisible = false
+        binding.settingsBannerScrim.isVisible = false
+        binding.settingsServiceLogo.isVisible = false
+        binding.settingsServiceLogo2.isVisible = false
+        when {
+            anilist -> showAnilist(mal)
+            mal -> showMal()
+            else -> showGuest()
+        }
+    }
+
+    private fun showAnilist(withMal: Boolean) {
+        with(binding) {
+            settingsUsername.text = Anilist.username
+            settingsUserAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+            settingsUserAvatar.loadImage(Anilist.avatar)
+            settingsServiceLogo.setImageResource(R.drawable.ic_anilist)
+            settingsServiceLogo.isVisible = true
+            settingsService.setText(if (withMal) R.string.service_both else R.string.service_anilist)
+            settingsServiceLogo2.isVisible = withMal
+            Anilist.bg?.let {
+                settingsBanner.isVisible = true
+                settingsBannerScrim.isVisible = true
+                settingsBanner.loadImage(it)
+            }
+            settingsNotification.setImageResource(
+                if (Anilist.unreadNotificationCount > 0) R.drawable.ic_round_notifications_active_24
+                else R.drawable.ic_round_notifications_none_24
+            )
+            settingsNotificationContainer.isVisible = true
+            settingsNotificationCount.isVisible = Anilist.unreadNotificationCount > 0
+            settingsNotificationCount.text = Anilist.unreadNotificationCount.toString()
+            settingsUserAvatar.setOnClickListener {
+                ContextCompat.startActivity(
+                    requireContext(), Intent(requireContext(), ProfileActivity::class.java)
+                        .putExtra("userId", Anilist.userid), null
+                )
+            }
+        }
+    }
+
+    private fun showMal() {
+        with(binding) {
+            settingsUsername.text = MalProfile.name ?: getString(R.string.mal_title)
+            settingsServiceLogo.setImageResource(R.drawable.ic_mal)
+            settingsServiceLogo.isVisible = true
+            settingsService.setText(R.string.mal_title)
+            val picture = MalProfile.picture
+            if (picture != null) {
+                settingsUserAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+                settingsUserAvatar.loadImage(picture)
+                settingsBanner.isVisible = true
+                settingsBannerScrim.isVisible = true
+                blurImage(settingsBanner, picture)
+            }
+            settingsSyncContainer.isVisible = true
+            settingsSync.setOnClickListener {
+                MalSyncWorker.enqueueFlush(requireContext())
+                toast(R.string.mal_sync_started)
+            }
+            settingsUserAvatar.setOnClickListener(null)
+        }
+        if (MalProfile.name == null) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val loaded = withContext(Dispatchers.IO) { MalProfile.refresh() }
+                if (loaded && _binding != null) showMal()
+            }
+        }
+    }
+
+    private fun showGuest() {
+        with(binding) {
+            settingsUsername.setText(R.string.guest_name)
+            settingsService.setText(R.string.guest_sub)
+            settingsLogin.isVisible = true
+            val openLogin = View.OnClickListener {
+                val fm = parentFragmentManager
+                dismiss()
+                LoginSheetFragment.newInstance(false).show(fm, "login_sheet")
+            }
+            settingsLogin.setOnClickListener(openLogin)
+            settingsUserAvatar.setOnClickListener(openLogin)
         }
     }
 
