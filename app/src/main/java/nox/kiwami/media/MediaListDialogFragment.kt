@@ -265,6 +265,12 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 media?.userRepeat?.apply {
                     binding.mediaListRewatch.setText(this.toString())
                 }
+                fun stepRewatch(delta: Int) {
+                    val current = binding.mediaListRewatch.text.toString().toIntOrNull() ?: 0
+                    binding.mediaListRewatch.setText((current + delta).coerceIn(0, 9999).toString())
+                }
+                binding.mediaListRewatchMinus.setOnClickListener { stepRewatch(-1) }
+                binding.mediaListRewatchPlus.setOnClickListener { stepRewatch(1) }
 
                 media?.notes?.apply {
                     binding.mediaListNotes.setText(this)
