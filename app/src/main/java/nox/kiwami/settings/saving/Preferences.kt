@@ -126,7 +126,7 @@ enum class PrefName(val data: Pref) {
     LocalUploadHandled(Pref(Location.General, Int::class, -1)),
     MalWifiOnly(Pref(Location.General, Boolean::class, false)),
     ImageSourcesEnabled(Pref(Location.General, Boolean::class, true)),
-    ImageCoverPriority(Pref(Location.General, String::class, "mal,anilist")),
+    ImageCoverPriority(Pref(Location.General, String::class, "anilist,mal,kitsu,tmdb")),
     ImageBannerPriority(Pref(Location.General, String::class, "anilist,kitsu,tmdb")),
     MalHistoryEnabled(Pref(Location.General, Boolean::class, true)),
     QuickLoadMaxAgeHours(Pref(Location.General, Int::class, 6)),

@@ -6,6 +6,9 @@ import nox.kiwami.settings.saving.PrefName
 import java.util.concurrent.ConcurrentHashMap
 
 object ImageSources {
+    private const val LEGACY_COVER_ORDER = "mal,anilist"
+    private const val DEFAULT_COVER_ORDER = "anilist,mal,kitsu,tmdb"
+
     private val cache = ConcurrentHashMap<String, MediaImage>()
     private val reverse = ConcurrentHashMap<String, Pair<Int, CustomMediaImages.Kind>>()
 
@@ -52,7 +55,7 @@ object ImageSources {
         pick(anilistId, CustomMediaImages.Kind.BANNER, base)
 
     fun order(kind: CustomMediaImages.Kind): List<ImageSource> {
-        val raw = PrefManager.getVal<String>(prefFor(kind))
+        val raw = PrefManager.getVal<String>(prefFor(kind)).let { if (it == LEGACY_COVER_ORDER) DEFAULT_COVER_ORDER else it }
         if (kind == CustomMediaImages.Kind.COVER) {
             if (raw != coverRaw) {
                 coverOrder = parse(raw, kind)
