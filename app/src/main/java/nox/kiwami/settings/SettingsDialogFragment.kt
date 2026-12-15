@@ -76,6 +76,12 @@ class SettingsDialogFragment : BottomSheetDialogFragment() {
             dismiss()
         }
 
+        binding.settingsTrackers.setSafeOnClickListener {
+            val fm = parentFragmentManager
+            dismiss()
+            TrackersSheetFragment().show(fm, "trackers_sheet")
+        }
+
         binding.settingsSettings.setSafeOnClickListener {
             startActivity(Intent(activity, SettingsActivity::class.java))
             dismiss()

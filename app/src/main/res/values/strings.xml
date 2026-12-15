@@ -638,6 +638,13 @@
     <string name="menu_trackers">Trackers</string>
     <string name="menu_sync_now">Sync now</string>
     <string name="mal_sync_started">Syncing with MyAnimeList…</string>
+    <string name="trackers_subtitle">Choose where your lists live. Your main list is the one Home shows.</string>
+    <string name="trackers_gear_hint">The gear opens each tracker’s own settings.</string>
+    <string name="trackers_not_signed_in">Not signed in</string>
+    <string name="trackers_not_available">Not available yet</string>
+    <string name="trackers_not_configured">Not set up in this build</string>
+    <string name="trackers_soon">Soon</string>
+    <string name="trackers_main">MAIN</string>
     <string name="login_tracker_account">Connect a tracker account to save your progress</string>
     <string name="login_anilist_account">Please Login into AniList account!</string>
     <string name="congrats_vro">Congrats Vro</string>
