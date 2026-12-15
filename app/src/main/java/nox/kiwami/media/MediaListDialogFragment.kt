@@ -293,6 +293,8 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 }
 
 
+                binding.mediaListSyncTargets.bind(media!!.id, scope)
+
                 binding.mediaListSave.setOnClickListener {
                     val rewatchText = binding.mediaListRewatch.text?.toString()
                     val notesText = binding.mediaListNotes.text?.toString()
