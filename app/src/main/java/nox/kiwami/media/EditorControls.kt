@@ -1,0 +1,92 @@
+package nox.kiwami.media
+
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
+import com.google.android.material.color.MaterialColors
+import nox.kiwami.R
+
+private fun View.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+private fun styleChip(view: TextView, active: Boolean, radius: Int) {
+    val accent = MaterialColors.getColor(view.context, androidx.appcompat.R.attr.colorPrimary, Color.WHITE)
+    val idle = MaterialColors.getColor(view.context, com.google.android.material.R.attr.colorOnBackground, Color.WHITE)
+    val onAccent = if (ColorUtils.calculateLuminance(accent) > 0.5) Color.BLACK else Color.WHITE
+    view.setTextColor(if (active) onAccent else ColorUtils.setAlphaComponent(idle, 190))
+    view.background = GradientDrawable().apply {
+        cornerRadius = view.dp(radius).toFloat()
+        setColor(if (active) accent else ColorUtils.setAlphaComponent(idle, 30))
+    }
+}
+
+class PillRow(
+    private val container: LinearLayout,
+    labels: List<String>,
+    private val onPick: (Int) -> Unit
+) {
+    private val views = labels.mapIndexed { index, label ->
+        TextView(container.context).apply {
+            text = label
+            textSize = 13f
+            typeface = ResourcesCompat.getFont(context, R.font.poppins_semi_bold)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            setOnClickListener {
+                select(index)
+                onPick(index)
+            }
+            container.addView(
+                this,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(8) }
+            )
+        }
+    }
+
+    fun select(index: Int) {
+        views.forEachIndexed { i, view -> styleChip(view, i == index, 100) }
+        val scroll = container.parent as? HorizontalScrollView ?: return
+        val target = views.getOrNull(index) ?: return
+        scroll.post { scroll.smoothScrollTo(target.left - container.dp(16), 0) }
+    }
+}
+
+class ScoreStrip(
+    container: LinearLayout,
+    private val onChange: (Double?) -> Unit
+) {
+    private var current: Double? = null
+
+    private val cells = (1..10).map { value ->
+        TextView(container.context).apply {
+            text = value.toString()
+            textSize = 12f
+            gravity = Gravity.CENTER
+            typeface = ResourcesCompat.getFont(context, R.font.poppins_semi_bold)
+            setOnClickListener {
+                val next = if (current == value.toDouble()) null else value.toDouble()
+                show(next)
+                onChange(next)
+            }
+            container.addView(
+                this,
+                LinearLayout.LayoutParams(0, dp(34), 1f).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                }
+            )
+        }
+    }
+
+    fun show(value: Double?) {
+        current = value
+        cells.forEachIndexed { i, view -> styleChip(view, value == (i + 1).toDouble(), 10) }
+    }
+}
