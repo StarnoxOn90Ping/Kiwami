@@ -112,7 +112,8 @@ class DatePickerFragment(activity: Activity, var date: FuzzyDate = FuzzyDate().g
 class InputFilterMinMax(
     private val min: Double,
     private val max: Double,
-    private val status: AutoCompleteTextView? = null
+    private val status: AutoCompleteTextView? = null,
+    private val onMax: (() -> Unit)? = null
 ) :
     InputFilter {
     override fun filter(
@@ -138,6 +139,7 @@ class InputFilterMinMax(
         if (c == b) {
             status?.setText(statusStrings, false)
             status?.parent?.requestLayout()
+            onMax?.invoke()
         }
         return if (b > a) c in a..b else c in b..a
     }
