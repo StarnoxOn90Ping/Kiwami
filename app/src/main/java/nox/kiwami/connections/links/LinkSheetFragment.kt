@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.Lifecycle
@@ -40,6 +41,8 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
     private lateinit var holder: LinkStateHolder
     private var snapshotKey: String? = null
     private var snapshot: LinkSnapshot? = null
+    private var snapshotRemoteId: Int? = null
+    private var snapshotLoading = false
     private var primary = PrimaryAction.None
 
     private enum class PrimaryAction { None, Connect, Confirm, RetrySync, SyncNow, Recheck }
@@ -263,14 +266,21 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
         val remoteId = link?.remoteId
         if (!state.connected || remoteId == null) {
             snapshotKey = null
+            snapshotRemoteId = null
             snapshot = null
-            binding.linkSnapRows.isVisible = false
             return
         }
-        val key = "$remoteId:${state.badge}"
-        if (key == snapshotKey) return
-        snapshotKey = key
         val anime = link?.isAnime ?: isAnime
+        val key = "$remoteId:${state.badge}"
+        if (key == snapshotKey) {
+            bindSnapshot(binding, anime)
+            return
+        }
+        if (remoteId != snapshotRemoteId) snapshot = null
+        snapshotKey = key
+        snapshotRemoteId = remoteId
+        snapshotLoading = true
+        bindSnapshot(binding, anime)
         viewLifecycleOwner.lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 try {
@@ -281,34 +291,35 @@ class LinkSheetFragment : BottomSheetDialogFragment() {
                 }
             }
             if (key != snapshotKey) return@launch
-            snapshot = loaded
+            snapshotLoading = false
+            if (loaded != null) snapshot = loaded
             _binding?.let { bindSnapshot(it, anime) }
         }
     }
 
     private fun bindSnapshot(b: BottomSheetLinkBinding, anime: Boolean) {
         val snap = snapshot
-        b.linkSnapRows.isVisible = snap != null
-        if (snap == null) return
-        b.linkSnapStatus.text = getString(statusRes(snap, anime))
+        val pending = snap == null && snapshotLoading
+        b.linkSnapStatusSkeleton.isVisible = pending
+        b.linkSnapProgressSkeleton.isVisible = pending
+        b.linkSnapScoreSkeleton.isVisible = pending
+        b.linkSnapStatus.isInvisible = pending
+        b.linkSnapProgress.isInvisible = pending
+        b.linkSnapScore.isInvisible = pending
+        if (pending) return
+        if (snap == null) {
+            val unknown = getString(R.string.link_snap_unknown)
+            b.linkSnapStatus.text = unknown
+            b.linkSnapProgress.text = unknown
+            b.linkSnapScore.text = unknown
+            return
+        }
+        b.linkSnapStatus.text = getString(snap.statusRes(anime))
         val total = if (snap.total > 0) snap.total.toString() else "?"
         b.linkSnapProgress.text = getString(R.string.link_snap_progress_value, snap.progress, total)
         b.linkSnapScore.text =
             if (snap.score > 0) getString(R.string.link_snap_score_value, snap.score)
             else getString(R.string.link_snap_not_set)
-    }
-
-    private fun statusRes(snap: LinkSnapshot, anime: Boolean): Int = when {
-        !snap.inList -> R.string.link_snap_not_in_list
-        else -> when (snap.status) {
-            "CURRENT" -> if (anime) R.string.link_snap_watching else R.string.link_snap_reading
-            "PLANNING" -> R.string.link_snap_planning
-            "COMPLETED" -> R.string.link_snap_completed
-            "PAUSED" -> R.string.link_snap_paused
-            "DROPPED" -> R.string.link_snap_dropped
-            "REPEATING" -> R.string.link_snap_repeating
-            else -> R.string.link_snap_not_in_list
-        }
     }
 
     private fun statusText(state: LinkUiState): Int = when {

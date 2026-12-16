@@ -170,6 +170,10 @@
     <string name="history_undo_all_message">%1$d changes on MyAnimeList will be reversed, newest first. Entries that changed since are skipped. AniList isn\'t touched.</string>
     <string name="history_undo_all_done">Undid %1$d, skipped %2$d changed, %3$d failed</string>
     <string name="link_sync_title_switch">Sync this title</string>
+    <string name="link_snap_unknown">—</string>
+    <string name="link_action_edit">Edit entry</string>
+    <string name="link_action_open_anilist">Open on AniList</string>
+    <string name="link_action_connect_anilist">Connect AniList</string>
     <string name="link_action_connect">Connect MAL</string>
     <string name="link_action_confirm">Confirm match</string>
     <string name="link_action_recheck">Check again</string>
