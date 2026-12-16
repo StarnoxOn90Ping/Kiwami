@@ -47,7 +47,7 @@ import nox.kiwami.connections.links.LinkActions
 import nox.kiwami.connections.links.CheckFailure
 import nox.kiwami.connections.links.LinkBarAction
 import nox.kiwami.connections.links.LinkPickerFragment
-import nox.kiwami.connections.links.LinkSheetFragment
+import nox.kiwami.connections.links.TrackerListFragment
 import nox.kiwami.connections.links.LinkStateHolder
 import nox.kiwami.connections.links.LinkTrackers
 import nox.kiwami.connections.mal.MalConfig
@@ -236,8 +236,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             val cover = media.cover.orEmpty()
             val bar = binding.mediaLinkBar
             bar.setOnClickListener {
-                LinkSheetFragment.newInstance(media.id, isAnime, title, cover)
-                    .show(supportFragmentManager, "link_sheet")
+                TrackerListFragment.newInstance(media.id, isAnime, title, cover)
+                    .show(supportFragmentManager, "tracker_list")
             }
             bar.onAction = { handleLinkAction(it, media.id, isAnime, title, cover) }
             lifecycleScope.launch {
