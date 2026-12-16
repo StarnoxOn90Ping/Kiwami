@@ -158,12 +158,6 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     val b = _binding ?: return
                     b.mediaListStart.text = start.date.toStringOrEmpty().ifEmpty { notSet }
                     b.mediaListEnd.text = end.date.toStringOrEmpty().ifEmpty { notSet }
-                    b.mediaListStartAction.setText(
-                        if (start.date.year == null) R.string.editor_set_today else R.string.editor_change
-                    )
-                    b.mediaListEndAction.setText(
-                        if (end.date.year == null) R.string.editor_set_today else R.string.editor_change
-                    )
                 }
                 fun openPicker(picker: DatePickerFragment) {
                     tryWith(false) {
@@ -172,22 +166,6 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 }
                 binding.mediaListStartBox.setOnClickListener { openPicker(start) }
                 binding.mediaListEndBox.setOnClickListener { openPicker(end) }
-                binding.mediaListStartAction.setOnClickListener {
-                    if (start.date.year == null) {
-                        start.date = FuzzyDate().getToday()
-                        refreshDates()
-                    } else {
-                        openPicker(start)
-                    }
-                }
-                binding.mediaListEndAction.setOnClickListener {
-                    if (end.date.year == null) {
-                        end.date = FuzzyDate().getToday()
-                        refreshDates()
-                    } else {
-                        openPicker(end)
-                    }
-                }
                 start.dialog.setOnDismissListener { refreshDates() }
                 end.dialog.setOnDismissListener { refreshDates() }
                 refreshDates()
@@ -268,6 +246,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     binding.mediaListRewatch.setText((current + delta).coerceIn(0, 9999).toString())
                 }
                 binding.mediaListRewatchPlus.setOnClickListener { stepRewatch(1) }
+                binding.mediaListRewatchMinus.setOnClickListener { stepRewatch(-1) }
 
                 media?.notes?.apply {
                     binding.mediaListNotes.setText(this)

@@ -64,6 +64,12 @@ class ScoreStrip(
 ) {
     private var current: Double? = null
 
+    private val rows = container.run {
+        removeAllViews()
+        orientation = LinearLayout.VERTICAL
+        List(2) { LinearLayout(context).also { addView(it) } }
+    }
+
     private val cells = (1..10).map { value ->
         TextView(container.context).apply {
             text = value.toString()
@@ -75,9 +81,10 @@ class ScoreStrip(
                 show(next)
                 onChange(next)
             }
-            container.addView(
+            rows[(value - 1) / 5].addView(
                 this,
-                LinearLayout.LayoutParams(0, dp(34), 1f).apply {
+                LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+                    topMargin = dp(4)
                     marginStart = dp(2)
                     marginEnd = dp(2)
                 }
