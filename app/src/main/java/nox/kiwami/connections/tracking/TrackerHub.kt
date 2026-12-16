@@ -5,9 +5,9 @@ import nox.kiwami.connections.anilist.api.FuzzyDate
 object TrackerHub {
     private val trackers: List<Tracker> = listOf(AnilistTracker, MalTracker, LocalTracker)
 
-    suspend fun save(update: ListUpdate) {
+    suspend fun save(update: ListUpdate, only: String? = null) {
         ListSources.invalidate()
-        for (tracker in trackers) {
+        for (tracker in trackers.filter { only == null || it.id == only }) {
             tracker.saveEntry(update)
         }
     }
@@ -27,7 +27,8 @@ object TrackerHub {
         completedAt: FuzzyDate? = null,
         customList: List<String>? = null,
         advancedScores: List<Double>? = null,
-        isAnime: Boolean? = null
+        isAnime: Boolean? = null,
+        only: String? = null
     ) = save(
         ListUpdate(
             mediaId = mediaID,
@@ -45,6 +46,7 @@ object TrackerHub {
             customList = customList,
             advancedScores = advancedScores,
             isAnime = isAnime
-        )
+        ),
+        only
     )
 }

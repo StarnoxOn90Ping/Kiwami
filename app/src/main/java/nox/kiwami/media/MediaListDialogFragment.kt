@@ -2,6 +2,12 @@ package nox.kiwami.media
 
 import nox.kiwami.connections.tracking.TrackerAccounts
 import android.app.Dialog
+import nox.kiwami.connections.tracking.PrimaryTracker
+import nox.kiwami.connections.mal.MalResult
+import nox.kiwami.connections.mal.MalMapper
+import nox.kiwami.connections.mal.MalAuth
+import nox.kiwami.connections.mal.MalApi
+import androidx.core.view.isVisible
 import android.os.Bundle
 import android.text.InputFilter.LengthFilter
 import android.view.Gravity
@@ -269,44 +275,122 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 }
 
 
-                binding.mediaListSyncTargets.bind(media!!.id, scope)
+                fun read() = EditorEntry(
+                    selectedStatus,
+                    binding.mediaListProgress.text.toString().toIntOrNull(),
+                    binding.mediaListVolumeProgress.text.toString().toIntOrNull(),
+                    score,
+                    binding.mediaListRewatch.text.toString().toIntOrNull(),
+                    binding.mediaListNotes.text.toString(),
+                    start.date,
+                    end.date
+                )
+                fun show(entry: EditorEntry) {
+                    progressBackup = null
+                    startBackupDate = null
+                    endBackupDate = null
+                    binding.mediaListProgress.setText(entry.progress?.toString() ?: "")
+                    binding.mediaListVolumeProgress.setText(entry.volumes?.toString() ?: "")
+                    setStatus(entry.status)
+                    score = entry.score
+                    scoreStrip.show(score)
+                    showScoreValue()
+                    binding.mediaListRewatch.setText(entry.repeat?.toString() ?: "")
+                    binding.mediaListNotes.setText(entry.notes)
+                    start.date = entry.start
+                    end.date = entry.end
+                    refreshDates()
+                }
+
+                var anilist = read()
+                var mal: EditorEntry? = null
+                var shown = anilist
+                var tab = 0
+                var malId: Int? = null
+                fun commit() {
+                    val now = read()
+                    if (tab != 2) anilist = anilist.withChanges(shown, now)
+                    if (tab != 1) mal = mal?.withChanges(shown, now)
+                }
+                fun open(next: Int) {
+                    tab = next
+                    show(if (tab == 2) mal ?: anilist else anilist)
+                    shown = read()
+                    binding.mediaListPrivateRow.isVisible = tab != 2 && TrackerAccounts.anilistConnected
+                    binding.mediaListSave.text = getString(
+                        if (tab == 0) R.string.save else if (tab == 1) R.string.editor_save_al else R.string.editor_save_mal
+                    )
+                }
+                binding.mediaListTracker.onPick = { next ->
+                    if (next != tab) {
+                        commit()
+                        open(next)
+                        PrefManager.setCustomVal("editorTracker", next)
+                    }
+                }
+
+                if (TrackerAccounts.primary != PrimaryTracker.Mal && TrackerAccounts.anilistConnected && MalAuth.isLoggedIn) {
+                    val item = media!!
+                    scope.launch {
+                        val id = item.idMAL ?: return@launch
+                        val result = withContext(Dispatchers.IO) { MalApi.getMedia(id, item.anime != null) }
+                        if (result !is MalResult.Success || _binding == null) return@launch
+                        val entry = result.value.myListStatus ?: return@launch
+                        val isAnime = item.anime != null
+                        val repeating = if (isAnime) entry.isRewatching else entry.isRereading
+                        malId = id
+                        mal = EditorEntry(
+                            statuses.indexOf(MalMapper.statusFromMal(entry.status, repeating)).coerceAtLeast(0),
+                            if (isAnime) entry.episodesWatched else entry.chaptersRead,
+                            entry.volumesRead,
+                            MalMapper.scoreFromMal(entry.score)?.div(10.0),
+                            if (isAnime) entry.timesRewatched else entry.timesReread,
+                            entry.comments ?: anilist.notes,
+                            MalMapper.dateFromMal(entry.startDate) ?: FuzzyDate(),
+                            MalMapper.dateFromMal(entry.finishDate) ?: FuzzyDate()
+                        )
+                        anilist = read()
+                        shown = anilist
+                        val saved = PrefManager.getCustomVal("editorTracker", 0)
+                        binding.mediaListTracker.isVisible = true
+                        binding.mediaListTracker.selected = saved
+                        open(saved)
+                    }
+                }
 
                 binding.mediaListSave.setOnClickListener {
-                    val rewatchText = binding.mediaListRewatch.text?.toString()
-                    val notesText = binding.mediaListNotes.text?.toString()
+                    commit()
+                    val item = media ?: return@setOnClickListener
+                    val targets = when {
+                        mal == null -> listOf(null to anilist)
+                        tab == 1 -> listOf("anilist" to anilist)
+                        tab == 2 -> listOf("mal" to mal!!)
+                        else -> listOf("anilist" to anilist, "mal" to mal!!, "local" to anilist)
+                    }
                     scope.launch {
                         withContext(Dispatchers.IO) {
-                            if (media != null) {
-                                val progress =
-                                    _binding?.mediaListProgress?.text.toString().toIntOrNull()
-                                val scoreRaw = score?.times(10)?.roundToInt()
-                                val progressVolumes =
-                                    _binding?.mediaListVolumeProgress?.text.toString().toIntOrNull()
-                                val status = statuses[selectedStatus]
-                                val rewatch = rewatchText?.toIntOrNull()
-                                val notes = notesText
-                                val startD = start.date
-                                val endD = end.date
+                            targets.forEach { (only, entry) ->
                                 TrackerHub.saveEntry(
-                                    mediaID = media!!.id,
-                                    progress = progress,
-                                    progressVolumes = progressVolumes,
-                                    score = scoreRaw,
-                                    repeat = rewatch,
-                                    notes = notes,
-                                    status = status,
-                                    private = media?.isListPrivate ?: false,
-                                    startedAt = startD,
-                                    completedAt = endD,
-                                    customList = media?.inCustomListsOf?.mapNotNull { if (it.value) it.key else null },
-                                    isAnime = media?.anime != null
+                                    mediaID = item.id,
+                                    progress = entry.progress,
+                                    progressVolumes = entry.volumes,
+                                    score = entry.score?.times(10)?.roundToInt(),
+                                    repeat = entry.repeat,
+                                    notes = entry.notes,
+                                    status = statuses[entry.status],
+                                    private = item.isListPrivate,
+                                    startedAt = entry.start,
+                                    completedAt = entry.end,
+                                    customList = item.inCustomListsOf?.mapNotNull { if (it.value) it.key else null },
+                                    isAnime = item.anime != null,
+                                    only = only
                                 )
                             }
                         }
                         if (remove == true) {
-                            PrefManager.setCustomVal("removeList", removeList.plus(media!!.id.toString()))
+                            PrefManager.setCustomVal("removeList", removeList.plus(item.id.toString()))
                         } else if (remove == false) {
-                            PrefManager.setCustomVal("removeList", removeList.minus(media!!.id.toString()))
+                            PrefManager.setCustomVal("removeList", removeList.minus(item.id.toString()))
                         }
                         Refresh.all()
                         snackString(getString(R.string.list_updated))
@@ -316,22 +400,33 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
 
                 binding.mediaListDelete.setOnClickListener {
                     scope.launch {
+                        val remoteId = malId
+                        if (remoteId != null && tab != 1) {
+                            val result = withContext(Dispatchers.IO) {
+                                MalApi.deleteEntry(remoteId, media?.anime != null)
+                            }
+                            if (result is MalResult.Failure) {
+                                snackString(getString(R.string.delete_fail_reason, result.message))
+                                return@launch
+                            }
+                            if (tab == 2) {
+                                Refresh.all()
+                                snackString(getString(R.string.deleted_from_list))
+                                dismissAllowingStateLoss()
+                                return@launch
+                            }
+                        }
                         media?.deleteFromList(scope, onSuccess = {
                             Refresh.all()
                             snackString(getString(R.string.deleted_from_list))
                             dismissAllowingStateLoss()
                         }, onError = { e ->
                             withContext(Dispatchers.Main) {
-                                snackString(
-                                    getString(
-                                        R.string.delete_fail_reason, e.message
-                                    )
-                                )
+                                snackString(getString(R.string.delete_fail_reason, e.message))
                             }
                         }, onNotFound = {
                             snackString(getString(R.string.no_list_id))
                         })
-
                     }
                 }
             }

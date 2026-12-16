@@ -1,0 +1,75 @@
+package nox.kiwami.media
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import androidx.core.content.res.ResourcesCompat
+import com.google.android.material.color.MaterialColors
+import nox.kiwami.R
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.roundToInt
+
+class TrackerWheel(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+    private val labels = listOf("All", "AniList", "MAL")
+    private val accent = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, Color.WHITE)
+    private val idle = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnBackground, Color.WHITE)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = 14 * resources.displayMetrics.scaledDensity
+        typeface = ResourcesCompat.getFont(context, R.font.poppins_semi_bold)
+    }
+    private var position = 0f
+    private var downX = 0f
+    private var downPosition = 0f
+    var onPick: (Int) -> Unit = {}
+
+    var selected: Int
+        get() = Math.floorMod(position.roundToInt(), 3)
+        set(value) {
+            position = value.toFloat()
+            invalidate()
+        }
+
+    override fun onDraw(canvas: Canvas) {
+        val slot = width / 3f
+        val inset = height / 12f
+        paint.color = idle
+        paint.alpha = 25
+        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), height / 2f, height / 2f, paint)
+        paint.color = accent
+        canvas.drawRoundRect(slot, inset, slot * 2, height - inset, height / 2f, height / 2f, paint)
+        val centre = position.roundToInt()
+        for (i in centre - 2..centre + 2) {
+            val offset = i - position
+            paint.color = if (abs(offset) < 0.5f) Color.BLACK else idle
+            val baseline = height / 2f - (paint.ascent() + paint.descent()) / 2
+            canvas.drawText(labels[Math.floorMod(i, 3)], slot * (1.5f + offset), baseline, paint)
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val slot = width / 3f
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> {
+                parent.requestDisallowInterceptTouchEvent(true)
+                downX = event.x
+                downPosition = position
+            }
+            MotionEvent.ACTION_MOVE -> position = downPosition - (event.x - downX) / slot
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (abs(event.x - downX) < slot / 8) position += floor(event.x / slot) - 1
+                position = position.roundToInt().toFloat()
+                onPick(selected)
+            }
+        }
+        invalidate()
+        return true
+    }
+}

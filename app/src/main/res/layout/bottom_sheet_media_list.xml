@@ -30,6 +30,12 @@
             android:visibility="invisible"
             tools:visibility="visible">
 
+            <nox.kiwami.media.TrackerWheel
+                android:id="@+id/mediaListTracker"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:visibility="gone" />
+
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -490,13 +496,6 @@
                     android:orientation="vertical" />
 
             </LinearLayout>
-
-            <nox.kiwami.media.SyncTargetsView
-                android:id="@+id/mediaListSyncTargets"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:visibility="gone" />
 
             <LinearLayout
                 android:layout_width="match_parent"
