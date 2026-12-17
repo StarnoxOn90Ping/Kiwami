@@ -1,173 +1,151 @@
 package nox.kiwami.connections.links
 
+import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.util.AttributeSet
-import android.view.LayoutInflater
-import android.widget.FrameLayout
-import android.widget.LinearLayout
+import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.annotation.StringRes
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
-import nox.kiwami.databinding.ViewLinkBarBinding
-import nox.kiwami.loadImage
 import nox.kiwami.R
-import nox.kiwami.connections.tracking.MalTracker
-
-enum class LinkBarAction { Confirm, Link, Check, RetrySync }
 
 class LinkBarView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : FrameLayout(context, attrs) {
+) : View(context, attrs) {
 
-    private data class Content(
-        val title: String,
-        val sub: String,
+    private data class Look(
+        @StringRes val label: Int,
         val tint: Int,
-        val action: LinkBarAction? = null,
-        @StringRes val label: Int? = null,
-        val pulse: Boolean = false
+        val breathMillis: Long = 0,
+        val badge: String? = null
     )
 
-    private val binding = ViewLinkBarBinding.inflate(LayoutInflater.from(context), this, true)
     private val density = resources.displayMetrics.density
-    private val avatars = mutableListOf<TrackerAvatarView>()
-    private var action: LinkBarAction? = null
-    private var shownCover: String? = null
-
-    var onAction: ((LinkBarAction) -> Unit)? = null
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var look = Look(R.string.link_bar_unchecked_title, GREY)
+    private var glow = 0f
+    private var breathing: ValueAnimator? = null
 
     init {
         isClickable = true
         isFocusable = true
-        binding.linkBarAction.setOnClickListener { action?.let { onAction?.invoke(it) } }
+        setLayerType(LAYER_TYPE_SOFTWARE, null)
     }
 
-    fun render(state: LinkUiState, extras: List<TrackerChip> = emptyList()) {
-        if (!state.connected) {
-            isVisible = false
-            return
-        }
-        isVisible = true
-        val content = contentFor(state)
-        val chips = extras + TrackerChip(
-            MalTracker.id, str(R.string.link_bar_badge), MAL_BRAND, content.tint, content.pulse
-        )
-        applyTint(worstTint(chips), content.tint)
-        binding.linkBarTitle.text = content.title
-        contentDescription = "${content.title}, ${content.sub}"
-        showCover(state.link?.remoteCover?.takeIf { it.isNotBlank() })
-
-        action = content.action
-        binding.linkBarAction.isVisible = content.action != null
-        content.label?.let { binding.linkBarAction.setText(it) }
-        showChips(chips)
+    fun render(state: LinkUiState) {
+        isVisible = state.connected
+        if (!state.connected) return
+        val next = lookFor(state)
+        contentDescription = context.getString(next.label)
+        if (next == look && breathing != null) return
+        look = next
+        breathe()
     }
 
-    private fun showChips(chips: List<TrackerChip>) {
-        val container = binding.linkBarAvatars
-        while (avatars.size < chips.size) {
-            val view = TrackerAvatarView(context)
-            avatars.add(view)
-            container.addView(view, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-        }
-        while (avatars.size > chips.size) container.removeView(avatars.removeAt(avatars.lastIndex))
-        chips.forEachIndexed { index, chip ->
-            val view = avatars[index]
-            (view.layoutParams as LinearLayout.LayoutParams).marginStart = if (index == 0) 0 else -dp(6f).toInt()
-            view.bind(chip.label, chip.brand, chip.tint, chip.pulse)
-        }
-    }
-
-    private fun worstTint(chips: List<TrackerChip>): Int = chips.maxBy { severity(it.tint) }.tint
-
-    private fun severity(tint: Int): Int = when (tint) {
-        RED -> 4
-        AMBER -> 3
-        SLATE -> 2
-        GREEN -> 1
-        else -> 0
-    }
-
-    private fun showCover(url: String?) {
-        if (url == shownCover) return
-        shownCover = url
-        if (url == null) binding.linkBarCover.setImageDrawable(null) else binding.linkBarCover.loadImage(url)
-    }
-
-    private fun contentFor(state: LinkUiState): Content {
+    private fun lookFor(state: LinkUiState): Look {
         val link = state.link
-        val failure = state.failure
         return when {
-            link == null && failure != null -> Content(
-                str(R.string.link_status_failed), str(failure.message), SLATE,
-                LinkBarAction.Check, R.string.link_bar_action_retry
-            )
+            link == null && state.failure != null -> Look(R.string.link_status_failed, RED, 1600, "!")
+            link == null -> Look(R.string.link_bar_unchecked_title, GREY, badge = "+")
+            link.state == LinkState.Skipped -> Look(R.string.link_bar_skipped_title, DIM)
+            link.state == LinkState.Mismatch || link.remoteId == null ->
+                Look(R.string.link_bar_mismatch_title, GREY, badge = "+")
 
-            link == null -> Content(
-                str(R.string.link_bar_unchecked_title), str(R.string.link_bar_unchecked_sub), GREY,
-                LinkBarAction.Check, R.string.link_bar_action_check
-            )
+            link.state == LinkState.Doubtful -> Look(R.string.link_bar_doubtful, AMBER, 2000, "?")
+            state.badge == SyncBadge.Failed -> Look(R.string.link_bar_sync_failed, RED, 1600, "!")
+            !state.syncEnabled || !link.syncEnabled -> Look(R.string.link_bar_sync_off, DIM)
+            state.badge == SyncBadge.Waiting || state.badge == SyncBadge.Queued ->
+                Look(R.string.link_bar_sync_queued, BLUE, 1100)
 
-            link.state == LinkState.Skipped -> Content(
-                str(R.string.link_bar_skipped_title), str(R.string.link_bar_skipped_sub), GREY
-            )
-
-            link.state == LinkState.Mismatch || link.remoteId == null -> Content(
-                str(R.string.link_bar_mismatch_title), str(R.string.link_bar_mismatch_sub), RED,
-                LinkBarAction.Link, R.string.link_bar_action_link, true
-            )
-
-            link.state == LinkState.Doubtful -> Content(
-                link.remoteTitle ?: "#${link.remoteId}", str(R.string.link_bar_doubtful), AMBER,
-                LinkBarAction.Confirm, R.string.link_bar_action_confirm, true
-            )
-
-            else -> matchedContent(state, link.remoteTitle ?: "#${link.remoteId}", link)
+            else -> Look(R.string.link_bar_in_sync, GREEN, 3000)
         }
     }
 
-    private fun matchedContent(state: LinkUiState, title: String, link: TrackerLink): Content =
-        when {
-            state.badge == SyncBadge.Failed -> Content(
-                title, str(R.string.link_bar_sync_failed), RED,
-                LinkBarAction.RetrySync, R.string.link_bar_action_retry, true
-            )
-
-            state.badge == SyncBadge.Waiting -> Content(title, str(R.string.link_bar_sync_waiting), GREEN)
-            !state.syncEnabled || !link.syncEnabled -> Content(title, str(R.string.link_bar_sync_off), GREEN)
-            state.badge == SyncBadge.Queued -> Content(title, str(R.string.link_bar_sync_queued), GREEN)
-            else -> Content(title, str(R.string.link_bar_in_sync), GREEN)
-        }
-
-    private fun applyTint(tint: Int, actionTint: Int) {
-        binding.linkBarRoot.background = GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(ColorUtils.setAlphaComponent(tint, 46), ColorUtils.setAlphaComponent(tint, 10))
-        ).apply {
-            cornerRadius = dp(16f)
-            setStroke(dp(1f).toInt(), ColorUtils.setAlphaComponent(tint, 115))
-        }
-        binding.linkBarAction.background = GradientDrawable().apply {
-            cornerRadius = dp(14f)
-            setColor(actionTint)
+    private fun breathe() {
+        breathing?.cancel()
+        breathing = null
+        glow = 0f
+        invalidate()
+        if (look.breathMillis == 0L || !isAttachedToWindow) return
+        breathing = ValueAnimator.ofFloat(0.15f, 1f).apply {
+            duration = look.breathMillis / 2
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                glow = it.animatedValue as Float
+                invalidate()
+            }
+            start()
         }
     }
 
-    private fun str(@StringRes id: Int) = context.getString(id)
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        breathe()
+    }
 
-    private fun dp(value: Float) = value * density
+    override fun onDetachedFromWindow() {
+        breathing?.cancel()
+        breathing = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val inset = 6 * density
+        val box = RectF(inset, inset, width - inset, height - inset)
+        val radius = 16 * density
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeWidth = 1.5f * density
+        paint.color = look.tint
+        if (glow > 0f) {
+            paint.setShadowLayer(
+                inset * glow, 0f, 0f,
+                ColorUtils.setAlphaComponent(look.tint, (230 * glow).toInt())
+            )
+        }
+        canvas.drawRoundRect(box, radius, radius, paint)
+        paint.clearShadowLayer()
+
+        paint.strokeWidth = 2 * density
+        canvas.save()
+        canvas.rotate(-45f, box.centerX(), box.centerY())
+        listOf(-1, 1).forEach { side ->
+            val x = box.centerX() + side * 4 * density
+            canvas.drawRoundRect(
+                x - 6 * density, box.centerY() - 4 * density,
+                x + 6 * density, box.centerY() + 4 * density,
+                4 * density, 4 * density, paint
+            )
+        }
+        canvas.restore()
+
+        val badge = look.badge ?: return
+        val x = box.right - 4 * density
+        val y = box.top + 4 * density
+        paint.style = Paint.Style.FILL
+        canvas.drawCircle(x, y, 8 * density, paint)
+        paint.color = Color.BLACK
+        paint.textSize = 12 * density
+        paint.textAlign = Paint.Align.CENTER
+        paint.isFakeBoldText = true
+        canvas.drawText(badge, x, y - (paint.ascent() + paint.descent()) / 2, paint)
+        paint.isFakeBoldText = false
+    }
 
     private companion object {
-        val GREEN = 0xFF5FD068.toInt()
-        val AMBER = 0xFFF2C14E.toInt()
-        val RED = 0xFFFF6B6B.toInt()
-        val GREY = 0xFF9E9E9E.toInt()
-        val SLATE = 0xFF78909C.toInt()
-        val MAL_BRAND = 0xFF2E51A2.toInt()
+        val GREEN = 0xFF5BCB67.toInt()
+        val BLUE = 0xFF4AA8FF.toInt()
+        val AMBER = 0xFFF2B83D.toInt()
+        val RED = 0xFFFF5C5C.toInt()
+        val GREY = 0xFFAAAAAA.toInt()
+        val DIM = 0xFF666666.toInt()
     }
 }

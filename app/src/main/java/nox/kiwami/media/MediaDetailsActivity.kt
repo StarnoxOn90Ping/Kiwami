@@ -44,12 +44,8 @@ import nox.kiwami.blurImage
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.connections.links.LinkActions
-import nox.kiwami.connections.links.CheckFailure
-import nox.kiwami.connections.links.LinkBarAction
-import nox.kiwami.connections.links.LinkPickerFragment
 import nox.kiwami.connections.links.TrackerListFragment
 import nox.kiwami.connections.links.LinkStateHolder
-import nox.kiwami.connections.links.LinkTrackers
 import nox.kiwami.connections.mal.MalConfig
 import nox.kiwami.media.images.ImageSourceResolver
 import nox.kiwami.util.Logger
@@ -239,50 +235,12 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 TrackerListFragment.newInstance(media.id, isAnime, title, cover)
                     .show(supportFragmentManager, "tracker_list")
             }
-            bar.onAction = { handleLinkAction(it, media.id, isAnime, title, cover) }
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     holder.refresh()
-                    holder.state.collect { bar.render(it, LinkTrackers.extraChips()) }
+                    holder.state.collect { bar.render(it) }
                 }
             }
-        }
-    }
-
-    private fun handleLinkAction(
-        action: LinkBarAction,
-        anilistId: Int,
-        isAnime: Boolean,
-        title: String,
-        cover: String
-    ) {
-        if (action == LinkBarAction.Link) {
-            LinkPickerFragment.newInstance(anilistId, isAnime, title, cover)
-                .show(supportFragmentManager, "link_picker")
-            return
-        }
-        lifecycleScope.launch {
-            val failure = withContext(Dispatchers.IO) {
-                try {
-                    when (action) {
-                        LinkBarAction.Confirm -> {
-                            LinkActions.confirm(anilistId)
-                            null
-                        }
-
-                        LinkBarAction.RetrySync -> {
-                            LinkActions.retrySync(anilistId)
-                            null
-                        }
-
-                        else -> LinkActions.recheck(anilistId)
-                    }
-                } catch (e: Exception) {
-                    Logger.log(e)
-                    CheckFailure.Service
-                }
-            }
-            failure?.let { snackString(getString(it.message)) }
         }
     }
 
