@@ -51,8 +51,8 @@ object LinkActions {
     }
 
     suspend fun unlink(anilistId: Int) {
+        SyncQueue.discard(trackerId, anilistId)
         TrackerLinks.unlink(trackerId, anilistId)
-        releaseAndFlush(anilistId)
     }
 
     suspend fun linkTo(anilistId: Int, isAnime: Boolean, remoteId: Int, title: String? = null): Boolean {
