@@ -82,7 +82,8 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 binding.mediaListLayout.visibility = View.VISIBLE
                 if (!introPlayed) {
                     introPlayed = true
-                    SheetMotion.popInChildren(binding.mediaListLayout)
+                    SheetMotion.popInChildren(binding.mediaListLayout, 4)
+                    binding.mediaListLayout.post { _binding?.let { EditorMotion.bounce(it.mediaListLayout) } }
                 }
 
                 val statuses: Array<String> = resources.getStringArray(R.array.status)
@@ -222,6 +223,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     if (init < (total ?: 5000)) {
                         val progressText = "${init + 1}"
                         binding.mediaListProgress.setText(progressText)
+                        EditorMotion.roll(binding.mediaListProgress, 1)
                     }
                     if (total != null && init + 1 == total) {
                         setStatus(2)
@@ -236,6 +238,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     if (init > 0) {
                         val progressText = "${init - 1}"
                         binding.mediaListProgress.setText(progressText)
+                        EditorMotion.roll(binding.mediaListProgress, -1)
                     }
                 }
 
@@ -255,6 +258,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 fun stepRewatch(delta: Int) {
                     val current = binding.mediaListRewatch.text.toString().toIntOrNull() ?: 0
                     binding.mediaListRewatch.setText((current + delta).coerceIn(0, 9999).toString())
+                    EditorMotion.roll(binding.mediaListRewatch, delta)
                 }
                 binding.mediaListRewatchPlus.setOnClickListener { stepRewatch(1) }
                 binding.mediaListRewatchMinus.setOnClickListener { stepRewatch(-1) }
@@ -330,6 +334,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     if (next != tab) {
                         commit()
                         open(next)
+                        EditorMotion.fade(binding.mediaListLayout, binding.mediaListTracker)
                         PrefManager.setCustomVal("editorTracker", next)
                     }
                 }

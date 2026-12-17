@@ -1,5 +1,7 @@
 package nox.kiwami.media
 
+import android.view.animation.DecelerateInterpolator
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
@@ -27,11 +29,13 @@ class TrackerWheel(context: Context, attrs: AttributeSet? = null) : View(context
     private var position = 0f
     private var downX = 0f
     private var downPosition = 0f
+    private var glide: ValueAnimator? = null
     var onPick: (Int) -> Unit = {}
 
     var selected: Int
         get() = Math.floorMod(position.roundToInt(), 3)
         set(value) {
+            glide?.cancel()
             position = value.toFloat()
             invalidate()
         }
@@ -55,9 +59,11 @@ class TrackerWheel(context: Context, attrs: AttributeSet? = null) : View(context
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isEnabled) return false
         val slot = width / 3f
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
+                glide?.cancel()
                 parent.requestDisallowInterceptTouchEvent(true)
                 downX = event.x
                 downPosition = position
@@ -65,8 +71,17 @@ class TrackerWheel(context: Context, attrs: AttributeSet? = null) : View(context
             MotionEvent.ACTION_MOVE -> position = downPosition - (event.x - downX) / slot
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (abs(event.x - downX) < slot / 8) position += floor(event.x / slot) - 1
-                position = position.roundToInt().toFloat()
-                onPick(selected)
+                val target = position.roundToInt().toFloat()
+                glide = ValueAnimator.ofFloat(position, target).apply {
+                    duration = 220
+                    interpolator = DecelerateInterpolator()
+                    addUpdateListener {
+                        position = it.animatedValue as Float
+                        invalidate()
+                    }
+                    start()
+                }
+                onPick(Math.floorMod(target.toInt(), 3))
             }
         }
         invalidate()
