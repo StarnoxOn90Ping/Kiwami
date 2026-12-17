@@ -807,7 +807,7 @@
     <string name="female">Female</string>
 
     <string name="question_1">What is Kiwami?</string>
-    <string name="answer_1">Kiwami is an AniList tracking client made for Android with a clean, modern, and elegant interface. It is primarily designed to give you a better experience in handling all your tracking Animes and Mangas. It stems from Dantotsu and adds a greater arsenal of features. In Japanese, Kiwami (極み) means "the pinnacle" or "the utmost". That\'s the standard we aim for.</string>
+    <string name="answer_1">Kiwami is an anime and manga tracker for Android with a clean, modern and elegant interface. It works with AniList and MyAnimeList, on their own or together, and also without an account. It stems from Dantotsu and adds a greater arsenal of features. In Japanese, Kiwami (極み) means "the pinnacle" or "the utmost". That\'s the standard we aim for.</string>
 
     <string name="question_3">Why the Pre-Release and when will the Release Build come?</string>
     <string name="answer_3">We have a never-ending list of things we want to add to the app. If we were to release the app after adding all that stuff, it would\'ve taken us about 2 to 3 months or maybe even more. So we thought it\'d be better to release a stable build as Pre-Release while simultaneously working on the Release build. It\'s already bundled with many new features. There\'s currently no ETA on when the actual Release is going to be announced. Progress is tracked on our Discord Server so join that aswell if you\'re eager.</string>
@@ -819,7 +819,7 @@
     <string name="answer_5">Not right now, but it is planned. For now, the closest thing is a friend with an Android phone.</string>
 
     <string name="question_6">Are there going to be more trackers added soon?</string>
-    <string name="answer_6">Yes, it\'s in the list, the list is long. Worry not my child, for it will be added, but after a certain period of time.</string>
+    <string name="answer_6">AniList and MyAnimeList are supported today, and more trackers are on the list. Worry not my child, they will be added, but after a certain period of time.</string>
 
 
     <string name="question_19">Does Kiwami host or provide any anime or manga?</string>
@@ -831,8 +831,8 @@
     <string name="question_17">Little things worth knowing</string>
     <string name="answer_17">Kiwami is currently in Pre-Release phase. This means that there are a lot of things that are planned to be added, modified, and removed. The Pre-Release build was created to give the public something to work with until the whole project is finished. We have a lot of things to do, after which we can confidently declare it a proper release. The Pre-Release version is made to run smoothly but you might experience bugs or some minor issues here and there. Feel free to join our Discord and report them to us.</string>
 
-    <string name="question_18">Why was MAL removed?</string>
-    <string name="answer_18">To be honest, we removed MAL for two reasons. Firstly it was mainly used as a backup throughout the code and for the sake of convenience for development, we just removed it. Secondly, and the main reason, we were initially planning to roll out a feature where there would be a unified system that involved all the popular trackers and that required MAL to be completely stripped first. We realised too late that it may take a long time to implement that feature so we decided not to ship it with the Pre-Release Build. It will, along with other trackers aswell, be back in the Release version of the app. Who uses mal tho :sob:</string>
+    <string name="question_">How does MyAnimeList sync work?</string>
+    <string name="answer_18">Connect MyAnimeList in Settings > Accounts. Titles and details still come from AniList, and Kiwami links each one to its MyAnimeList entry. The media page shows whether that link is solid, doubtful or missing, and you can confirm, change or skip it there. Updates that can\'t be sent right away wait in a queue and are retried.</string>
 
     <string name="subscribed_notification">Subscribed! Receiving notifications, when new episodes are released on %1$s.</string>
     <string name="subscribe_prompt_title">Subscribe for updates?</string>
