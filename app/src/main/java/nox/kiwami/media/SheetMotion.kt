@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import androidx.core.view.doOnLayout
 import android.app.Dialog
 import android.view.View
 import android.view.ViewGroup
@@ -21,6 +22,7 @@ object SheetMotion {
         val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
             ?: return
         sheet.background = SourcePicker.sheetBackground(sheet.context)
+        sheet.doOnLayout { it.background = SourcePicker.sheetBackground(it.context) }
     }
 
     fun popInChildren(group: ViewGroup, startIndex: Int = 0) {

@@ -40,6 +40,11 @@ class OcrTranslationBottomSheet : BottomSheetDialogFragment() {
     private var _binding: DialogOcrTranslationBinding? = null
     private val binding get() = _binding!!
 
+    override fun onStart() {
+        super.onStart()
+        if (nox.kiwami.util.ThemeSurface.isOled(requireContext())) nox.kiwami.media.SheetMotion.style(dialog)
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,

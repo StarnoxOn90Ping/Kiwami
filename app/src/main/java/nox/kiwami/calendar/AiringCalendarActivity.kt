@@ -883,6 +883,7 @@ class AiringCalendarActivity : AppCompatActivity() {
             load()
         }
         sheet.show()
+        if (nox.kiwami.util.ThemeSurface.isOled(this)) nox.kiwami.media.SheetMotion.style(sheet)
     }
 
     private fun openMedia(media: Media) {

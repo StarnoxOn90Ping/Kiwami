@@ -1,5 +1,7 @@
 package nox.kiwami
 
+import nox.kiwami.util.ThemeSurface
+import nox.kiwami.media.SheetMotion
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -47,6 +49,8 @@ open class BottomSheetDialogFragment :
 
     override fun onStart() {
         super.onStart()
+
+        if (ThemeSurface.isOled(requireContext())) SheetMotion.style(dialog)
 
         dialog?.window?.let { window ->
             WindowCompat.setDecorFitsSystemWindows(window, false)
