@@ -156,6 +156,11 @@ class App : Application(), GraphProvider<AppGraph> {
                 Logger.log("Failed to schedule auto backup: ${e.message}")
             }
             try {
+                nox.kiwami.connections.sync.AnilistSyncWorker.enqueueFlush(this@App)
+            } catch (e: Exception) {
+                Logger.log("Failed to schedule anilist sync: ${e.message}")
+            }
+            try {
                 if (MalAuth.isLoggedIn) {
                     MalSyncWorker.enqueueFlush(this@App)
                 }

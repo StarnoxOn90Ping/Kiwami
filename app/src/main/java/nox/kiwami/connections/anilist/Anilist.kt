@@ -1,5 +1,10 @@
 package nox.kiwami.connections.anilist
 
+import nox.kiwami.connections.tracking.AnilistTracker
+import nox.kiwami.connections.sync.SyncQueue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import android.content.ActivityNotFoundException
 import android.content.Context
 import androidx.browser.customtabs.CustomTabsIntent
@@ -355,6 +360,9 @@ object Anilist {
         Anilist.query.invalidateHomePageCache()
         Anilist.query.invalidateUserStatusCache()
         CommentsAPI.logout()
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching { SyncQueue.clear(AnilistTracker.id) }
+        }
 
     }
 

@@ -6,6 +6,7 @@ import nox.kiwami.connections.links.TrackerLinks
 import nox.kiwami.connections.mal.MalResult
 import nox.kiwami.connections.mal.MalApi
 import nox.kiwami.connections.sync.SyncQueue
+import nox.kiwami.connections.tracking.AnilistTracker
 import nox.kiwami.connections.tracking.MalTracker
 import nox.kiwami.connections.tracking.PrimaryTracker
 import nox.kiwami.connections.tracking.TrackerAccounts
@@ -270,6 +271,7 @@ fun Media?.deleteFromList(
                     }
                     return@let
                 }
+                val cancelled = SyncQueue.discard(AnilistTracker.id, media.id)
                 var removedFromMal = false
                 if (includeMal && TrackerAccounts.malConnected) {
                     SyncQueue.discard(MalTracker.id, media.id)
@@ -297,7 +299,7 @@ fun Media?.deleteFromList(
                     } catch (e: Exception) {
                         onError(e)
                     }
-                } ?: if (removedFromMal) onSuccess() else onNotFound()
+                } ?: if (removedFromMal || cancelled) onSuccess() else onNotFound()
             }
         }
     }

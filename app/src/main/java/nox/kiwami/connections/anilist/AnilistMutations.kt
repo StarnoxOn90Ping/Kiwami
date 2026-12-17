@@ -198,7 +198,7 @@ class AnilistMutations {
         customList: List<String>? = null,
         advancedScores: List<Double>? = null,
         isAnime: Boolean? = null
-    ) {
+    ): EditResult {
         MediaDetailsCache.remove(mediaID)
         val headerParams = mutableListOf(
             "${"$"}mediaID: Int",
@@ -270,12 +270,14 @@ class AnilistMutations {
             ${if (progressVolumes != null) ""","progressVolumes":$progressVolumes""" else ""}
             ${if (score != null) ""","scoreRaw":$score""" else ""}
             ${if (repeat != null) ""","repeat":$repeat""" else ""}
-            ${if (notes != null) ""","notes":"${notes.replace("\n", "\\n")}"""" else ""}
+            ${if (notes != null) ""","notes":"${notes.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")}"""" else ""}
             ${if (status != null) ""","status":"$status"""" else ""}
             ${if (customList != null) ""","customLists":[${customList.joinToString { "\"$it\"" }}]""" else ""}
             ${if (advancedScores != null) ""","advancedScores":[${advancedScores.joinToString(",")}]""" else ""}
             }""".replace("\n", "").replace("""    """, "")
-        executeQuery<JsonObject>(query, variables, show = true)
+        val response = executeQuery<JsonObject>(query, variables, show = true)
+            ?: return EditResult.Unreachable
+        response["errors"]?.let { return EditResult.Rejected(it.toString().take(300)) }
         CalendarRepository.onListEdited(mediaID, status, progress)
         Anilist.query.invalidateUserStatusCache()
         val onlyProgress = isAnime != null && (progress != null || status != null) &&
@@ -286,6 +288,7 @@ class AnilistMutations {
             Anilist.query.invalidateHomePageCache()
         }
         Anilist.query.scheduleUserStatsRefresh()
+        return EditResult.Sent
     }
 
     suspend fun deleteList(listId: Int) {

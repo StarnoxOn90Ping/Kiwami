@@ -19,7 +19,12 @@ data class SyncPayload(
     val status: String? = null,
     val startedAt: FuzzyDate? = null,
     val completedAt: FuzzyDate? = null,
-    val isAnime: Boolean? = null
+    val isAnime: Boolean? = null,
+    val isPrivate: Boolean? = null,
+    val priority: Int? = null,
+    val hiddenFromStatusLists: Boolean? = null,
+    val customList: List<String>? = null,
+    val advancedScores: List<Double>? = null
 ) {
     fun mergedWith(newer: SyncPayload) = SyncPayload(
         progress = newer.progress ?: progress,
@@ -30,7 +35,12 @@ data class SyncPayload(
         status = newer.status ?: status,
         startedAt = newer.startedAt ?: startedAt,
         completedAt = newer.completedAt ?: completedAt,
-        isAnime = newer.isAnime ?: isAnime
+        isAnime = newer.isAnime ?: isAnime,
+        isPrivate = newer.isPrivate ?: isPrivate,
+        priority = newer.priority ?: priority,
+        hiddenFromStatusLists = newer.hiddenFromStatusLists ?: hiddenFromStatusLists,
+        customList = newer.customList ?: customList,
+        advancedScores = newer.advancedScores ?: advancedScores
     )
 
     fun toListUpdate(anilistId: Int) = ListUpdate(
@@ -43,7 +53,12 @@ data class SyncPayload(
         status = status,
         startedAt = startedAt,
         completedAt = completedAt,
-        isAnime = isAnime
+        isAnime = isAnime,
+        isPrivate = isPrivate,
+        priority = priority,
+        hiddenFromStatusLists = hiddenFromStatusLists,
+        customList = customList,
+        advancedScores = advancedScores
     )
 
     companion object {
@@ -56,7 +71,12 @@ data class SyncPayload(
             status = update.status,
             startedAt = update.startedAt,
             completedAt = update.completedAt,
-            isAnime = update.isAnime
+            isAnime = update.isAnime,
+            isPrivate = update.isPrivate,
+            priority = update.priority,
+            hiddenFromStatusLists = update.hiddenFromStatusLists,
+            customList = update.customList,
+            advancedScores = update.advancedScores
         )
     }
 }
