@@ -1,7 +1,10 @@
 package nox.kiwami.connections.links
 
 import android.app.Dialog
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import androidx.core.graphics.ColorUtils
+import nox.kiwami.loadImage
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -65,7 +68,22 @@ class AnilistSheetFragment : BottomSheetDialogFragment() {
         binding.status.setText(
             if (connected) R.string.link_status_matched else R.string.link_status_disconnected
         )
-        binding.rows.isVisible = connected
+        binding.snapshot.isVisible = connected
+        binding.explain.setText(
+            if (connected) R.string.anilist_sheet_linked else R.string.tracker_note_connect_anilist
+        )
+        media.cover?.let { binding.cover.loadImage(it) }
+        val (label, tint) = when {
+            !connected -> R.string.link_chip_disconnected to 0xFF9E9E9E.toInt()
+            snapshot.inList -> R.string.link_chip_synced to 0xFF5BCB67.toInt()
+            else -> R.string.link_snap_not_in_list to 0xFF9E9E9E.toInt()
+        }
+        binding.chip.setText(label)
+        binding.chip.setTextColor(tint)
+        binding.chip.background = GradientDrawable().apply {
+            cornerRadius = 100f * resources.displayMetrics.density
+            setColor(ColorUtils.setAlphaComponent(tint, 46))
+        }
         binding.listStatus.setText(snapshot.statusRes(anime))
         val total = if (snapshot.total > 0) snapshot.total.toString() else "?"
         binding.progress.text = getString(R.string.link_snap_progress_value, snapshot.progress, total)
