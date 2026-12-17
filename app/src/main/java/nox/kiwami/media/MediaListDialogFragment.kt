@@ -365,7 +365,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                         }
                         val entry = result.value.myListStatus
                         val isAnime = item.anime != null
-                        val repeating = if (isAnime) entry.isRewatching else entry.isRereading
+                        val repeating = entry?.let { if (isAnime) it.isRewatching else it.isRereading } ?: false
                         malId = id
                         mal = if (entry == null) read() else EditorEntry(
                             statuses.indexOf(MalMapper.statusFromMal(entry.status, repeating)).coerceAtLeast(0),
