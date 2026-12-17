@@ -131,12 +131,20 @@ class HomeFragment : Fragment() {
                 .setTitle(R.string.local_upload_title)
                 .setMessage(getString(R.string.local_upload_message, count))
                 .setPositiveButton(R.string.local_upload_confirm) { _, _ ->
-                    PrefManager.setVal(PrefName.LocalUploadHandled, count)
                     snackString(getString(R.string.local_upload_started, count))
                     CoroutineScope(Dispatchers.IO).launch {
                         val uploaded = LocalListUploader.upload()
+                        if (uploaded != null) {
+                            PrefManager.setVal(PrefName.LocalUploadHandled, count)
+                        }
                         withContext(Dispatchers.Main) {
-                            snackString(getString(R.string.local_upload_done, uploaded))
+                            snackString(
+                                if (uploaded != null) {
+                                    activity.getString(R.string.local_upload_done, uploaded)
+                                } else {
+                                    activity.getString(R.string.local_upload_failed)
+                                }
+                            )
                         }
                     }
                 }
