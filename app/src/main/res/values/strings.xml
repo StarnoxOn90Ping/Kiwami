@@ -22,7 +22,9 @@
     <string name="mal_not_connected">Not connected</string>
     <string name="mal_sync_beta">Sync to MyAnimeList (beta)</string>
     <string name="mal_settings">MyAnimeList settings</string>
-    <string name="mal_settings_desc">Link matching, what gets synced and the sync queue</string>
+    <string name="mal_settings_desc">What gets synced, images and history</string>
+    <string name="linking_settings">Linking &amp; Sync</string>
+    <string name="linking_settings_desc">Match titles between AniList and MyAnimeList and control the sync queue</string>
     <string name="link_light_green">Linked to MyAnimeList</string>
     <string name="link_light_yellow">MyAnimeList link needs a check</string>
     <string name="link_light_red">No matching MyAnimeList entry</string>

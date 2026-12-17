@@ -105,6 +105,16 @@ class SettingsActivity : AppCompatActivity() {
                     ),
                     Settings(
                         type = 1,
+                        name = getString(R.string.linking_settings),
+                        desc = getString(R.string.linking_settings_desc),
+                        icon = R.drawable.format_link_24,
+                        onClick = {
+                            startActivity(Intent(context, LinkingSettingsActivity::class.java))
+                        },
+                        isActivity = true
+                    ),
+                    Settings(
+                        type = 1,
                         name = getString(R.string.theme),
                         desc = getString(R.string.theme_desc),
                         icon = R.drawable.ic_palette,

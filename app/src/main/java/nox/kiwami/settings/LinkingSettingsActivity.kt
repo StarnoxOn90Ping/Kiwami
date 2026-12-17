@@ -1,0 +1,261 @@
+package nox.kiwami.settings
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.ViewGroup
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import nox.kiwami.R
+import nox.kiwami.connections.links.LinkActions
+import nox.kiwami.connections.links.LinkCenterActivity
+import nox.kiwami.connections.sync.SyncQueue
+import nox.kiwami.connections.sync.SyncStatus
+import nox.kiwami.connections.tracking.MalTracker
+import nox.kiwami.databinding.ActivitySettingsLinkingBinding
+import nox.kiwami.initActivity
+import nox.kiwami.navBarHeight
+import nox.kiwami.settings.saving.PrefManager
+import nox.kiwami.settings.saving.PrefName
+import nox.kiwami.statusBarHeight
+import nox.kiwami.themes.ThemeManager
+import nox.kiwami.toast
+import nox.kiwami.util.customAlertDialog
+
+class LinkingSettingsActivity : AppCompatActivity() {
+    private lateinit var binding: ActivitySettingsLinkingBinding
+    private var queueSummary = ""
+
+    private val strictnessLabels = arrayOf(
+        "Strict: only green links sync",
+        "Balanced: yellow syncs only with an AniList MAL ID",
+        "Loose: yellow always syncs"
+    )
+    private val recheckDays = intArrayOf(1, 3, 7, 30)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ThemeManager(this).applyTheme()
+        initActivity(this)
+        binding = ActivitySettingsLinkingBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        binding.linkingSettingsLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = statusBarHeight
+            bottomMargin = navBarHeight
+        }
+        binding.linkingSettingsBack.setOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
+        setupRecyclerView()
+        refreshQueue()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshQueue()
+    }
+
+    private fun refreshQueue() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val jobs = SyncQueue.observe(MalTracker.id).first()
+            val queued = jobs.count { it.status == SyncStatus.Pending }
+            val waiting = jobs.count { it.status == SyncStatus.Waiting }
+            val failed = jobs.count { it.status == SyncStatus.Failed }
+            val text = if (jobs.isEmpty()) {
+                "Nothing in the queue"
+            } else {
+                "$queued queued, $waiting waiting for a link, $failed failed"
+            }
+            withContext(Dispatchers.Main) {
+                queueSummary = text
+                binding.linkingSettingsRecyclerView.adapter?.notifyDataSetChanged()
+            }
+        }
+    }
+
+    private fun inBackground(message: String, work: suspend () -> Unit) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            work()
+            withContext(Dispatchers.Main) {
+                toast(message)
+                refreshQueue()
+            }
+        }
+    }
+
+    private fun toggle(name: String, desc: String, icon: Int, pref: PrefName) = Settings(
+        type = 2,
+        name = name,
+        desc = desc,
+        icon = icon,
+        isChecked = PrefManager.getVal(pref),
+        switch = { isChecked, _ -> PrefManager.setVal(pref, isChecked) }
+    )
+
+    private fun daysLabel(days: Int) = if (days == 1) "1 day" else "$days days"
+
+    private fun confirm(title: String, message: String, button: String, action: () -> Unit) {
+        customAlertDialog().apply {
+            setTitle(title)
+            setMessage(message)
+            setPosButton(button) { action() }
+            setNegButton("Cancel")
+            show()
+        }
+    }
+
+    private fun setupRecyclerView() {
+        val queueItem = Settings(
+            type = 1,
+            name = "Sync queue",
+            desc = "",
+            icon = R.drawable.ic_round_info_24,
+            attach = { b -> b.settingsDesc.text = queueSummary },
+            onClick = {}
+        )
+
+        val linkCenter = Settings(
+            type = 1,
+            name = getString(R.string.link_center_title),
+            desc = getString(R.string.link_center_desc),
+            icon = R.drawable.format_link_24,
+            onClick = { startActivity(Intent(this, LinkCenterActivity::class.java)) },
+            isActivity = true
+        )
+
+        val strictness = Settings(
+            type = 1,
+            name = "Link strictness",
+            desc = "",
+            icon = R.drawable.ic_round_tune_24,
+            attach = { b ->
+                b.settingsDesc.text =
+                    strictnessLabels[PrefManager.getVal<Int>(PrefName.MalLinkStrictness)]
+            },
+            onClick = {
+                customAlertDialog().apply {
+                    setTitle("Link strictness")
+                    setMessage(
+                        "How sure the app must be about a match before it sends updates. " +
+                            "Green links are confirmed matches, yellow ones are likely but unconfirmed. " +
+                            "Applies to links found from now on. Existing links keep their setting."
+                    )
+                    singleChoiceItems(
+                        strictnessLabels,
+                        PrefManager.getVal<Int>(PrefName.MalLinkStrictness)
+                    ) { i ->
+                        PrefManager.setVal(PrefName.MalLinkStrictness, i)
+                        binding.linkingSettingsRecyclerView.adapter?.notifyDataSetChanged()
+                    }
+                    show()
+                }
+            }
+        )
+
+        val recheck = Settings(
+            type = 1,
+            name = "Re-check unsettled links",
+            desc = "",
+            icon = R.drawable.ic_round_history_24,
+            attach = { b ->
+                b.settingsDesc.text =
+                    "Every " + daysLabel(PrefManager.getVal<Int>(PrefName.MalRecheckDays)) +
+                        ". How often titles without a confirmed match are looked up again"
+            },
+            onClick = {
+                val current = PrefManager.getVal<Int>(PrefName.MalRecheckDays)
+                customAlertDialog().apply {
+                    setTitle("Re-check unsettled links")
+                    setMessage("How often titles without a confirmed match are looked up again.")
+                    singleChoiceItems(
+                        recheckDays.map { daysLabel(it) }.toTypedArray(),
+                        recheckDays.indexOf(current)
+                    ) { i ->
+                        PrefManager.setVal(PrefName.MalRecheckDays, recheckDays[i])
+                        binding.linkingSettingsRecyclerView.adapter?.notifyDataSetChanged()
+                    }
+                    show()
+                }
+            }
+        )
+
+        val autoCheck = toggle(
+            "Check links when opening a title",
+            "Look up the MyAnimeList entry for titles that have no recent check",
+            R.drawable.ic_round_search_24,
+            PrefName.MalAutoCheck
+        )
+        val showLight = toggle(
+            "Show link bar",
+            "Show the link status bar on media pages so you can see whether a title is matched",
+            R.drawable.ic_round_remove_red_eye_24,
+            PrefName.MalShowLight
+        )
+
+        val wifiOnly = toggle(
+            "Sync on Wi-Fi only",
+            "Wait for an unmetered connection before sending updates",
+            R.drawable.ic_round_sync_24,
+            PrefName.MalWifiOnly
+        )
+
+        val syncNow = Settings(
+            type = 1,
+            name = "Sync now",
+            desc = "Re-check waiting titles and run the queue",
+            icon = R.drawable.ic_round_sync_24,
+            onClick = { inBackground("Sync started") { LinkActions.syncNow() } }
+        )
+        val retryFailed = Settings(
+            type = 1,
+            name = "Retry failed",
+            desc = "Give failed updates another try",
+            icon = R.drawable.ic_round_refresh_24,
+            onClick = { inBackground("Retrying failed updates") { LinkActions.retryFailed() } }
+        )
+        val clearQueue = Settings(
+            type = 1,
+            name = "Clear queue",
+            desc = "Drop every update that hasn't been sent yet",
+            icon = R.drawable.ic_round_delete_24,
+            onClick = {
+                confirm(
+                    "Clear the sync queue?",
+                    "Updates that haven't reached MyAnimeList yet are dropped. Your AniList list is not affected.",
+                    "Clear"
+                ) { inBackground("Queue cleared") { LinkActions.clearQueue() } }
+            }
+        )
+        val resetLinks = Settings(
+            type = 1,
+            name = "Reset all links",
+            desc = "Delete every MyAnimeList link, including ones you set",
+            icon = R.drawable.ic_round_delete_24,
+            onClick = {
+                confirm(
+                    "Reset all links?",
+                    "Every link is deleted, including the ones you confirmed or set by hand. Titles are matched again when you open them.",
+                    "Reset"
+                ) { inBackground("Links reset") { LinkActions.resetLinks() } }
+            }
+        )
+
+        val list = arrayListOf(
+            queueItem, linkCenter, strictness, recheck, autoCheck, showLight, wifiOnly,
+            syncNow, retryFailed, clearQueue, resetLinks
+        )
+
+        binding.linkingSettingsRecyclerView.apply {
+            layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
+            adapter = SettingsAdapter(list)
+            setHasFixedSize(true)
+        }
+    }
+}
