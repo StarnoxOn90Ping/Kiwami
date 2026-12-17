@@ -17,16 +17,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:background="@drawable/bg_tracker_logo"
-                android:fontFamily="@font/poppins_bold"
-                android:gravity="center"
-                android:importantForAccessibility="no"
-                android:text="@string/link_bar_badge"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp" />
+            <ImageView android:layout_width="52dp" android:layout_height="52dp" android:background="@drawable/bg_tracker_logo" android:backgroundTint="#2E51A2" android:importantForAccessibility="no" android:padding="12dp" android:src="@drawable/ic_mal" app:tint="#FFFFFF" />
 
             <LinearLayout
                 android:layout_width="0dp"
