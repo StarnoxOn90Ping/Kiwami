@@ -53,7 +53,7 @@ The code lives in `app/src/main/java/nox/kiwami`. The main areas:
 |---|---|
 | `media` | Anime, manga and novel pages, the player, the readers and comments |
 | `home`, `profile`, `calendar`, `forum` | The home screen, user profiles, the airing calendar and the AniList forum |
-| `connections` | AniList, Discord, GitHub, comments and subtitle providers |
+| `connections` | AniList, MyAnimeList, tracker linking and sync, Discord, GitHub, comments and subtitle providers |
 | `parsers` | The extension adapters for anime, manga and novel sources |
 | `download`, `addons` | Downloads and the optional Downloader add-on |
 | `settings` | Settings screens, preferences and backups |
@@ -123,7 +123,7 @@ The scope is optional. Example: `fix(player): fixed crash when resuming playback
 
 ### Scopes (optional)
 
-Name the area when it helps. Suggested scopes: `player`, `reader`, `anilist`, `discord`, `comments`, `downloads`, `addons`, `extensions`, `notifications`, `widgets`, `settings`, `home`, `profile`, `calendar`, `ui`, `updater`, `onboarding`, `r8`, `faq`.
+Name the area when it helps. Suggested scopes: `player`, `reader`, `anilist`, `mal`, `tracking`, `discord`, `comments`, `downloads`, `addons`, `extensions`, `notifications`, `widgets`, `settings`, `home`, `profile`, `calendar`, `ui`, `updater`, `onboarding`, `r8`, `faq`.
 
 ### Writing the description
 

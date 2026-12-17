@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.png" alt="Kiwami, a modern AniList tracker for Android" width="100%">
+<img src="docs/images/banner.png" alt="Kiwami, a modern anime and manga tracker for Android" width="100%">
 
 <br>
 
@@ -15,9 +15,9 @@
 
 </div>
 
-# Kiwami: AniList Tracking Client
+# Kiwami: Anime and Manga Tracker
 
-**Kiwami (極み)** literally means "the pinnacle" or "the utmost" in Japanese, and that is the standard it aims for. It is a clean, modern and elegant AniList client for Android that helps you keep track of the anime and manga you watch and read. It stems from [Dantotsu](https://github.com/rebelonion/Dantotsu) and adds a greater arsenal of features on top.
+**Kiwami (極み)** literally means "the pinnacle" or "the utmost" in Japanese, and that is the standard it aims for. It is a clean, modern and elegant tracker for Android that helps you keep track of the anime and manga you watch and read, with AniList, MyAnimeList, both or no account at all. It stems from [Dantotsu](https://github.com/rebelonion/Dantotsu) and adds a greater arsenal of features on top.
 
 > [!IMPORTANT]
 > **Kiwami is a tracking tool only.** It does not host, provide, distribute or link to any content, and it ships with no extensions and no repositories.
@@ -26,7 +26,7 @@
 >
 > **Your responsibility.** By installing or using Kiwami you agree to use it in line with the laws where you live and the terms of the services you connect to, and you take responsibility for any extensions you load. Kiwami is provided as-is, without warranty.
 >
-> **Services.** Kiwami talks to AniList and to the metadata, skip-time, subtitle and translation services listed in the [Privacy Policy](privacy_policy.md). Questions about content belong to the service or extension that provides it.
+> **Services.** Kiwami talks to AniList, to MyAnimeList if you connect it, and to the metadata, skip-time, subtitle and translation services listed in the [Privacy Policy](privacy_policy.md). Questions about content belong to the service or extension that provides it.
 
 <details>
 <summary><b>Read the full disclaimer</b></summary>
@@ -39,9 +39,9 @@
 - The Downloader is also off by default. It only saves what extensions give you, and it works only while Extensions are on.
 - Optional features like comments run on a third-party server that Kiwami doesn't control. The [Privacy Policy](privacy_policy.md) has the details.
 - What you load is on you. Follow the laws and terms that apply where you live, and don't use Kiwami to download or stream content you have no right to access.
-- The developer isn't liable for the content you reach through extensions, or for anything that happens to your accounts (AniList, Discord or otherwise) while using the app.
+- The developer isn't liable for the content you reach through extensions, or for anything that happens to your accounts (AniList, MyAnimeList, Discord or otherwise) while using the app.
 - If you believe some content infringes your rights, contact the website that hosts it. Kiwami has no control over those sites and can't take anything down.
-- Kiwami is an independent project. It is not affiliated with or endorsed by AniList, Discord, Dantotsu, Aniyomi, Mihon or any other service or project mentioned here. All trademarks belong to their respective owners.
+- Kiwami is an independent project. It is not affiliated with or endorsed by AniList, MyAnimeList, Discord, Dantotsu, Aniyomi, Mihon or any other service or project mentioned here. All trademarks belong to their respective owners.
 
 </details>
 
@@ -50,7 +50,7 @@
 
 ## Why you should try it
 
-- **Better Anilist Tracking:** keep your anime and manga lists in sync with AniList, mark episodes watched and chapters read, and set chapter progress by hand.
+- **Better tracking:** keep your anime and manga lists in sync with AniList and MyAnimeList, mark episodes watched and chapters read, and set chapter progress by hand.
 - **Stay up to date:** an airing calendar for your list, reminders for new episodes and chapters, a daily streak and home screen widgets.
 - **A huge catelog of trending medias:** trending, popular and airing titles, with search and filters.
 - **Make it yours:** ten color themes, Material You, an OLED black mode, custom covers and banners.
@@ -62,7 +62,11 @@
 <br>
 
 **Tracking**
-- Sign in with AniList and keep your anime and manga lists in sync.
+- Sign in with AniList, MyAnimeList or both, and keep your anime and manga lists in sync.
+- A link check on each title shows whether its MyAnimeList entry matches, with a Link Center to review them all.
+- Import your AniList list to MyAnimeList, with a preview before anything changes.
+- A MyAnimeList sync history with undo.
+- Use Kiwami without an account and keep your progress on your phone.
 - Trending, popular and currently airing titles, with search and filters.
 - Mark episodes as watched and chapters as read, and set your chapter progress by hand when a series has no known chapter count.
 - Episode lists that show air dates and which episodes haven't been released yet, built from public metadata services and cached for speed.
@@ -191,7 +195,8 @@ Kiwami would not exist without the work of many people and projects.
 - [LNReader](https://github.com/LNReader/lnreader) for the light novel plugin format.
 
 **Data and services**
-- [AniList](https://anilist.co) for the API behind your lists, profile and social features.
+- [AniList](https://anilist.co) for title details and the API behind your lists, profile and social features.
+- [MyAnimeList](https://myanimelist.net) for the API behind MyAnimeList sync.
 - [Jikan](https://jikan.moe), [Kitsu](https://kitsu.io), ani.zip, [AnimeThemes](https://animethemes.moe), [MangaUpdates](https://www.mangaupdates.com), MangaBaka, [MangaDex](https://mangadex.org), [TVmaze](https://www.tvmaze.com), AniSkip, IntroDB, [AniSchedule](https://github.com/RockinChaos/AniSchedule), [trace.moe](https://trace.moe), [OpenSubtitles](https://www.opensubtitles.com), SubSource, Wyzie Subs and Klipy.
 - This product uses the TMDB API but is not endorsed or certified by [TMDB](https://www.themoviedb.org).
 
