@@ -2,7 +2,9 @@ package nox.kiwami.connections.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "local_list")
 data class LocalListEntry(
     @PrimaryKey val anilistId: Int,

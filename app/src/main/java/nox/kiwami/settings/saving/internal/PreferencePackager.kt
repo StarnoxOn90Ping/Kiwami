@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import nox.kiwami.connections.links.TrackerLinkBackup
+import nox.kiwami.connections.local.LocalListBackup
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.util.Logger
 import com.google.gson.Gson
@@ -49,6 +50,7 @@ class PreferencePackager {
                 }
             }
             TrackerLinkBackup.export()?.let { prefsMap[TrackerLinkBackup.KEY] = it }
+            LocalListBackup.export()?.let { prefsMap[LocalListBackup.KEY] = it }
             val gson = Gson()
             return gson.toJson(prefsMap)
         }
@@ -108,6 +110,10 @@ class PreferencePackager {
             map.forEach { (location, prefMap) ->
                 if (location == TrackerLinkBackup.KEY) {
                     if (!TrackerLinkBackup.restore(prefMap)) success = false
+                    return@forEach
+                }
+                if (location == LocalListBackup.KEY) {
+                    if (!LocalListBackup.restore(prefMap)) success = false
                     return@forEach
                 }
                 val locationEnum = Location.entries.find { it.name == location }

@@ -24,6 +24,9 @@ interface LocalListDao {
     @Upsert
     suspend fun upsert(entry: LocalListEntry)
 
+    @Upsert
+    suspend fun upsertAll(entries: List<LocalListEntry>)
+
     @Query("DELETE FROM local_list WHERE anilistId = :anilistId")
     suspend fun delete(anilistId: Int)
 
