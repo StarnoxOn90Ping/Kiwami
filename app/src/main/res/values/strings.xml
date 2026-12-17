@@ -831,7 +831,7 @@
     <string name="question_17">Little things worth knowing</string>
     <string name="answer_17">Kiwami is currently in Pre-Release phase. This means that there are a lot of things that are planned to be added, modified, and removed. The Pre-Release build was created to give the public something to work with until the whole project is finished. We have a lot of things to do, after which we can confidently declare it a proper release. The Pre-Release version is made to run smoothly but you might experience bugs or some minor issues here and there. Feel free to join our Discord and report them to us.</string>
 
-    <string name="question_">How does MyAnimeList sync work?</string>
+    <string name="question_18">How does MyAnimeList sync work?</string>
     <string name="answer_18">Connect MyAnimeList in Settings > Accounts. Titles and details still come from AniList, and Kiwami links each one to its MyAnimeList entry. The media page shows whether that link is solid, doubtful or missing, and you can confirm, change or skip it there. Updates that can\'t be sent right away wait in a queue and are retried.</string>
 
     <string name="subscribed_notification">Subscribed! Receiving notifications, when new episodes are released on %1$s.</string>
