@@ -4,6 +4,8 @@ import nox.kiwami.connections.anilist.api.MediaTitle
 import nox.kiwami.connections.links.LinkDatabase
 import nox.kiwami.connections.mal.MalResult
 import nox.kiwami.connections.mal.MalApi
+import nox.kiwami.connections.sync.SyncQueue
+import nox.kiwami.connections.tracking.MalTracker
 import nox.kiwami.connections.tracking.PrimaryTracker
 import nox.kiwami.connections.tracking.TrackerAccounts
 import android.graphics.Bitmap
@@ -253,6 +255,7 @@ fun Media?.deleteFromList(
                         onNotFound()
                         return@let
                     }
+                    SyncQueue.discard(MalTracker.id, media.id)
                     when (val result = MalApi.deleteEntry(malId, media.anime != null)) {
                         is MalResult.Success -> {
                             val removeList =

@@ -9,6 +9,8 @@ import nox.kiwami.connections.mal.MalResult
 import nox.kiwami.connections.mal.MalMapper
 import nox.kiwami.connections.mal.MalAuth
 import nox.kiwami.connections.mal.MalApi
+import nox.kiwami.connections.sync.SyncQueue
+import nox.kiwami.connections.tracking.MalTracker
 import androidx.core.view.isVisible
 import android.os.Bundle
 import android.text.InputFilter.LengthFilter
@@ -437,6 +439,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                         val remoteId = malId
                         if (remoteId != null && tab != 1) {
                             val result = withContext(Dispatchers.IO) {
+                                media?.let { SyncQueue.discard(MalTracker.id, it.id) }
                                 MalApi.deleteEntry(remoteId, media?.anime != null)
                             }
                             if (result is MalResult.Failure) {

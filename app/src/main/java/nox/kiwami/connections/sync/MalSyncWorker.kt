@@ -40,7 +40,10 @@ class MalSyncWorker(appContext: Context, workerParams: WorkerParameters) :
 
         var retry = false
         for (job in SyncQueue.active(MalTracker.id)) {
-            when (process(job)) {
+            val outcome = SyncQueue.exclusive(MalTracker.id) {
+                SyncQueue.get(MalTracker.id, job.anilistId)?.let { process(it) } ?: Outcome.Done
+            }
+            when (outcome) {
                 Outcome.Done -> Unit
                 Outcome.Retry -> retry = true
                 Outcome.AuthLost -> return Result.success()

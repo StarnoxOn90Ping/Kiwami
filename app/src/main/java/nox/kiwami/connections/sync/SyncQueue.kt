@@ -1,8 +1,11 @@
 package nox.kiwami.connections.sync
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import nox.kiwami.connections.links.LinkDatabase
 import nox.kiwami.connections.tracking.ListUpdate
+import java.util.concurrent.ConcurrentHashMap
 
 object SyncQueue {
     private const val MAX_ATTEMPTS = 5
@@ -10,6 +13,19 @@ object SyncQueue {
     private val json = Json { ignoreUnknownKeys = true }
 
     private val dao get() = LinkDatabase.get().syncJobs()
+
+    private val locks = ConcurrentHashMap<String, Mutex>()
+
+    suspend fun <T> exclusive(trackerId: String, block: suspend () -> T): T =
+        locks.getOrPut(trackerId) { Mutex() }.withLock { block() }
+
+    suspend fun get(trackerId: String, anilistId: Int): SyncJob? = dao.get(trackerId, anilistId)
+
+    suspend fun discard(trackerId: String, anilistId: Int): Boolean = exclusive(trackerId) {
+        val existed = dao.get(trackerId, anilistId) != null
+        dao.delete(trackerId, anilistId)
+        existed
+    }
 
     suspend fun enqueue(
         trackerId: String,
