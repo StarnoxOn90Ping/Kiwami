@@ -115,6 +115,16 @@ class SettingsActivity : AppCompatActivity() {
                     ),
                     Settings(
                         type = 1,
+                        name = getString(R.string.ui_settings),
+                        desc = getString(R.string.ui_settings_desc),
+                        icon = R.drawable.ic_round_auto_awesome_24,
+                        onClick = {
+                            startActivity(Intent(context, UserInterfaceSettingsActivity::class.java))
+                        },
+                        isActivity = true
+                    ),
+                    Settings(
+                        type = 1,
                         name = getString(R.string.common),
                         desc = getString(R.string.common_desc),
                         icon = R.drawable.ic_lightbulb_24,
