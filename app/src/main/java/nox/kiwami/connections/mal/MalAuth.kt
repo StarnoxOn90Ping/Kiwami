@@ -6,11 +6,16 @@ import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import eu.kanade.tachiyomi.network.NetworkHelper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import nox.kiwami.connections.sync.SyncQueue
+import nox.kiwami.connections.tracking.ListSources
+import nox.kiwami.connections.tracking.MalTracker
 import nox.kiwami.logError
 import nox.kiwami.openLinkInBrowser
 import okhttp3.FormBody
@@ -109,6 +114,12 @@ object MalAuth {
     fun logout() {
         MalTokenStore.clearTokens()
         MalTokenStore.clearPending()
+        ListSources.invalidate()
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                SyncQueue.exclusive(MalTracker.id) { SyncQueue.clear(MalTracker.id) }
+            }
+        }
     }
 
     private suspend fun requestTokens(form: FormBody): TokenResult = withContext(Dispatchers.IO) {
