@@ -8,6 +8,7 @@ import nox.kiwami.connections.tracking.PrimaryTracker
 import nox.kiwami.connections.mal.MalResult
 import nox.kiwami.connections.mal.MalMapper
 import nox.kiwami.connections.mal.MalAuth
+import nox.kiwami.connections.links.TrackerLinks
 import nox.kiwami.connections.mal.MalApi
 import nox.kiwami.connections.sync.SyncQueue
 import nox.kiwami.connections.tracking.MalTracker
@@ -353,17 +354,22 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
 
                 if (TrackerAccounts.primary != PrimaryTracker.Mal && TrackerAccounts.anilistConnected && MalAuth.isLoggedIn) {
                     val item = media!!
-                    val id = item.idMAL
                     fun setLoading(loading: Boolean) {
                         binding.mediaListSave.isClickable = !loading
                         binding.mediaListDelete.isClickable = !loading
                     }
-                    if (id != null) {
+                    setLoading(true)
+                    scope.launch {
+                        val id = withContext(Dispatchers.IO) {
+                            TrackerLinks.remoteIdFor(MalTracker.id, item.id, item.idMAL)
+                        }
+                        if (_binding == null) return@launch
+                        if (id == null) {
+                            setLoading(false)
+                            return@launch
+                        }
                         binding.mediaListTracker.isVisible = true
                         binding.mediaListTracker.selected = PrefManager.getCustomVal("editorTracker", 0)
-                        setLoading(true)
-                    }
-                    if (id != null) scope.launch {
                         val result = withContext(Dispatchers.IO) { MalApi.getMedia(id, item.anime != null) }
                         if (_binding == null) return@launch
                         setLoading(false)

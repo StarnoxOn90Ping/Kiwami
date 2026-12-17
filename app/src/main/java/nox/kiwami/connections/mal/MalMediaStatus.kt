@@ -1,6 +1,8 @@
 package nox.kiwami.connections.mal
 
+import nox.kiwami.connections.links.TrackerLinks
 import nox.kiwami.connections.tracking.ListOverlay
+import nox.kiwami.connections.tracking.MalTracker
 import nox.kiwami.connections.tracking.PrimaryTracker
 import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.media.Media
@@ -9,7 +11,7 @@ import nox.kiwami.connections.anilist.api.FuzzyDate
 object MalMediaStatus {
     suspend fun apply(media: Media) {
         if (TrackerAccounts.primary != PrimaryTracker.Mal) return
-        val malId = media.idMAL ?: return
+        val malId = TrackerLinks.remoteIdFor(MalTracker.id, media.id, media.idMAL) ?: return
         val isAnime = media.anime != null
         val result = MalApi.getMedia(malId, isAnime)
         if (result is MalResult.Failure) return

@@ -15,6 +15,12 @@ object TrackerLinks {
     suspend fun get(trackerId: String, anilistId: Int): TrackerLink? =
         dao.get(trackerId, anilistId)
 
+    suspend fun remoteIdFor(trackerId: String, anilistId: Int, fallback: Int?): Int? {
+        val link = dao.get(trackerId, anilistId) ?: return fallback
+        if (link.state == LinkState.Skipped || link.state == LinkState.Mismatch) return null
+        return link.remoteId
+    }
+
     fun observe(trackerId: String, anilistId: Int) = dao.observe(trackerId, anilistId)
 
     suspend fun resolve(

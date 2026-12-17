@@ -2,6 +2,7 @@ package nox.kiwami.media
 
 import nox.kiwami.connections.anilist.api.MediaTitle
 import nox.kiwami.connections.links.LinkDatabase
+import nox.kiwami.connections.links.TrackerLinks
 import nox.kiwami.connections.mal.MalResult
 import nox.kiwami.connections.mal.MalApi
 import nox.kiwami.connections.sync.SyncQueue
@@ -250,7 +251,7 @@ fun Media?.deleteFromList(
                     return@let
                 }
                 if (TrackerAccounts.primary == PrimaryTracker.Mal) {
-                    val malId = media.idMAL
+                    val malId = TrackerLinks.remoteIdFor(MalTracker.id, media.id, media.idMAL)
                     if (malId == null) {
                         onNotFound()
                         return@let
