@@ -340,7 +340,7 @@ object CalendarRepository {
         val library = Anilist.query.getMediaLists(false, userId)["All"] ?: arrayListOf()
         if (library.isEmpty()) {
             if (old != null) {
-                mangaIssue = "couldn't read your AniList manga list"
+                mangaIssue = "couldn't read your manga list"
                 return false
             }
             val fullAt = now - MANGA_MAX_AGE_MS + RETRY_AGE_MS

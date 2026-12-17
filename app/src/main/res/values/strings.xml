@@ -439,12 +439,12 @@
     <string name="ask_update_progress_info_ep">Turning off will always automatically update progress when the episode is watched.</string>
     <string name="ask_update_progress_info_chap">Turning off will always automatically update progress when the chapter is read.</string>
     <string name="ask_update_progress_chapter_zero">Update Progress for Chapter 0</string>
-    <string name="ask_update_progress_info_zero">Turning on will add newly started items to Anilist with progress set to chapter 0.</string>
+    <string name="ask_update_progress_info_zero">Turning on will add newly started items to your list with progress set to chapter 0.</string>
     <string name="ask_update_progress_hentai">Update Progress for Hentai</string>
     <string name="ask_update_progress_doujin">Update Progress for Doujins</string>
     <string name="very_bold">very bold of you sar</string>
     <string name="watch_complete_percentage">Watch Update Percentage</string>
-    <string name="watch_complete_percentage_info">The percentage at which your Anilist progress should be updated after watching an episode. \nThis also sets the \% for when to preload links for the next episode.</string>
+    <string name="watch_complete_percentage_info">The percentage at which your list progress should be updated after watching an episode. \nThis also sets the \% for when to preload links for the next episode.</string>
 
     <string name="behaviour">Behaviour</string>
     <string name="always_continue">Always Continue from where you left off</string>
@@ -757,7 +757,7 @@
 
     <string name="speed">Speed</string>
     <string name="auto_update">Auto Update progress for %1$s?</string>
-    <string name="title_update_progress">Update progress on AniList?</string>
+    <string name="title_update_progress">Update progress on your list?</string>
     <string name="dont_ask_again">"Don\'t ask again for %1$s"</string>
     <string name="default_speed">Default Speed</string>
     <string name="default_resize_mode">Default Resize Mode</string>
@@ -854,7 +854,7 @@
     <string name="onboarding_welcome_title">Anime, manga, novels.\n<b>One</b> place.</string>
     <string name="onboarding_welcome_desc">Kiwami keeps everything you watch and read in one list. Set up in under a minute.</string>
     <string name="onboarding_track_title">Never lose your <b>place.</b></string>
-    <string name="onboarding_track_desc">Track every title, follow release countdowns, and sync with AniList so your lists stay current.</string>
+    <string name="onboarding_track_desc">Track every title, follow release countdowns, and sync with AniList, MyAnimeList or both so your lists stay current.</string>
     <string name="onboarding_restore_title">Been here <b>before?</b></string>
     <string name="onboarding_restore_desc">Restore a backup to bring your settings back in one tap. New here? Just start fresh.</string>
     <string name="onboarding_restore_action">Restore from backup</string>
@@ -1114,7 +1114,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="audio_tracks">Audio Tracks</string>
     <string name="disabled_track">Disabled</string>
     <string name="unknown_track">\[%1$s\] Unknown</string>
-    <string name="accounts_desc">Anilist and Discord.\nWhat more could you need?</string>
+    <string name="accounts_desc">AniList, MyAnimeList and Discord.\nWhat more could you need?</string>
     <string name="theme_desc">Change the vibe of your app</string>
     <string name="common_desc">UI and other mischievous stuff</string>
     <string name="anime_desc">Choose how you watch</string>
@@ -1494,7 +1494,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="backup_now">Create Backup Now</string>
     <string name="backup_now_desc">Export app settings and preferences</string>
     <string name="backup_warning_title">This backup contains your logins</string>
-    <string name="backup_warning_message">The backup file includes your AniList and Discord logins, your app password and any proxy details. It is saved as plain text in your Downloads folder, so keep it private and do not share it. This warning is only shown once.</string>
+    <string name="backup_warning_message">The backup file includes your AniList, MyAnimeList and Discord logins, your app password and any proxy details. It is saved as plain text in your Downloads folder, so keep it private and do not share it. This warning is only shown once.</string>
     <string name="backup_warning_continue">Create Backup</string>
     <string name="restore_backup">Restore Backup</string>
     <string name="restore_backup_desc">Import app settings from a backup file</string>
@@ -1560,7 +1560,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="cal_in_today">today</string>
     <string name="cal_in_days">in %1$d d</string>
     <string name="cal_empty_text_manga">No chapters are expected in this range. Dates are estimated from each series\' release history, so only releasing manga in your list appear.</string>
-    <string name="cal_login_text_manga">Your manga calendar uses your AniList list. You can still browse everything that is airing in anime.</string>
+    <string name="cal_login_text_manga">Your manga calendar uses your list. Connect AniList or MyAnimeList, or browse everything that is airing in anime.</string>
     <string name="cal_browse_anime">Browse airing anime</string>
     <string name="cal_off">Off</string>
     <string name="cal_days">%1$d days</string>
@@ -1583,7 +1583,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="cal_empty_title">Nothing to show</string>
     <string name="cal_empty_text">No episodes match your filters for this range. Try widening the range or the list statuses.</string>
     <string name="cal_login_title">Log in to see your list</string>
-    <string name="cal_login_text">Your personal calendar uses your AniList list. You can still browse everything that is airing.</string>
+    <string name="cal_login_text">Your personal calendar uses your list. Connect AniList or MyAnimeList, or browse everything that is airing.</string>
     <string name="cal_error_title">Couldn\'t load the calendar</string>
     <string name="cal_error_text">Check your connection and try again.</string>
     <string name="cal_retry">Try again</string>
