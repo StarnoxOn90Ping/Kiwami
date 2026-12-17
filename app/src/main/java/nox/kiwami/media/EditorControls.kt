@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import android.animation.ValueAnimator
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -19,9 +20,18 @@ private fun styleChip(view: TextView, active: Boolean, radius: Int) {
     val idle = MaterialColors.getColor(view.context, com.google.android.material.R.attr.colorOnBackground, Color.WHITE)
     val onAccent = if (ColorUtils.calculateLuminance(accent) > 0.5) Color.BLACK else Color.WHITE
     view.setTextColor(if (active) onAccent else ColorUtils.setAlphaComponent(idle, 190))
-    view.background = GradientDrawable().apply {
+    val fill = if (active) accent else ColorUtils.setAlphaComponent(idle, 30)
+    val previous = (view.background as? GradientDrawable)?.color?.defaultColor
+    val shape = GradientDrawable().apply {
         cornerRadius = view.dp(radius).toFloat()
-        setColor(if (active) accent else ColorUtils.setAlphaComponent(idle, 30))
+        setColor(previous ?: fill)
+    }
+    view.background = shape
+    if (previous == null || previous == fill) return
+    ValueAnimator.ofArgb(previous, fill).apply {
+        duration = 260
+        addUpdateListener { shape.setColor(it.animatedValue as Int) }
+        start()
     }
 }
 

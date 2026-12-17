@@ -1,6 +1,7 @@
 package nox.kiwami.media
 
-import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
+import androidx.core.graphics.ColorUtils
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -47,11 +48,19 @@ class TrackerWheel(context: Context, attrs: AttributeSet? = null) : View(context
         paint.alpha = 25
         canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), height / 2f, height / 2f, paint)
         paint.color = accent
-        canvas.drawRoundRect(slot, inset, slot * 2, height - inset, height / 2f, height / 2f, paint)
+        val stretch = abs(position - position.roundToInt()) * slot * 0.5f
+        val squash = stretch / slot * inset * 2
+        canvas.drawRoundRect(
+            slot - stretch, inset + squash, slot * 2 + stretch, height - inset - squash,
+            height / 2f, height / 2f, paint
+        )
         val centre = position.roundToInt()
         for (i in centre - 2..centre + 2) {
             val offset = i - position
-            paint.color = if (abs(offset) < 0.5f) Color.BLACK else idle
+            val focus = (1f - abs(offset)).coerceIn(0f, 1f)
+            paint.color = ColorUtils.blendARGB(idle, Color.BLACK, focus)
+            paint.alpha = (150 + 105 * focus).toInt()
+            paint.textSize = (13 + 2 * focus) * resources.displayMetrics.scaledDensity
             val baseline = height / 2f - (paint.ascent() + paint.descent()) / 2
             canvas.drawText(labels[Math.floorMod(i, 3)], slot * (1.5f + offset), baseline, paint)
         }
@@ -70,11 +79,11 @@ class TrackerWheel(context: Context, attrs: AttributeSet? = null) : View(context
             }
             MotionEvent.ACTION_MOVE -> position = downPosition - (event.x - downX) / slot
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (abs(event.x - downX) < slot / 8) position += floor(event.x / slot) - 1
-                val target = position.roundToInt().toFloat()
+                val tapped = if (abs(event.x - downX) < slot / 8) floor(event.x / slot) - 1 else 0f
+                val target = (position + tapped).roundToInt().toFloat()
                 glide = ValueAnimator.ofFloat(position, target).apply {
-                    duration = 220
-                    interpolator = DecelerateInterpolator()
+                    duration = 420
+                    interpolator = PathInterpolator(0.2f, 1.15f, 0.35f, 1f)
                     addUpdateListener {
                         position = it.animatedValue as Float
                         invalidate()

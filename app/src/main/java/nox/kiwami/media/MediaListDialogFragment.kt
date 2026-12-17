@@ -82,8 +82,12 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 binding.mediaListLayout.visibility = View.VISIBLE
                 if (!introPlayed) {
                     introPlayed = true
-                    SheetMotion.popInChildren(binding.mediaListLayout, 4)
-                    binding.mediaListLayout.post { _binding?.let { EditorMotion.bounce(it.mediaListLayout) } }
+                    binding.mediaListLayout.post {
+                        _binding?.let {
+                            EditorMotion.enter(it.mediaListLayout)
+                            EditorMotion.bounce(it.mediaListLayout)
+                        }
+                    }
                 }
 
                 val statuses: Array<String> = resources.getStringArray(R.array.status)
@@ -222,8 +226,9 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                             .toInt() else 0
                     if (init < (total ?: 5000)) {
                         val progressText = "${init + 1}"
-                        binding.mediaListProgress.setText(progressText)
-                        EditorMotion.roll(binding.mediaListProgress, 1)
+                        EditorMotion.roll(binding.mediaListProgress, 1) {
+                            binding.mediaListProgress.setText(progressText)
+                        }
                     }
                     if (total != null && init + 1 == total) {
                         setStatus(2)
@@ -237,8 +242,9 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                             .toInt() else 0
                     if (init > 0) {
                         val progressText = "${init - 1}"
-                        binding.mediaListProgress.setText(progressText)
-                        EditorMotion.roll(binding.mediaListProgress, -1)
+                        EditorMotion.roll(binding.mediaListProgress, -1) {
+                            binding.mediaListProgress.setText(progressText)
+                        }
                     }
                 }
 
@@ -257,8 +263,11 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 }
                 fun stepRewatch(delta: Int) {
                     val current = binding.mediaListRewatch.text.toString().toIntOrNull() ?: 0
-                    binding.mediaListRewatch.setText((current + delta).coerceIn(0, 9999).toString())
-                    EditorMotion.roll(binding.mediaListRewatch, delta)
+                    val next = (current + delta).coerceIn(0, 9999)
+                    if (next == current) return
+                    EditorMotion.roll(binding.mediaListRewatch, delta) {
+                        binding.mediaListRewatch.setText(next.toString())
+                    }
                 }
                 binding.mediaListRewatchPlus.setOnClickListener { stepRewatch(1) }
                 binding.mediaListRewatchMinus.setOnClickListener { stepRewatch(-1) }
@@ -332,9 +341,10 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                 }
                 binding.mediaListTracker.onPick = { next ->
                     if (next != tab) {
+                        val direction = if (Math.floorMod(next - tab, 3) == 1) 1 else -1
                         commit()
                         open(next)
-                        EditorMotion.fade(binding.mediaListLayout, binding.mediaListTracker)
+                        EditorMotion.slide(binding.mediaListLayout, binding.mediaListTracker, direction)
                         PrefManager.setCustomVal("editorTracker", next)
                     }
                 }
@@ -343,10 +353,8 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     val item = media!!
                     val id = item.idMAL
                     fun setLoading(loading: Boolean) {
-                        binding.mediaListTracker.isEnabled = !loading
-                        binding.mediaListSave.isEnabled = !loading
-                        binding.mediaListDelete.isEnabled = !loading
-                        binding.mediaListTracker.alpha = if (loading) 0.5f else 1f
+                        binding.mediaListSave.isClickable = !loading
+                        binding.mediaListDelete.isClickable = !loading
                     }
                     if (id != null) {
                         binding.mediaListTracker.isVisible = true
@@ -360,7 +368,6 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                         if (result !is MalResult.Success) {
                             binding.mediaListTracker.selected = 0
                             binding.mediaListTracker.isEnabled = false
-                            binding.mediaListTracker.alpha = 0.5f
                             return@launch
                         }
                         val entry = result.value.myListStatus
