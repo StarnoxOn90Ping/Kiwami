@@ -1,5 +1,7 @@
 package nox.kiwami.media
 
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import nox.kiwami.connections.tracking.TrackerAccounts
 import android.app.Dialog
 import nox.kiwami.connections.tracking.PrimaryTracker
@@ -46,7 +48,10 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState)
-        SheetMotion.expand(dialog)
+        if (dialog is BottomSheetDialog) {
+            dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.6f).toInt()
+            dialog.behavior.state = BottomSheetBehavior.STATE_COLLAPSED
+        }
         return dialog
     }
 
