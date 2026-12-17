@@ -459,7 +459,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                                 return@launch
                             }
                         }
-                        media?.deleteFromList(scope, onSuccess = {
+                        media?.deleteFromList(scope, includeMal = tab == 0 && remoteId == null, onSuccess = {
                             Refresh.all()
                             snackString(getString(R.string.deleted_from_list))
                             dismissAllowingStateLoss()

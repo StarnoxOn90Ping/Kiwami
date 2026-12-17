@@ -235,6 +235,7 @@ data class Media(
 
 fun Media?.deleteFromList(
     scope: CoroutineScope,
+    includeMal: Boolean = true,
     onSuccess: suspend () -> Unit,
     onError: suspend (e: Exception) -> Unit,
     onNotFound: suspend () -> Unit
@@ -269,6 +270,19 @@ fun Media?.deleteFromList(
                     }
                     return@let
                 }
+                var removedFromMal = false
+                if (includeMal && TrackerAccounts.malConnected) {
+                    SyncQueue.discard(MalTracker.id, media.id)
+                    val malId = TrackerLinks.remoteIdFor(MalTracker.id, media.id, media.idMAL)
+                    if (malId != null) {
+                        val result = MalApi.deleteEntry(malId, media.anime != null)
+                        if (result is MalResult.Failure) {
+                            onError(Exception(result.message ?: "MyAnimeList error"))
+                            return@let
+                        }
+                        removedFromMal = true
+                    }
+                }
                 val _id = id ?: Anilist.query.userMediaDetails(media).userListId
                 _id?.let { listId ->
                     try {
@@ -283,7 +297,7 @@ fun Media?.deleteFromList(
                     } catch (e: Exception) {
                         onError(e)
                     }
-                } ?: onNotFound()
+                } ?: if (removedFromMal) onSuccess() else onNotFound()
             }
         }
     }
