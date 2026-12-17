@@ -336,15 +336,33 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
 
                 if (TrackerAccounts.primary != PrimaryTracker.Mal && TrackerAccounts.anilistConnected && MalAuth.isLoggedIn) {
                     val item = media!!
-                    scope.launch {
-                        val id = item.idMAL ?: return@launch
+                    val id = item.idMAL
+                    fun setLoading(loading: Boolean) {
+                        binding.mediaListTracker.isEnabled = !loading
+                        binding.mediaListSave.isEnabled = !loading
+                        binding.mediaListDelete.isEnabled = !loading
+                        binding.mediaListTracker.alpha = if (loading) 0.5f else 1f
+                    }
+                    if (id != null) {
+                        binding.mediaListTracker.isVisible = true
+                        binding.mediaListTracker.selected = PrefManager.getCustomVal("editorTracker", 0)
+                        setLoading(true)
+                    }
+                    if (id != null) scope.launch {
                         val result = withContext(Dispatchers.IO) { MalApi.getMedia(id, item.anime != null) }
-                        if (result !is MalResult.Success || _binding == null) return@launch
-                        val entry = result.value.myListStatus ?: return@launch
+                        if (_binding == null) return@launch
+                        setLoading(false)
+                        if (result !is MalResult.Success) {
+                            binding.mediaListTracker.selected = 0
+                            binding.mediaListTracker.isEnabled = false
+                            binding.mediaListTracker.alpha = 0.5f
+                            return@launch
+                        }
+                        val entry = result.value.myListStatus
                         val isAnime = item.anime != null
                         val repeating = if (isAnime) entry.isRewatching else entry.isRereading
                         malId = id
-                        mal = EditorEntry(
+                        mal = if (entry == null) read() else EditorEntry(
                             statuses.indexOf(MalMapper.statusFromMal(entry.status, repeating)).coerceAtLeast(0),
                             if (isAnime) entry.episodesWatched else entry.chaptersRead,
                             entry.volumesRead,
@@ -357,7 +375,6 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                         anilist = read()
                         shown = anilist
                         val saved = PrefManager.getCustomVal("editorTracker", 0)
-                        binding.mediaListTracker.isVisible = true
                         binding.mediaListTracker.selected = saved
                         open(saved)
                     }
