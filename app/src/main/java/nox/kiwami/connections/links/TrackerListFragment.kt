@@ -138,7 +138,7 @@ class TrackerListFragment : BottomSheetDialogFragment() {
         row.subtitle.text = matchText(getString(R.string.link_status_matched), 100)
         if (media == null) {
             chip(row, R.string.tracker_chip_loading, GREY)
-            note(row, getString(R.string.tracker_note_loading))
+            skeleton(row)
             return
         }
         val entry = media.toLinkSnapshot()
@@ -206,7 +206,7 @@ class TrackerListFragment : BottomSheetDialogFragment() {
         snapshotKey = key
         snapshot = null
         loading = true
-        note(row, getString(R.string.tracker_note_loading))
+        skeleton(row)
         viewLifecycleOwner.lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 try {
@@ -223,6 +223,12 @@ class TrackerListFragment : BottomSheetDialogFragment() {
         }
     }
 
+    private fun skeleton(row: ItemTrackerRowBinding) {
+        row.entry.isVisible = false
+        row.note.isVisible = false
+        row.skeleton.isVisible = true
+    }
+
     private fun entry(
         row: ItemTrackerRowBinding,
         name: String,
@@ -230,6 +236,11 @@ class TrackerListFragment : BottomSheetDialogFragment() {
         data: LinkSnapshot?,
         anime: Boolean
     ) {
+        if (!row.entry.isVisible) {
+            row.entry.alpha = 0f
+            row.entry.animate().alpha(1f).setDuration(260).start()
+        }
+        row.skeleton.isVisible = false
         row.entry.isVisible = true
         row.note.isVisible = false
         row.title.text = name
@@ -250,6 +261,7 @@ class TrackerListFragment : BottomSheetDialogFragment() {
     }
 
     private fun note(row: ItemTrackerRowBinding, text: String) {
+        row.skeleton.isVisible = false
         row.entry.isVisible = false
         row.note.isVisible = true
         row.note.text = text
