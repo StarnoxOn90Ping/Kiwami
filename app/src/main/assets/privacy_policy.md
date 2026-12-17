@@ -1,10 +1,10 @@
 # Privacy Policy
 
-Last updated: December 2, 2026
+Last updated: December 17, 2026
 
 ## Introduction
 
-This policy explains what Kiwami does with your information. Kiwami is an AniList tracking client for Android. It is an independent fork of [Dantotsu](https://github.com/rebelonion/Dantotsu) and is not operated by the Dantotsu developers.
+This policy explains what Kiwami does with your information. Kiwami is an anime and manga tracker for Android that works with AniList and MyAnimeList, or without an account. It is an independent fork of [Dantotsu](https://github.com/rebelonion/Dantotsu) and is not operated by the Dantotsu developers.
 
 Kiwami is a tracker. It keeps what it needs on your device, talks only to the services its features need, and does not sell your data. Extensions and the Downloader are off by default, and Kiwami itself provides no content, extensions or repositories. Kiwami is open source, so you can check anything in this policy against the code.
 
@@ -14,7 +14,9 @@ Kiwami relies on a number of third-party services. They run on their own servers
 
 Kiwami stores the following locally, on your device only:
 
-- Your AniList authentication token, so you stay signed in
+- Your AniList and MyAnimeList sign-in tokens, only for the accounts you connect
+- If you use Kiwami without an account, your list and progress
+- Links between AniList and MyAnimeList titles, updates waiting to be sent, and a history of MyAnimeList changes used for undo
 - Your Discord login token, only if you connect Discord
 - A short-lived sign-in token for the comments service, only if you turn comments on
 - App settings and preferences, including whether Extensions and the Downloader are turned on (both are off by default)
@@ -32,7 +34,10 @@ None of this is sent to the Kiwami developer. Clearing the app's data, or uninst
 ## Services Kiwami connects to
 
 ### AniList
-When you sign in, Kiwami uses the official AniList API to read and update your lists, profile, activity, forum and airing schedule. Your login happens through AniList. Kiwami does not see or store your AniList password. What AniList collects is governed by [AniList's terms and privacy policy](https://anilist.co/terms). Kiwami also loads cover and banner images from AniList's servers.
+When you sign in, Kiwami uses the official AniList API to read and update your lists, profile, activity, forum and airing schedule. Your login happens through AniList. Kiwami does not see or store your AniList password. What AniList collects is governed by [AniList's terms and privacy policy](https://anilist.co/terms). Kiwami also loads cover and banner images from AniList's servers. Titles and details come from AniList even if you have no AniList account.
+
+### MyAnimeList (optional)
+When you connect MyAnimeList, Kiwami uses the official MyAnimeList API to read your profile name and picture, and to read, update and delete entries on your lists. To link a title, Kiwami may search MyAnimeList by its ID or name. Your login happens through MyAnimeList, and Kiwami does not see or store your password. Kiwami may also load cover images from MyAnimeList's servers. What MyAnimeList collects is governed by [its privacy policy](https://myanimelist.net/about/privacy_policy).
 
 ### Comments (optional, run by Dantotsu)
 Kiwami can show and post comments on titles. This feature uses the comments server of the Dantotsu project, **not a server run by the Kiwami developer**. Comments are off by default. They are controlled by the "Enable Comments" switch in Settings → Accounts, and Kiwami only contacts the comments server when that switch is on.
@@ -113,7 +118,7 @@ Kiwami uses Google Play Services for casting and Google's ML Kit for on-device t
 ## Your choices
 
 - Leave optional features off: Extensions, the Downloader, comments, Discord Rich Presence, data saver, proxies, subtitle search, translation and image search all work only when you use or enable them.
-- Sign out of AniList or Discord in Settings, or clear the app's data to remove stored tokens.
+- Sign out of AniList, MyAnimeList or Discord in Settings, or clear the app's data to remove stored tokens.
 - Choose whether to turn on Extensions and the Downloader, and which repositories to add.
 
 ## Permissions
@@ -125,7 +130,7 @@ Kiwami asks for permissions such as internet and network access, notifications, 
 Most of your data lives on your device, so you can delete it yourself by clearing the app's storage or uninstalling Kiwami.
 
 - Comments: you can delete your own comments in the app, and switch comments off in Settings → Accounts. To have other data held by the comments server removed, contact the Dantotsu team.
-- AniList and Discord: use those services directly.
+- AniList, MyAnimeList and Discord: use those services directly.
 - Other services listed above: Kiwami does not keep an account for you with them, so there is nothing to delete through Kiwami. Contact the service if you have a concern.
 
 ## Children's privacy
