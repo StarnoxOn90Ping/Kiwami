@@ -105,14 +105,21 @@ class LinkBarView @JvmOverloads constructor(
         paint.strokeCap = Paint.Cap.ROUND
         paint.strokeWidth = 1.5f * density
         paint.color = look.tint
-        if (glow > 0f) {
-            paint.setShadowLayer(
-                inset * glow, 0f, 0f,
-                ColorUtils.setAlphaComponent(look.tint, (230 * glow).toInt())
-            )
+        if (look.breathMillis > 0L) {
+            paint.style = Paint.Style.FILL
+            paint.color = ColorUtils.setAlphaComponent(look.tint, (25 + 70 * glow).toInt())
+            canvas.drawRoundRect(box, radius, radius, paint)
+            paint.style = Paint.Style.STROKE
+            for (ring in 4 downTo 1) {
+                val spread = inset * glow * ring / 4f
+                paint.strokeWidth = spread * 2
+                paint.color = ColorUtils.setAlphaComponent(look.tint, (20 + 90 * glow / ring).toInt())
+                canvas.drawRoundRect(box, radius, radius, paint)
+            }
         }
+        paint.strokeWidth = 2 * density
+        paint.color = look.tint
         canvas.drawRoundRect(box, radius, radius, paint)
-        paint.clearShadowLayer()
 
         paint.strokeWidth = 2 * density
         canvas.save()
