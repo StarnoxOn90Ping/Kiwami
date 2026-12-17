@@ -26,8 +26,8 @@ data class PlannedPush(val entry: ListEntry, val reason: PushReason) {
             scoreRaw = entry.scoreRaw,
             repeat = entry.repeat,
             status = entry.status,
-            startedAt = entry.startedAt,
-            completedAt = entry.completedAt,
+            startedAt = entry.startedAt?.takeIf { it.year != null },
+            completedAt = entry.completedAt?.takeIf { it.year != null },
             isAnime = entry.isAnime
         )
 }

@@ -59,8 +59,8 @@ object MalMapper {
         repeating = if (fields.status) update.status?.let { it == "REPEATING" } else null,
         repeatCount = if (fields.repeat) update.repeat else null,
         comments = if (fields.notes) update.notes else null,
-        startDate = if (fields.dates) dateToMal(update.startedAt) else null,
-        finishDate = if (fields.dates) dateToMal(update.completedAt) else null
+        startDate = if (fields.dates) update.startedAt?.let { dateToMal(it).orEmpty() } else null,
+        finishDate = if (fields.dates) update.completedAt?.let { dateToMal(it).orEmpty() } else null
     )
 
     private fun Int.pad(length: Int): String = toString().padStart(length, '0')

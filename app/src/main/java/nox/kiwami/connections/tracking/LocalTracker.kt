@@ -27,8 +27,8 @@ object LocalTracker : Tracker {
                     progressVolumes = update.progressVolumes ?: existing?.progressVolumes,
                     score = update.scoreRaw ?: existing?.score,
                     repeat = update.repeat ?: existing?.repeat,
-                    startedAt = MalMapper.dateToMal(update.startedAt) ?: existing?.startedAt,
-                    completedAt = MalMapper.dateToMal(update.completedAt) ?: existing?.completedAt,
+                    startedAt = if (update.startedAt != null) MalMapper.dateToMal(update.startedAt) else existing?.startedAt,
+                    completedAt = if (update.completedAt != null) MalMapper.dateToMal(update.completedAt) else existing?.completedAt,
                     updatedAt = System.currentTimeMillis() / 1000
                 )
             )

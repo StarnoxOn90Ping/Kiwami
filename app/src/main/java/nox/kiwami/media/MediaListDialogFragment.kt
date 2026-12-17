@@ -325,6 +325,8 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
 
                 var anilist = read()
                 var mal: EditorEntry? = null
+                val openedAnilist = anilist
+                var openedMal: EditorEntry? = null
                 var shown = anilist
                 var tab = 0
                 var malId: Int? = null
@@ -392,6 +394,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                             MalMapper.dateFromMal(entry.startDate) ?: FuzzyDate(),
                             MalMapper.dateFromMal(entry.finishDate) ?: FuzzyDate()
                         )
+                        openedMal = mal
                         anilist = read()
                         shown = anilist
                         val saved = PrefManager.getCustomVal("editorTracker", 0)
@@ -412,6 +415,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                     scope.launch {
                         withContext(Dispatchers.IO) {
                             targets.forEach { (only, entry) ->
+                                val opened = if (only == "mal") openedMal else openedAnilist
                                 TrackerHub.saveEntry(
                                     mediaID = item.id,
                                     progress = entry.progress,
@@ -421,8 +425,8 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                                     notes = entry.notes,
                                     status = statuses[entry.status],
                                     private = item.isListPrivate,
-                                    startedAt = entry.start,
-                                    completedAt = entry.end,
+                                    startedAt = entry.start.takeIf { it.year != null || opened?.start?.year != null },
+                                    completedAt = entry.end.takeIf { it.year != null || opened?.end?.year != null },
                                     customList = item.inCustomListsOf?.mapNotNull { if (it.value) it.key else null },
                                     isAnime = item.anime != null,
                                     only = only

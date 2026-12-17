@@ -36,8 +36,8 @@ object MalHistory {
         if (entry.repeatCount != null && entry.repeatCount != repeatCount) return false
         if (entry.priority != null && entry.priority != before.priority) return false
         if (entry.comments != null && entry.comments != (before.comments ?: "")) return false
-        if (entry.startDate != null && entry.startDate != before.startDate) return false
-        if (entry.finishDate != null && entry.finishDate != before.finishDate) return false
+        if (entry.startDate != null && entry.startDate != before.startDate.orEmpty()) return false
+        if (entry.finishDate != null && entry.finishDate != before.finishDate.orEmpty()) return false
         return true
     }
 
