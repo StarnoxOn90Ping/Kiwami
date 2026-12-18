@@ -7,7 +7,7 @@ plugins {
     alias(libs.plugins.metro)
 }
 
-val baseVersion = "0.1.1"
+val baseVersion = "0.2.0"
 
 fun computeGitCommitHash(): String {
     val envHash = System.getenv("COMMIT_HASH")
