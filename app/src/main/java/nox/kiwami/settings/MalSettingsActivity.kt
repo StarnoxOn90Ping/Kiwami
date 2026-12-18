@@ -1,6 +1,5 @@
 package nox.kiwami.settings
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -11,9 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nox.kiwami.R
-import nox.kiwami.connections.history.MalHistory
-import nox.kiwami.connections.history.SyncHistoryActivity
-import nox.kiwami.connections.listimport.ImportWizardActivity
 import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.media.images.ImagePrioritySheet
 import nox.kiwami.media.images.ImageSources
@@ -77,45 +73,6 @@ class MalSettingsActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        val importWizard = Settings(
-            type = 1,
-            name = getString(R.string.import_title),
-            desc = getString(R.string.import_desc),
-            icon = R.drawable.ic_round_sync_24,
-            onClick = { startActivity(Intent(this, ImportWizardActivity::class.java)) },
-            isActivity = true
-        )
-
-        val historyItem = Settings(
-            type = 1,
-            name = getString(R.string.history_title),
-            desc = getString(R.string.history_desc),
-            icon = R.drawable.ic_round_history_24,
-            onClick = { startActivity(Intent(this, SyncHistoryActivity::class.java)) },
-            isActivity = true
-        )
-
-        val keepHistory = toggle(
-            "Keep sync history",
-            "Record what each sync changes so it can be undone. Costs one extra request per sync",
-            R.drawable.ic_round_history_24,
-            PrefName.MalHistoryEnabled
-        )
-
-        val clearHistory = Settings(
-            type = 1,
-            name = "Clear sync history",
-            desc = "Forget every recorded change. Nothing on MyAnimeList changes",
-            icon = R.drawable.ic_round_delete_24,
-            onClick = {
-                confirm(
-                    "Clear sync history?",
-                    "You won't be able to undo past syncs afterwards.",
-                    "Clear"
-                ) { inBackground("History cleared") { MalHistory.clear() } }
-            }
-        )
-
         val status = toggle(
             "Sync status",
             "Watching, completed, dropped and so on",
@@ -197,9 +154,8 @@ class MalSettingsActivity : AppCompatActivity() {
         )
 
         val list = arrayListOf(
-            importWizard, historyItem, imageSources, coverPriority, bannerPriority, clearImages,
-            status, progress, score, dates, repeat, notes,
-            keepHistory, clearHistory
+            imageSources, coverPriority, bannerPriority, clearImages,
+            status, progress, score, dates, repeat, notes
         )
 
         binding.malSettingsRecyclerView.apply {

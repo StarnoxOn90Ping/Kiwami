@@ -22,8 +22,10 @@
     <string name="mal_not_connected">Not connected</string>
     <string name="mal_sync_beta">Sync to MyAnimeList (beta)</string>
     <string name="mal_settings">MyAnimeList settings</string>
-    <string name="mal_settings_desc">What gets synced, images and history</string>
+    <string name="mal_settings_desc">What gets synced to MyAnimeList and where images come from</string>
     <string name="linking_settings">Linking &amp; Sync</string>
+    <string name="transfer_settings">Transfer &amp; Sync</string>
+    <string name="transfer_settings_desc">Move lists between AniList and MyAnimeList and review or undo changes</string>
     <string name="linking_settings_desc">Match titles between AniList and MyAnimeList and control the sync queue</string>
     <string name="link_light_green">Linked to MyAnimeList</string>
     <string name="link_light_yellow">MyAnimeList link needs a check</string>
@@ -112,7 +114,7 @@
     <string name="link_center_done_confirm">Confirmed %1$d links</string>
     <string name="link_center_done_recheck">Checked %1$d links</string>
     <string name="import_title">Import and sync lists</string>
-    <string name="import_desc">Compare your lists and fill in the differences</string>
+    <string name="import_desc">Copy your anime and manga lists between AniList and MyAnimeList. Compares both and fills in whatever is missing</string>
     <string name="import_intro">Compare your AniList and MyAnimeList lists, link the titles they share and send the differences to MyAnimeList. Nothing changes until you press Apply.</string>
     <string name="import_idle">Ready when you are</string>
     <string name="import_need_login">Log into both AniList and MyAnimeList first</string>
@@ -150,7 +152,7 @@
     <string name="image_priority_cover">Cover sources</string>
     <string name="image_priority_banner">Banner sources</string>
     <string name="history_title">Sync history</string>
-    <string name="history_desc">Review and undo what was sent to MyAnimeList</string>
+    <string name="history_desc">See every change sent to MyAnimeList and undo the ones you don\'t want</string>
     <string name="history_filter_all">All</string>
     <string name="history_filter_sync">Sync</string>
     <string name="history_filter_import">Import</string>

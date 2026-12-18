@@ -280,6 +280,17 @@ class SettingsAccountActivity : AppCompatActivity() {
                 ),
                 Settings(
                     type = 1,
+                    name = getString(R.string.transfer_settings),
+                    desc = getString(R.string.transfer_settings_desc),
+                    icon = R.drawable.swap_horizontal_circle_24,
+                    onClick = {
+                        startActivity(Intent(context, TransferSettingsActivity::class.java))
+                    },
+                    isActivity = true,
+                    isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
+                ),
+                Settings(
+                    type = 1,
                     name = getString(R.string.discord_settings),
                     desc = getString(R.string.discord_settings_desc),
                     icon = R.drawable.ic_discord,
