@@ -1,6 +1,7 @@
 package nox.kiwami.connections.tracking
 
 import nox.kiwami.connections.anilist.api.FuzzyDate
+import nox.kiwami.download.DownloadMediaStore
 
 object TrackerHub {
     private val trackers: List<Tracker> = listOf(AnilistTracker, MalTracker, LocalTracker)
@@ -10,6 +11,7 @@ object TrackerHub {
         for (tracker in trackers.filter { only == null || it.id == only }) {
             tracker.saveEntry(update)
         }
+        if (only == null || only == AnilistTracker.id) DownloadMediaStore.apply(update)
     }
 
     suspend fun saveEntry(

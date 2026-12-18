@@ -10,6 +10,7 @@ import nox.kiwami.connections.tracking.AnilistTracker
 import nox.kiwami.connections.tracking.MalTracker
 import nox.kiwami.connections.tracking.PrimaryTracker
 import nox.kiwami.connections.tracking.TrackerAccounts
+import nox.kiwami.download.DownloadMediaStore
 import android.graphics.Bitmap
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.api.FuzzyDate
@@ -249,7 +250,7 @@ fun Media?.deleteFromList(
                     LinkDatabase.get().localList().delete(media.id)
                     val removeList = PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
                     PrefManager.setCustomVal("removeList", removeList.minus(media.id.toString()))
-                    onSuccess()
+                    cleared(media, onSuccess)
                     return@let
                 }
                 if (TrackerAccounts.primary == PrimaryTracker.Mal) {
@@ -264,7 +265,7 @@ fun Media?.deleteFromList(
                             val removeList =
                                 PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
                             PrefManager.setCustomVal("removeList", removeList.minus(media.id.toString()))
-                            onSuccess()
+                            cleared(media, onSuccess)
                         }
 
                         is MalResult.Failure -> onError(Exception(result.message ?: "MyAnimeList error"))
@@ -295,11 +296,11 @@ fun Media?.deleteFromList(
                             "removeList", removeList.minus(media.id.toString())
                         )
 
-                        onSuccess()
+                        cleared(media, onSuccess)
                     } catch (e: Exception) {
                         onError(e)
                     }
-                } ?: if (removedFromMal || cancelled) onSuccess() else onNotFound()
+                } ?: if (removedFromMal || cancelled) cleared(media, onSuccess) else onNotFound()
             }
         }
     }
@@ -326,3 +327,8 @@ object MediaSingleton {
 private fun preferredTitle(title: MediaTitle): String =
     if (TrackerAccounts.anilistConnected) title.userPreferred
     else title.english?.takeIf { it.isNotBlank() } ?: title.userPreferred
+
+private suspend fun cleared(media: Media, onSuccess: suspend () -> Unit) {
+    DownloadMediaStore.clear(media.id)
+    onSuccess()
+}
