@@ -249,6 +249,12 @@ class MediaDetailsViewModel : ViewModel() {
                 } else if (downloaded && !bypassMemory) {
                     media.postValue(m)
                     val fresh = runCatching { Anilist.query.mediaDetails(m.copy()) }.getOrNull()
+                    if (fresh?.shareLink != null && runCatching {
+                            nox.kiwami.download.DownloadMediaStore.adopt(m, fresh)
+                        }.getOrDefault(false)
+                    ) {
+                        media.postValue(m)
+                    }
                     if (fresh?.shareLink != null && (
                             fresh.description != m.description ||
                                     fresh.status != m.status ||

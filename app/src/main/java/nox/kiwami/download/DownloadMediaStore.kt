@@ -11,7 +11,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nox.kiwami.connections.anilist.api.FuzzyDate
+import nox.kiwami.connections.tracking.ListOverlay
 import nox.kiwami.connections.tracking.ListUpdate
+import nox.kiwami.connections.tracking.TrackerAccounts
+import nox.kiwami.media.Media
 import nox.kiwami.media.MediaType
 import nox.kiwami.util.Logger
 import uy.kohesive.injekt.Injekt
@@ -58,21 +61,102 @@ object DownloadMediaStore {
         }
     }
 
-    suspend fun patch(mediaId: Int, change: (JsonObject) -> Unit) {
+    suspend fun adopt(target: Media, fresh: Media): Boolean {
+        val before = fingerprint(target)
+        if (TrackerAccounts.anilistConnected) {
+            target.userListId = fresh.userListId
+            target.isListPrivate = fresh.isListPrivate
+            target.userProgress = fresh.userProgress
+            target.userProgressVolumes = fresh.userProgressVolumes
+            target.userStatus = fresh.userStatus
+            target.userScore = fresh.userScore
+            target.userRepeat = fresh.userRepeat
+            target.userUpdatedAt = fresh.userUpdatedAt
+            target.userStartedAt = fresh.userStartedAt
+            target.userCompletedAt = fresh.userCompletedAt
+        } else {
+            ListOverlay.apply(target)
+        }
+        target.status = fresh.status ?: target.status
+        target.meanScore = fresh.meanScore ?: target.meanScore
+        target.endDate = fresh.endDate ?: target.endDate
+        target.anime?.let {
+            it.nextAiringEpisode = fresh.anime?.nextAiringEpisode
+            it.nextAiringEpisodeTime = fresh.anime?.nextAiringEpisodeTime
+            it.totalEpisodes = fresh.anime?.totalEpisodes ?: it.totalEpisodes
+        }
+        target.manga?.let {
+            it.totalChapters = fresh.manga?.totalChapters ?: it.totalChapters
+            it.totalVolumes = fresh.manga?.totalVolumes ?: it.totalVolumes
+        }
+        val wrote = patch(target.id) { json ->
+            putNumber(json, "userListId", target.userListId)
+            json.addProperty("isListPrivate", target.isListPrivate)
+            putNumber(json, "userProgress", target.userProgress)
+            putNumber(json, "userProgressVolumes", target.userProgressVolumes)
+            putText(json, "userStatus", target.userStatus)
+            json.addProperty("userScore", target.userScore)
+            json.addProperty("userRepeat", target.userRepeat)
+            putNumber(json, "userUpdatedAt", target.userUpdatedAt)
+            json.add("userStartedAt", gson.toJsonTree(target.userStartedAt))
+            json.add("userCompletedAt", gson.toJsonTree(target.userCompletedAt))
+            putText(json, "status", target.status)
+            putNumber(json, "meanScore", target.meanScore)
+            putTree(json, "endDate", target.endDate)
+            json.getAsJsonObject("anime")?.let {
+                putNumber(it, "nextAiringEpisode", target.anime?.nextAiringEpisode)
+                putNumber(it, "nextAiringEpisodeTime", target.anime?.nextAiringEpisodeTime)
+                putNumber(it, "totalEpisodes", target.anime?.totalEpisodes)
+            }
+            json.getAsJsonObject("manga")?.let {
+                putNumber(it, "totalChapters", target.manga?.totalChapters)
+                putNumber(it, "totalVolumes", target.manga?.totalVolumes)
+            }
+        }
+        return wrote || fingerprint(target) != before
+    }
+
+    private fun fingerprint(media: Media) = listOf(
+        media.userListId, media.isListPrivate, media.userProgress, media.userProgressVolumes,
+        media.userStatus, media.userScore, media.userRepeat, media.userUpdatedAt,
+        media.userStartedAt, media.userCompletedAt, media.status, media.meanScore,
+        media.endDate, media.anime?.nextAiringEpisode, media.anime?.nextAiringEpisodeTime,
+        media.anime?.totalEpisodes, media.manga?.totalChapters, media.manga?.totalVolumes
+    )
+
+    private fun putText(json: JsonObject, key: String, value: String?) {
+        if (value == null) json.remove(key) else json.addProperty(key, value)
+    }
+
+    private fun putTree(json: JsonObject, key: String, value: Any?) {
+        if (value == null) json.remove(key) else json.add(key, gson.toJsonTree(value))
+    }
+
+    private fun putNumber(json: JsonObject, key: String, value: Number?) {
+        if (value == null) json.remove(key) else json.addProperty(key, value)
+    }
+
+    suspend fun patch(mediaId: Int, change: (JsonObject) -> Unit): Boolean {
         val application = Injekt.get<Application>()
         val manager = Injekt.get<DownloadsManager>()
-        val location = locate(application, manager, mediaId) ?: return
+        val location = locate(application, manager, mediaId) ?: return false
         val (type, title) = location
-        writeLock.withLock {
+        return writeLock.withLock {
             try {
-                val directory = DownloadsManager.findSubDirectory(application, type, title) ?: return
-                val text = DownloadMetadata.readText(application, directory, MEDIA_FILE) ?: return
+                val directory = DownloadsManager.findSubDirectory(application, type, title)
+                    ?: return@withLock false
+                val text = DownloadMetadata.readText(application, directory, MEDIA_FILE)
+                    ?: return@withLock false
                 val json = JsonParser.parseString(text).asJsonObject
+                val before = json.deepCopy()
                 change(json)
+                if (json == before) return@withLock false
                 DownloadMetadata.writeText(application, directory, MEDIA_FILE, gson.toJson(json))
                 OfflineLibraryCache.invalidate(title)
+                true
             } catch (e: Exception) {
                 Logger.log("Failed to update $MEDIA_FILE for $mediaId: ${e.message}")
+                false
             }
         }
     }
