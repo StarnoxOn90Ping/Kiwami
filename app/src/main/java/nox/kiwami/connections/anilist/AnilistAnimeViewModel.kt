@@ -107,9 +107,9 @@ class AnilistAnimeViewModel : ViewModel() {
         onList: Boolean = PrefManager.getVal(PrefName.PopularAnimeList),
         forceRefresh: Boolean = false
     ) {
-        val key = MainPageCache.key(onList)
-        val list = (if (forceRefresh) null else MainPageCache.load(MainPageCache.ANIME, key))
-            ?: Anilist.query.loadAnimeList(onList).also { MainPageCache.save(MainPageCache.ANIME, key, it) }
+        val list = MainPageCache.loadOrFetch(MainPageCache.ANIME, onList, forceRefresh) {
+            Anilist.query.loadAnimeList(onList)
+        }
         updated.postValue(list["recentUpdates"])
         popularMovies.postValue(list["trendingMovies"])
         topRatedAnime.postValue(list["topRated"])

@@ -107,9 +107,9 @@ class AnilistMangaViewModel : ViewModel() {
         onList: Boolean = PrefManager.getVal(PrefName.PopularMangaList),
         forceRefresh: Boolean = false
     ) {
-        val key = MainPageCache.key(onList)
-        val list = (if (forceRefresh) null else MainPageCache.load(MainPageCache.MANGA, key))
-            ?: Anilist.query.loadMangaList(onList).also { MainPageCache.save(MainPageCache.MANGA, key, it) }
+        val list = MainPageCache.loadOrFetch(MainPageCache.MANGA, onList, forceRefresh) {
+            Anilist.query.loadMangaList(onList)
+        }
         popularManga.postValue(list["trendingManga"])
         popularManhwa.postValue(list["trendingManhwa"])
         popularNovel.postValue(list["trendingNovel"])

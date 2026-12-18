@@ -1,5 +1,7 @@
 package nox.kiwami.connections.anilist
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import nox.kiwami.currContext
 import nox.kiwami.media.Media
 import nox.kiwami.settings.saving.PrefManager
@@ -36,6 +38,18 @@ object MainPageCache {
         val adult = runCatching { PrefManager.getVal<Boolean>(PrefName.AdultOnly) }.getOrDefault(false)
         val listOnly = runCatching { PrefManager.getVal<Boolean>(PrefName.RecentlyListOnly) }.getOrDefault(false)
         return "$onList|$adult|$listOnly"
+    }
+
+    private val locks = mapOf(ANIME to Mutex(), MANGA to Mutex())
+
+    suspend fun loadOrFetch(
+        type: String,
+        onList: Boolean,
+        force: Boolean,
+        fetch: suspend () -> Map<String, ArrayList<Media>>
+    ): Map<String, ArrayList<Media>> = locks.getValue(type).withLock {
+        val key = key(onList)
+        (if (force) null else load(type, key)) ?: fetch().also { save(type, key, it) }
     }
 
     fun has(type: String, key: String): Boolean = runCatching {
