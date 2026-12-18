@@ -712,8 +712,12 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
             if (!running && shouldRefresh) {
                 running = true
                 scope.launch {
+                    val pulled = _binding?.homeRefresh?.isRefreshing == true
+                    if (!pulled) withContext(Dispatchers.IO) { model.showCachedHome() }
+                    scope.launch(Dispatchers.IO) {
+                        if (Anilist.initialized) fetchStats(force = pulled)
+                    }
                     withContext(Dispatchers.IO) {
-                        if (Anilist.initialized) fetchStats(force = _binding?.homeRefresh?.isRefreshing == true)
                         Anilist.userid =
                             PrefManager.getNullableVal<String>(PrefName.AnilistUserId, null)
                                 ?.toIntOrNull()

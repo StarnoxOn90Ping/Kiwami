@@ -147,14 +147,30 @@ class AnilistHomeViewModel : ViewModel() {
 
     fun getHidden(): LiveData<ArrayList<Media>> = hidden
 
+    private var cacheRead = false
+    private var pendingCache: Map<String, ArrayList<Media>>? = null
+
+    suspend fun showCachedHome(): Boolean {
+        val cached = Anilist.query.loadHomePageCache()
+        pendingCache = cached
+        cacheRead = true
+        if (cached == null) return false
+        postHomePageData(cached)
+        return true
+    }
+
     suspend fun initHomePage(forceRefresh: Boolean = false) {
         recommendationPage = 1
         recommendationHasNextPage = true
         recommendationLoading = false
+        val alreadyRead = cacheRead
+        val preloaded = pendingCache
+        cacheRead = false
+        pendingCache = null
         if (!forceRefresh) {
-            val cachedRes = Anilist.query.loadHomePageCache()
+            val cachedRes = if (alreadyRead) preloaded else Anilist.query.loadHomePageCache()
             if (cachedRes != null) {
-                postHomePageData(cachedRes)
+                if (!alreadyRead) postHomePageData(cachedRes)
                 HomeCache.consumeDirty()
                 if (nox.kiwami.cache.SmartCache.shouldSkipRefresh()) return
                 CoroutineScope(Dispatchers.IO).launch { refreshInBackground() }
