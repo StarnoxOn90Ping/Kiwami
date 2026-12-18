@@ -179,7 +179,7 @@ class AnilistHomeViewModel : ViewModel() {
     }
 
     private fun postHomePageData(res: Map<String, ArrayList<Media>>) {
-        val library = nox.kiwami.cache.SmartCache.libraryRowKeys().map { res[it] }
+        val library = nox.kiwami.cache.HomeCache.ROW_KEYS.map { res[it] }
         if (library.any { it != null }) {
             nox.kiwami.media.images.PinnedImages.setLibrary(library)
             nox.kiwami.connections.anilist.MediaDetailsCache.setLibrary(

@@ -14,7 +14,7 @@ import nox.kiwami.currContext
 import nox.kiwami.home.status.sortUserStatusList
 import nox.kiwami.media.Media
 import nox.kiwami.profile.User
-import nox.kiwami.cache.SmartCache
+import nox.kiwami.cache.HomeCache
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
@@ -36,41 +36,14 @@ class AnilistHomeQueries {
         val cachedAt: Long
     ) : Serializable
 
-    private data class HomePageCache(
-        val data: Map<String, ArrayList<Media>>,
-        val cachedAt: Long
-    ) : Serializable
+    fun loadHomePageCache(): Map<String, ArrayList<Media>>? = HomeCache.load()
 
-    fun loadHomePageCache(): Map<String, ArrayList<Media>>? {
-        if (SmartCache.homeEnabled()) return QuickLoadHome.load()
-        val cached = PrefManager.getNullableCustomVal(
-            "home_page_cache",
-            null,
-            HomePageCache::class.java
-        ) ?: return null
-        val cacheExpired = System.currentTimeMillis() - cached.cachedAt > 3 * 60 * 60 * 1000L
-        if (cacheExpired) return null
-        return cached.data
-    }
-
-    fun saveHomePageCache(data: Map<String, ArrayList<Media>>) {
-        if (SmartCache.homeEnabled()) {
-            QuickLoadHome.save(data)
-            return
-        }
-        PrefManager.setCustomVal(
-            "home_page_cache",
-            HomePageCache(data, System.currentTimeMillis())
-        )
-    }
+    fun saveHomePageCache(data: Map<String, ArrayList<Media>>) = HomeCache.save(data)
 
     fun patchHomePageCache(mediaId: Int, isAnime: Boolean, progress: Int?, status: String?): Boolean =
-        SmartCache.homeEnabled() && QuickLoadHome.patch(mediaId, isAnime, progress, status)
+        HomeCache.patch(mediaId, isAnime, progress, status)
 
-    fun invalidateHomePageCache() {
-        QuickLoadHome.clear()
-        PrefManager.setCustomVal("home_page_cache", null)
-    }
+    fun invalidateHomePageCache() = HomeCache.clear()
 
     suspend fun refreshUserStats(): Boolean {
         val response: Query.Viewer? = executeQuery(

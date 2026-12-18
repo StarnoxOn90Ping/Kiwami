@@ -4,7 +4,6 @@ import android.content.Context
 import com.bumptech.glide.Glide
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.MediaDetailsCache
-import nox.kiwami.connections.anilist.QuickLoadHome
 import nox.kiwami.media.images.PinnedImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -15,31 +14,12 @@ object SmartCache {
     const val MAX_MB = 1000
     const val STEP_MB = 50
 
-    val HOME_ROW_KEYS = listOf(
-        "currentAnime",
-        "currentManga",
-        "currentAnimePlanned",
-        "currentMangaPlanned",
-        "favoriteAnime",
-        "favoriteManga"
-    )
-
-    private val DEFAULT_LIBRARY_KEYS = listOf(
-        "currentAnime",
-        "currentAnimePlanned",
-        "currentManga",
-        "currentMangaPlanned"
-    )
-
     private const val DEFAULT_GLIDE_BYTES = 100L * 1024 * 1024
-    private const val HOUR_MS = 60L * 60 * 1000
 
     private fun flag(name: PrefName, default: Boolean): Boolean =
         runCatching { PrefManager.getVal<Boolean>(name) }.getOrDefault(default)
 
     fun isEnabled(): Boolean = flag(PrefName.SmartCacheEnabled, false)
-
-    fun homeEnabled(): Boolean = isEnabled() && flag(PrefName.QuickLoadHome, true)
 
     fun mediaEnabled(): Boolean = isEnabled() && flag(PrefName.QuickLoadMedia, true)
 
@@ -49,22 +29,7 @@ object SmartCache {
 
     fun pinOnWifiOnly(): Boolean = flag(PrefName.QuickLoadPinOnWifiOnly, false)
 
-    fun protectApi(): Boolean = isEnabled() && flag(PrefName.QuickLoadProtectApi, true)
-
-    fun maxAgeMs(): Long =
-        runCatching { PrefManager.getVal<Int>(PrefName.QuickLoadMaxAgeHours) }
-            .getOrDefault(6).coerceIn(1, 48) * HOUR_MS
-
-    fun homeRowKeys(): Set<String> {
-        val flags = runCatching { PrefManager.getVal<List<Boolean>>(PrefName.QuickLoadHomeRows) }
-            .getOrDefault(emptyList())
-        return HOME_ROW_KEYS.filterIndexed { i, _ -> flags.getOrElse(i) { true } }.toSet()
-    }
-
-    fun libraryRowKeys(): List<String> =
-        if (homeEnabled()) HOME_ROW_KEYS.filter { it in homeRowKeys() } else DEFAULT_LIBRARY_KEYS
-
-    fun shouldSkipRefresh(): Boolean = protectApi() && Anilist.lowOnRequests()
+    fun shouldSkipRefresh(): Boolean = Anilist.lowOnRequests()
 
     fun limitMb(): Int =
         runCatching { PrefManager.getVal<Int>(PrefName.SmartCacheLimitMb) }
@@ -85,12 +50,7 @@ object SmartCache {
     fun pinnedBytes(context: Context) = sizeOf(File(context.cacheDir, "pinned_images"))
     fun glideBytes(context: Context) = sizeOf(File(context.cacheDir, "img"))
     fun infoBytes(context: Context) = sizeOf(File(context.cacheDir, "media_details"))
-    fun homeBytes(context: Context) = sizeOf(File(context.cacheDir, "quick_load"))
     fun imageBytes(context: Context) = pinnedBytes(context) + glideBytes(context)
-
-    fun clearHome() {
-        QuickLoadHome.clear()
-    }
 
     fun clearMedia() {
         MediaDetailsCache.clear()
@@ -102,7 +62,6 @@ object SmartCache {
     }
 
     fun clearAll(context: Context) {
-        clearHome()
         clearMedia()
         clearImages(context)
     }

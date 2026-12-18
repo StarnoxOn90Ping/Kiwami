@@ -32,16 +32,6 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
     private var suppressMasterSwitch = false
     private val subItems = ArrayList<Settings>()
 
-    private val homeRowNames = arrayOf(
-        "Continue Watching",
-        "Continue Reading",
-        "Planned Anime",
-        "Planned Manga",
-        "Favourite Anime",
-        "Favourite Manga"
-    )
-    private val ageHours = intArrayOf(1, 3, 6, 12, 24)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeManager(this).applyTheme()
@@ -67,12 +57,10 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
 
     private fun buildUsage(): String {
         if (!SmartCache.isEnabled()) return "Off. Nothing is being saved."
-        val home = SmartCache.homeBytes(this)
         val info = SmartCache.infoBytes(this)
         val images = SmartCache.imageBytes(this)
-        val total = Formatter.formatFileSize(this, home + info + images)
+        val total = Formatter.formatFileSize(this, info + images)
         return "$total used of ${sizeLabel(SmartCache.limitMb().toFloat())}\n" +
-            "Home: ${Formatter.formatFileSize(this, home)}\n" +
             "Media details: ${Formatter.formatFileSize(this, info)}\n" +
             "Images: ${Formatter.formatFileSize(this, images)}"
     }
@@ -122,22 +110,11 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
         }
     )
 
-    private fun homeRowsFlags(): BooleanArray {
-        val saved = PrefManager.getVal<List<Boolean>>(PrefName.QuickLoadHomeRows)
-        return BooleanArray(homeRowNames.size) { saved.getOrElse(it) { true } }
-    }
-
-    private fun ageLabel(hours: Int) = if (hours == 1) "1 hour" else "$hours hours"
-
     private fun resetDefaults() {
-        PrefManager.setVal(PrefName.QuickLoadHome, true)
         PrefManager.setVal(PrefName.QuickLoadMedia, true)
         PrefManager.setVal(PrefName.QuickLoadImages, true)
-        PrefManager.setVal(PrefName.QuickLoadHomeRows, List(homeRowNames.size) { true })
         PrefManager.setVal(PrefName.QuickLoadKeepLibraryImages, true)
         PrefManager.setVal(PrefName.QuickLoadPinOnWifiOnly, false)
-        PrefManager.setVal(PrefName.QuickLoadProtectApi, true)
-        PrefManager.setVal(PrefName.QuickLoadMaxAgeHours, 6)
         PrefManager.setVal(PrefName.SmartCacheLimitMb, 500)
         SmartCache.onLimitChanged()
     }
@@ -244,38 +221,6 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
             onClick = {}
         )
 
-        val homeSwitch = toggle(
-            "Home",
-            "Save your Home rows for instant loading",
-            R.drawable.ic_round_home_24,
-            PrefName.QuickLoadHome
-        ) { checked ->
-            if (!checked) inBackground({ SmartCache.clearHome() }, "Home cache cleared")
-        }
-
-        val homeRows = Settings(
-            type = 1,
-            name = "Home rows",
-            desc = "",
-            icon = R.drawable.ic_round_home_24,
-            attach = { b ->
-                b.settingsDesc.text = "${homeRowsFlags().count { it }} of ${homeRowNames.size} rows saved"
-            },
-            onClick = {
-                val flags = homeRowsFlags()
-                context.customAlertDialog().apply {
-                    setTitle("Rows to save")
-                    multiChoiceItems(homeRowNames, flags) { updated ->
-                        PrefManager.setVal(PrefName.QuickLoadHomeRows, updated.toList())
-                        PinnedImages.requestSync()
-                        binding.quickLoadRecyclerView.adapter?.notifyDataSetChanged()
-                    }
-                    setPosButton("Done")
-                    show()
-                }
-            }
-        )
-
         val mediaSwitch = toggle(
             "Media details",
             "Save details pages you open",
@@ -317,46 +262,6 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
             R.drawable.ic_round_folder_24,
             PrefName.QuickLoadPinOnWifiOnly
         ) { checked -> if (!checked) PinnedImages.requestSync() }
-
-        val protectApi = toggle(
-            "Protect API limit",
-            "Show saved rows and skip refreshing when requests run low",
-            R.drawable.ic_round_info_24,
-            PrefName.QuickLoadProtectApi
-        )
-
-        val maxAge = Settings(
-            type = 1,
-            name = "Keep Home rows for",
-            desc = "",
-            icon = R.drawable.ic_round_history_24,
-            attach = { b ->
-                b.settingsDesc.text =
-                    ageLabel(PrefManager.getVal<Int>(PrefName.QuickLoadMaxAgeHours))
-            },
-            onClick = {
-                val current = PrefManager.getVal<Int>(PrefName.QuickLoadMaxAgeHours)
-                context.customAlertDialog().apply {
-                    setTitle("Keep Home rows for")
-                    singleChoiceItems(
-                        ageHours.map { ageLabel(it) }.toTypedArray(),
-                        ageHours.indexOf(current)
-                    ) { i ->
-                        PrefManager.setVal(PrefName.QuickLoadMaxAgeHours, ageHours[i])
-                        binding.quickLoadRecyclerView.adapter?.notifyDataSetChanged()
-                    }
-                    show()
-                }
-            }
-        )
-
-        val clearHome = Settings(
-            type = 1,
-            name = "Clear Home cache",
-            desc = "Delete saved Home rows",
-            icon = R.drawable.ic_round_delete_24,
-            onClick = { inBackground({ SmartCache.clearHome() }, "Home cache cleared") }
-        )
 
         val clearMedia = Settings(
             type = 1,
@@ -415,8 +320,8 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
 
         subItems.addAll(
             listOf(
-                limitItem, homeSwitch, homeRows, mediaSwitch, imagesSwitch, keepLibrary,
-                wifiOnly, protectApi, maxAge, clearHome, clearMedia, clearImages, clearAll, reset
+                limitItem, mediaSwitch, imagesSwitch, keepLibrary,
+                wifiOnly, clearMedia, clearImages, clearAll, reset
             )
         )
         val on = SmartCache.isEnabled()
