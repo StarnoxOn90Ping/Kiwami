@@ -16,6 +16,7 @@ import nox.kiwami.connections.tracking.ListUpdate
 import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaType
+import nox.kiwami.media.anime.getEpisode
 import nox.kiwami.util.Logger
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -28,6 +29,8 @@ object DownloadMediaStore {
     private val gson = Gson()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
+    private val syncedEpisodes = ConcurrentHashMap<Int, Int>()
+    private val FALLBACK_TITLE = Regex("^Episode \\d+(\\.\\d+)?$")
     private val locations = ConcurrentHashMap<Int, Pair<MediaType, String>>()
     private var indexedAt = 0L
 
@@ -114,6 +117,58 @@ object DownloadMediaStore {
             }
         }
         return wrote || fingerprint(target) != before
+    }
+
+    fun syncEpisodes(media: Media) {
+        val episodes = media.anime?.episodes?.toMap() ?: return
+        if (episodes.isEmpty()) return
+        val mediaId = media.id
+        if (syncedEpisodes[mediaId] == episodes.size) return
+        syncedEpisodes[mediaId] = episodes.size
+        scope.launch {
+            try {
+                val application = Injekt.get<Application>()
+                val manager = Injekt.get<DownloadsManager>()
+                val (type, title) = locate(application, manager, mediaId) ?: return@launch
+                if (type != MediaType.ANIME) return@launch
+                manager.animeDownloadedTypes.filter { it.titleName == title }.forEach { item ->
+                    val folder = DownloadsManager.findSubDirectory(
+                        application, type, title, item.chapterName
+                    ) ?: return@forEach
+                    val episode = episodes.getEpisode(item.chapterName) ?: return@forEach
+                    val existing = DownloadMetadata.readEpisode(application, folder)
+                    val freshTitle = episode.title
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() && !FALLBACK_TITLE.matches(it) }
+                    var thumbnail = existing?.thumbnail
+                        ?.takeIf { name -> folder.findFile(name)?.length()?.let { it > 0L } == true }
+                    if (thumbnail == null) {
+                        val url = episode.thumb?.url?.takeIf { it.startsWith("http") }
+                        if (url != null) {
+                            thumbnail = DownloadMetadata
+                                .saveImage(application, url, folder, DownloadMetadata.EPISODE_THUMBNAIL)
+                                ?.let { DownloadMetadata.EPISODE_THUMBNAIL }
+                        }
+                    }
+                    DownloadMetadata.write(
+                        application,
+                        folder,
+                        DownloadMetadata.EPISODE_FILE,
+                        EpisodeInfo(
+                            number = item.chapterName,
+                            title = freshTitle ?: existing?.title,
+                            description = episode.desc ?: existing?.description,
+                            thumbnail = thumbnail,
+                            filler = episode.filler || existing?.filler == true,
+                            date = episode.date ?: existing?.date,
+                            rating = episode.rating ?: existing?.rating
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                Logger.log("Failed to sync episode details for $mediaId: ${e.message}")
+            }
+        }
     }
 
     private fun fingerprint(media: Media) = listOf(

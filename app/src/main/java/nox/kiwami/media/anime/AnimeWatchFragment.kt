@@ -345,6 +345,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                         episode.title = anifyTitle ?: kitsuTitle ?: jikanTitle ?: buildFallbackEpisodeTitle(i, episode)
                     }
                     media.anime?.episodes = episodes
+                    nox.kiwami.download.DownloadMediaStore.syncEpisodes(media)
                     headerAdapter.options = getScanlators(episodes)
                     if (headerAdapter.options.size > 1) {
                         if (media.selected!!.scanlators != null) {
