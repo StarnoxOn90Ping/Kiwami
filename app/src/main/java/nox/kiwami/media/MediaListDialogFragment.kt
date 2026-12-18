@@ -15,7 +15,6 @@ import nox.kiwami.connections.tracking.MalTracker
 import androidx.core.view.isVisible
 import android.os.Bundle
 import android.text.InputFilter.LengthFilter
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -145,11 +144,25 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
                             LengthFilter(volumeTotal.toString().length)
                         )
                     }
-                    binding.mediaListVolumeProgressLayout.suffixText = " / ${volumeTotal ?: "?"}"
-                    binding.mediaListVolumeProgressLayout.suffixTextView.updateLayoutParams {
-                        height = ViewGroup.LayoutParams.MATCH_PARENT
+                    binding.mediaListVolumeProgressTotal.text = " / ${volumeTotal ?: '?'}"
+                    binding.mediaListVolumeIncrement.setOnClickListener {
+                        val init = binding.mediaListVolumeProgress.text.toString().toIntOrNull() ?: 0
+                        if (init < (volumeTotal ?: 5000)) {
+                            val volumeText = "${init + 1}"
+                            EditorMotion.roll(binding.mediaListVolumeProgress, 1) {
+                                binding.mediaListVolumeProgress.setText(volumeText)
+                            }
+                        }
                     }
-                    binding.mediaListVolumeProgressLayout.suffixTextView.gravity = Gravity.CENTER
+                    binding.mediaListVolumeDecrement.setOnClickListener {
+                        val init = binding.mediaListVolumeProgress.text.toString().toIntOrNull() ?: 0
+                        if (init > 0) {
+                            val volumeText = "${init - 1}"
+                            EditorMotion.roll(binding.mediaListVolumeProgress, -1) {
+                                binding.mediaListVolumeProgress.setText(volumeText)
+                            }
+                        }
+                    }
                 } else {
                     binding.mediaListVolumeProgressLayout.visibility = View.GONE
                 }
