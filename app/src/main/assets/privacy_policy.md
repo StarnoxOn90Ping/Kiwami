@@ -36,7 +36,7 @@ None of this is sent to the Kiwami developer. Clearing the app's data, or uninst
 ### AniList
 When you sign in, Kiwami uses the official AniList API to read and update your lists, profile, activity, forum and airing schedule. Your login happens through AniList. Kiwami does not see or store your AniList password. What AniList collects is governed by [AniList's terms and privacy policy](https://anilist.co/terms). Kiwami also loads cover and banner images from AniList's servers. Titles and details come from AniList even if you have no AniList account.
 
-### MyAnimeList (optional)
+### MyAnimeList
 When you connect MyAnimeList, Kiwami uses the official MyAnimeList API to read your profile name and picture, and to read, update and delete entries on your lists. To link a title, Kiwami may search MyAnimeList by its ID or name. Your login happens through MyAnimeList, and Kiwami does not see or store your password. Kiwami may also load cover images from MyAnimeList's servers. What MyAnimeList collects is governed by [its privacy policy](https://myanimelist.net/about/privacy_policy).
 
 ### Comments (optional, run by Dantotsu)
