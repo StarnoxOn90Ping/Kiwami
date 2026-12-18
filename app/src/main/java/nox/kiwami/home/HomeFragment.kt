@@ -791,6 +791,9 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
 
     override fun onResume() {
         if (!model.loaded) Refresh.activity[1]!!.postValue(true)
+        if (model.loaded) {
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) { model.refreshIfDirty() }
+        }
         if (_binding != null) {
             binding.homeNotificationCount.isVisible = Anilist.unreadNotificationCount > 0
                     && PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot) == true

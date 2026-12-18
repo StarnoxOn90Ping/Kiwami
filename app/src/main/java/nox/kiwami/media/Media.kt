@@ -10,6 +10,7 @@ import nox.kiwami.connections.tracking.AnilistTracker
 import nox.kiwami.connections.tracking.MalTracker
 import nox.kiwami.connections.tracking.PrimaryTracker
 import nox.kiwami.connections.tracking.TrackerAccounts
+import nox.kiwami.cache.HomeCache
 import nox.kiwami.download.DownloadMediaStore
 import android.graphics.Bitmap
 import nox.kiwami.connections.anilist.Anilist
@@ -330,5 +331,6 @@ private fun preferredTitle(title: MediaTitle): String =
 
 private suspend fun cleared(media: Media, onSuccess: suspend () -> Unit) {
     DownloadMediaStore.clear(media.id)
+    HomeCache.remove(media.id)
     onSuccess()
 }

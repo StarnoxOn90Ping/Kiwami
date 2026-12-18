@@ -40,8 +40,8 @@ class AnilistHomeQueries {
 
     fun saveHomePageCache(data: Map<String, ArrayList<Media>>) = HomeCache.save(data)
 
-    fun patchHomePageCache(mediaId: Int, isAnime: Boolean, progress: Int?, status: String?): Boolean =
-        HomeCache.patch(mediaId, isAnime, progress, status)
+    fun patchHomePageCache(mediaId: Int, progress: Int?, status: String?, score: Int?): Boolean =
+        HomeCache.patch(mediaId, progress, status, score)
 
     fun invalidateHomePageCache() = HomeCache.clear()
 

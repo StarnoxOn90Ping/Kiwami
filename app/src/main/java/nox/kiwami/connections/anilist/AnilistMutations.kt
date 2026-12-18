@@ -280,13 +280,7 @@ class AnilistMutations {
         response["errors"]?.let { return EditResult.Rejected(it.toString().take(300)) }
         CalendarRepository.onListEdited(mediaID, status, progress)
         Anilist.query.invalidateUserStatusCache()
-        val onlyProgress = isAnime != null && (progress != null || status != null) &&
-                progressVolumes == null && score == null && repeat == null && notes == null && private == null &&
-                priority == null && hiddenFromStatusLists == null && startedAt == null && completedAt == null && customList == null &&
-                advancedScores == null
-        if (!(onlyProgress && Anilist.query.patchHomePageCache(mediaID, isAnime!!, progress, status))) {
-            Anilist.query.invalidateHomePageCache()
-        }
+        Anilist.query.patchHomePageCache(mediaID, progress, status, score)
         Anilist.query.scheduleUserStatsRefresh()
         return EditResult.Sent
     }
@@ -304,7 +298,6 @@ class AnilistMutations {
         executeQuery<JsonObject>(query, variables)
         CalendarRepository.onListDeleted()
         Anilist.query.invalidateUserStatusCache()
-        Anilist.query.invalidateHomePageCache()
         Anilist.query.scheduleUserStatsRefresh()
     }
 

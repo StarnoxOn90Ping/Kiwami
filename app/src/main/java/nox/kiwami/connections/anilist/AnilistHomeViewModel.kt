@@ -1,5 +1,6 @@
 package nox.kiwami.connections.anilist
 
+import nox.kiwami.cache.HomeCache
 import nox.kiwami.connections.tracking.TrackerAccounts
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LiveData
@@ -154,20 +155,9 @@ class AnilistHomeViewModel : ViewModel() {
             val cachedRes = Anilist.query.loadHomePageCache()
             if (cachedRes != null) {
                 postHomePageData(cachedRes)
+                HomeCache.consumeDirty()
                 if (nox.kiwami.cache.SmartCache.shouldSkipRefresh()) return
-                CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        val freshRes = Anilist.query.initHomePage()
-                        if (freshRes.isNotEmpty()) {
-                            Anilist.query.saveHomePageCache(freshRes)
-                            withContext(Dispatchers.Main) {
-                                postHomePageData(freshRes)
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Logger.log(e)
-                    }
-                }
+                CoroutineScope(Dispatchers.IO).launch { refreshInBackground() }
                 return
             }
         }
@@ -176,6 +166,29 @@ class AnilistHomeViewModel : ViewModel() {
             Anilist.query.saveHomePageCache(res)
             postHomePageData(res)
         }
+    }
+
+    private suspend fun refreshInBackground() {
+        try {
+            val freshRes = Anilist.query.initHomePage()
+            if (freshRes.isNotEmpty()) {
+                Anilist.query.saveHomePageCache(freshRes)
+                withContext(Dispatchers.Main) {
+                    postHomePageData(freshRes)
+                }
+            }
+        } catch (e: Exception) {
+            Logger.log(e)
+        }
+    }
+
+    suspend fun refreshIfDirty() {
+        if (!HomeCache.consumeDirty()) return
+        if (nox.kiwami.cache.SmartCache.shouldSkipRefresh()) {
+            HomeCache.markDirty()
+            return
+        }
+        refreshInBackground()
     }
 
     private fun postHomePageData(res: Map<String, ArrayList<Media>>) {

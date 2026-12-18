@@ -65,30 +65,102 @@ object HomeCache {
         return snapshot.data.takeIf { it.isNotEmpty() }
     }
 
-    fun save(data: Map<String, ArrayList<Media>>) {
+    fun save(data: Map<String, ArrayList<Media>>) = synchronized(lock) {
         runCatching {
             val rows = data.filterKeys { it in ROW_KEYS }
-            if (rows.isEmpty()) return
-            val target = file() ?: return
+            if (rows.isEmpty()) return@runCatching
+            val target = file() ?: return@runCatching
             write(target, Snapshot(System.currentTimeMillis(), rows))
         }
     }
 
-    fun patch(mediaId: Int, isAnime: Boolean, progress: Int?, status: String?): Boolean = runCatching {
-        if (status != null && status != "CURRENT" && status != "REPEATING") return@runCatching false
-        val target = file()?.takeIf { it.exists() } ?: return@runCatching false
-        val snapshot = read(target) ?: return@runCatching false
-        val row = snapshot.data[if (isAnime) "currentAnime" else "currentManga"]
-            ?: return@runCatching false
-        val media = row.firstOrNull { it.id == mediaId } ?: return@runCatching false
-        progress?.let { media.userProgress = it }
-        status?.let { media.userStatus = it }
-        media.userUpdatedAt = System.currentTimeMillis() / 1000
-        write(target, snapshot)
-        true
-    }.getOrDefault(false)
+    private val lock = Any()
+
+    @Volatile
+    private var dirty = false
+
+    fun markDirty() {
+        dirty = true
+    }
+
+    fun consumeDirty(): Boolean {
+        val was = dirty
+        dirty = false
+        return was
+    }
+
+    private fun isCurrent(status: String?) = status == "CURRENT" || status == "REPEATING"
+
+    private fun rowFor(key: String, status: String?): String? = when {
+        isCurrent(status) -> if (key.contains("Anime")) "currentAnime" else "currentManga"
+        status == "PLANNING" -> if (key.contains("Anime")) "currentAnimePlanned" else "currentMangaPlanned"
+        else -> null
+    }
+
+    fun patch(mediaId: Int, progress: Int?, status: String?, score: Int?): Boolean = synchronized(lock) {
+        runCatching {
+            val target = file()?.takeIf { it.exists() } ?: return@runCatching false
+            val snapshot = read(target) ?: return@runCatching false
+            val data = snapshot.data.mapValues { ArrayList(it.value) }.toMutableMap()
+            val found = data.entries.firstNotNullOfOrNull { (key, list) ->
+                list.firstOrNull { it.id == mediaId }?.let { key to it }
+            } ?: return@runCatching false
+            val now = System.currentTimeMillis() / 1000
+            data.values.flatten().filter { it.id == mediaId }.forEach { media ->
+                progress?.let { media.userProgress = it }
+                status?.let { media.userStatus = it }
+                score?.let { media.userScore = it }
+                media.userUpdatedAt = now
+            }
+            if (status != null) {
+                val destination = rowFor(found.first, status)
+                listOf("currentAnime", "currentManga").forEach { key ->
+                    if (key != destination && !isCurrent(status)) data[key]?.removeAll { it.id == mediaId }
+                }
+                listOf("currentAnimePlanned", "currentMangaPlanned").forEach { key ->
+                    if (key != destination) data[key]?.removeAll { it.id == mediaId }
+                }
+                if (destination != null) {
+                    val row = data.getOrPut(destination) { arrayListOf() }
+                    if (row.none { it.id == mediaId }) row.add(0, found.second)
+                }
+            }
+            write(target, Snapshot(snapshot.savedAt, data))
+            dirty = true
+            true
+        }.getOrDefault(false)
+    }
+
+    fun remove(mediaId: Int): Boolean = synchronized(lock) {
+        runCatching {
+            val target = file()?.takeIf { it.exists() } ?: return@runCatching false
+            val snapshot = read(target) ?: return@runCatching false
+            val data = snapshot.data.mapValues { ArrayList(it.value) }.toMutableMap()
+            var changed = false
+            data.forEach { (key, list) ->
+                if (key.startsWith("favorite")) {
+                    list.filter { it.id == mediaId }.forEach {
+                        it.userStatus = null
+                        it.userProgress = null
+                        it.userScore = 0
+                        it.userListId = null
+                        changed = true
+                    }
+                } else if (list.removeAll { it.id == mediaId }) {
+                    changed = true
+                }
+            }
+            if (!changed) return@runCatching false
+            write(target, Snapshot(snapshot.savedAt, data))
+            dirty = true
+            true
+        }.getOrDefault(false)
+    }
 
     fun clear() {
-        runCatching { file()?.delete() }
+        synchronized(lock) {
+            dirty = false
+            runCatching { file()?.delete() }
+        }
     }
 }
