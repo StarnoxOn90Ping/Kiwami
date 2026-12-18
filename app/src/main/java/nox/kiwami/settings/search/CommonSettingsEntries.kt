@@ -4,20 +4,8 @@ import android.content.Context
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.settings.SettingsCommonActivity
-import nox.kiwami.settings.UserInterfaceSettingsActivity
 
 internal fun MutableList<SearchableSetting>.addCommonSettings(context: Context) {
-    add(
-        SearchableSetting(
-            title = context.getString(R.string.ui_settings),
-            desc = context.getString(R.string.ui_settings_desc),
-            icon = R.drawable.ic_round_auto_awesome_24,
-            category = context.getString(R.string.common),
-            breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.common)}",
-            targetActivity = UserInterfaceSettingsActivity::class.java,
-            highlightKey = context.getString(R.string.ui_settings)
-        )
-    )
     add(
         SearchableSetting(
             title = context.getString(R.string.download_manager_select),

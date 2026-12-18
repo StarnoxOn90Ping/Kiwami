@@ -6,7 +6,9 @@ import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.mal.MalAuth
 import nox.kiwami.connections.mal.MalConfig
 import nox.kiwami.settings.AnilistSettingsActivity
+import nox.kiwami.settings.LinkingSettingsActivity
 import nox.kiwami.settings.MalSettingsActivity
+import nox.kiwami.settings.TransferSettingsActivity
 import nox.kiwami.settings.DiscordSettingsActivity
 import nox.kiwami.settings.SettingsAccountActivity
 import nox.kiwami.settings.SettingsNotificationActivity
@@ -95,12 +97,70 @@ internal fun MutableList<SearchableSetting>.addAccountSettings(context: Context)
         SearchableSetting(
             title = context.getString(R.string.mal_settings),
             desc = context.getString(R.string.mal_settings_desc),
-            icon = R.drawable.ic_round_sync_24,
+            icon = R.drawable.ic_mal_m,
             category = context.getString(R.string.accounts),
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.accounts)}",
             targetActivity = MalSettingsActivity::class.java,
             highlightKey = context.getString(R.string.mal_settings),
             isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
+        )
+    )
+    add(
+        SearchableSetting(
+            title = context.getString(R.string.transfer_settings),
+            desc = context.getString(R.string.transfer_settings_desc),
+            icon = R.drawable.swap_horizontal_circle_24,
+            category = context.getString(R.string.accounts),
+            breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.accounts)}",
+            targetActivity = TransferSettingsActivity::class.java,
+            highlightKey = context.getString(R.string.transfer_settings),
+            isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
+        )
+    )
+    add(
+        SearchableSetting(
+            title = context.getString(R.string.import_title),
+            desc = context.getString(R.string.import_desc),
+            icon = R.drawable.swap_horizontal_circle_24,
+            category = context.getString(R.string.accounts),
+            breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.accounts)} > ${context.getString(R.string.transfer_settings)}",
+            targetActivity = TransferSettingsActivity::class.java,
+            highlightKey = context.getString(R.string.import_title),
+            isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
+        )
+    )
+    add(
+        SearchableSetting(
+            title = context.getString(R.string.history_title),
+            desc = context.getString(R.string.history_desc),
+            icon = R.drawable.ic_round_history_24,
+            category = context.getString(R.string.accounts),
+            breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.accounts)} > ${context.getString(R.string.transfer_settings)}",
+            targetActivity = TransferSettingsActivity::class.java,
+            highlightKey = context.getString(R.string.history_title),
+            isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
+        )
+    )
+    add(
+        SearchableSetting(
+            title = context.getString(R.string.linking_settings),
+            desc = context.getString(R.string.linking_settings_desc),
+            icon = R.drawable.format_link_24,
+            category = context.getString(R.string.settings),
+            breadcrumbs = context.getString(R.string.settings),
+            targetActivity = LinkingSettingsActivity::class.java,
+            highlightKey = context.getString(R.string.linking_settings)
+        )
+    )
+    add(
+        SearchableSetting(
+            title = context.getString(R.string.link_center_title),
+            desc = context.getString(R.string.link_center_desc),
+            icon = R.drawable.format_link_24,
+            category = context.getString(R.string.settings),
+            breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.linking_settings)}",
+            targetActivity = LinkingSettingsActivity::class.java,
+            highlightKey = context.getString(R.string.link_center_title)
         )
     )
     add(
