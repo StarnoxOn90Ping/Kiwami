@@ -102,6 +102,9 @@ class TrackerListFragment : BottomSheetDialogFragment() {
             LinkSheetFragment.newInstance(anilistId, isAnime, title, cover)
                 .show(parentFragmentManager, "link_sheet")
         }
+        binding.help.setOnClickListener {
+            LinkHelpFragment().show(parentFragmentManager, "link_help")
+        }
         model.getMedia().observe(viewLifecycleOwner) { renderAnilist() }
         val holder = LinkStateHolder(anilistId)
         viewLifecycleOwner.lifecycleScope.launch {
