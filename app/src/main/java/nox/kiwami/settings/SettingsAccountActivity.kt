@@ -271,7 +271,7 @@ class SettingsAccountActivity : AppCompatActivity() {
                     type = 1,
                     name = getString(R.string.mal_settings),
                     desc = getString(R.string.mal_settings_desc),
-                    icon = R.drawable.ic_round_sync_24,
+                    icon = R.drawable.ic_mal_m,
                     onClick = {
                         startActivity(Intent(context, MalSettingsActivity::class.java))
                     },
