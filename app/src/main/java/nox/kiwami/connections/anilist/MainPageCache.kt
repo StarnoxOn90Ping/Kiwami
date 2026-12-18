@@ -1,11 +1,16 @@
 package nox.kiwami.connections.anilist
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import nox.kiwami.cache.SmartCache
 import nox.kiwami.currContext
 import nox.kiwami.media.Media
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
+import nox.kiwami.util.Logger
 import java.io.File
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
@@ -50,6 +55,24 @@ object MainPageCache {
     ): Map<String, ArrayList<Media>> = locks.getValue(type).withLock {
         val key = key(onList)
         (if (force) null else load(type, key)) ?: fetch().also { save(type, key, it) }
+    }
+
+    private suspend fun warm(type: String, pref: PrefName, fetch: suspend (Boolean) -> Map<String, ArrayList<Media>>) {
+        val onList = runCatching { PrefManager.getVal<Boolean>(pref) }.getOrDefault(true)
+        if (has(type, key(onList))) return
+        AnilistGate.background { loadOrFetch(type, onList, false) { fetch(onList) } }
+    }
+
+    fun warmUpInBackground() {
+        if (SmartCache.shouldSkipRefresh()) return
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                warm(ANIME, PrefName.PopularAnimeList) { Anilist.query.loadAnimeList(it) }
+                warm(MANGA, PrefName.PopularMangaList) { Anilist.query.loadMangaList(it) }
+            } catch (e: Exception) {
+                Logger.log(e)
+            }
+        }
     }
 
     fun has(type: String, key: String): Boolean = runCatching {

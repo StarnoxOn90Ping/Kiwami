@@ -779,6 +779,7 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
                     async(Dispatchers.IO) { model.initUserStatus(forceRefresh = isPullToRefresh) }
                     initHomePage.await()
                     model.homeSettled.postValue(true)
+                    nox.kiwami.connections.anilist.MainPageCache.warmUpInBackground()
 
                     withContext(Dispatchers.Main) {
                         model.empty.postValue(empty)
