@@ -97,7 +97,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.accounts),
                         desc = getString(R.string.accounts_desc),
-                        icon = R.drawable.ic_round_person_24,
+                        icon = R.drawable.ic_settings_accounts,
                         onClick = {
                             startActivity(Intent(context, SettingsAccountActivity::class.java))
                         },
@@ -107,7 +107,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.linking_settings),
                         desc = getString(R.string.linking_settings_desc),
-                        icon = R.drawable.format_link_24,
+                        icon = R.drawable.ic_settings_linking,
                         onClick = {
                             startActivity(Intent(context, LinkingSettingsActivity::class.java))
                         },
@@ -117,7 +117,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.theme),
                         desc = getString(R.string.theme_desc),
-                        icon = R.drawable.ic_palette,
+                        icon = R.drawable.ic_settings_theme,
                         onClick = {
                             startActivity(Intent(context, SettingsThemeActivity::class.java))
                         },
@@ -127,7 +127,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.ui_settings),
                         desc = getString(R.string.ui_settings_desc),
-                        icon = R.drawable.ic_round_auto_awesome_24,
+                        icon = R.drawable.ic_settings_ui,
                         onClick = {
                             startActivity(Intent(context, UserInterfaceSettingsActivity::class.java))
                         },
@@ -137,7 +137,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.common),
                         desc = getString(R.string.common_desc),
-                        icon = R.drawable.ic_lightbulb_24,
+                        icon = R.drawable.ic_settings_common,
                         onClick = {
                             startActivity(Intent(context, SettingsCommonActivity::class.java))
                         },
@@ -147,7 +147,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.streak_settings),
                         desc = getString(R.string.streak_settings_desc),
-                        icon = R.drawable.ic_streak_fire_24,
+                        icon = R.drawable.ic_settings_streak,
                         onClick = {
                             startActivity(Intent(context, StreakSettingsActivity::class.java))
                         },
@@ -157,7 +157,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.label_data_storage),
                         desc = getString(R.string.label_data_storage_desc),
-                        icon = R.drawable.ic_round_folder_24,
+                        icon = R.drawable.ic_settings_data,
                         onClick = {
                             startActivity(Intent(context, nox.kiwami.settings.data.SettingsDataActivity::class.java))
                         },
@@ -167,7 +167,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.quick_load),
                         desc = getString(R.string.quick_load_desc),
-                        icon = R.drawable.ic_round_auto_awesome_24,
+                        icon = R.drawable.ic_settings_quickload,
                         onClick = {
                             startActivity(Intent(context, QuickLoadSettingsActivity::class.java))
                         },
@@ -177,7 +177,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.anime),
                         desc = getString(R.string.anime_desc),
-                        icon = R.drawable.ic_round_movie_filter_24,
+                        icon = R.drawable.ic_settings_anime,
                         onClick = {
                             startActivity(Intent(context, SettingsAnimeActivity::class.java))
                         },
@@ -187,7 +187,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.manga),
                         desc = getString(R.string.manga_desc),
-                        icon = R.drawable.ic_round_import_contacts_24,
+                        icon = R.drawable.ic_settings_manga,
                         onClick = {
                             startActivity(Intent(context, SettingsMangaActivity::class.java))
                         },
@@ -197,7 +197,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.addons),
                         desc = getString(R.string.addons_desc),
-                        icon = R.drawable.ic_extension,
+                        icon = R.drawable.ic_settings_addons,
                         onClick = {
                             startActivity(Intent(context, SettingsAddonActivity::class.java))
                         },
@@ -207,7 +207,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.notifications),
                         desc = getString(R.string.notifications_desc),
-                        icon = R.drawable.ic_round_notifications_none_24,
+                        icon = R.drawable.ic_settings_notifications,
                         onClick = {
                             startActivity(Intent(context, SettingsNotificationActivity::class.java))
                         },
@@ -217,7 +217,7 @@ class SettingsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.about),
                         desc = getString(R.string.about_desc),
-                        icon = R.drawable.ic_round_info_24,
+                        icon = R.drawable.ic_settings_about,
                         onClick = {
                             startActivity(Intent(context, SettingsAboutActivity::class.java))
                         },
