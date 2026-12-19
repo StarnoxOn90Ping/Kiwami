@@ -439,6 +439,9 @@ class MainActivity : AppCompatActivity() {
                 AppUpdater.check(this@MainActivity)
             }
         }
+        lifecycleScope.launch(Dispatchers.IO) {
+            nox.kiwami.changelog.WhatsNew.maybeShow(this@MainActivity)
+        }
         if (PrefManager.getVal(PrefName.OC)) {
             AudioHelper.run(this, R.raw.audio)
             PrefManager.setVal(PrefName.OC, false)
