@@ -250,7 +250,7 @@
                 android:textAllCaps="false"
                 android:textColor="?attr/colorOnBackground"
                 app:cornerRadius="0dp"
-                app:icon="@drawable/inbox_empty"
+                app:icon="@drawable/ic_round_forum_24"
                 app:iconPadding="16dp"
                 app:iconSize="24dp" />
 
@@ -269,7 +269,7 @@
                 android:textAllCaps="false"
                 android:textColor="?attr/colorOnBackground"
                 app:cornerRadius="0dp"
-                app:icon="@drawable/ic_extension"
+                app:icon="@drawable/ic_round_extension_24"
                 app:iconPadding="16dp"
                 app:iconSize="24dp" />
 
