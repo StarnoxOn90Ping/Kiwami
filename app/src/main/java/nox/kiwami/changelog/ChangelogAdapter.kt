@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import nox.kiwami.buildMarkwon
@@ -64,7 +65,8 @@ class ChangelogAdapter(
                 visibility = if (index == 0) View.VISIBLE else View.GONE
             }
             val header = TextView(context).apply {
-                setTextAppearance(R.style.TextAppearance_Material3_TitleSmall)
+                typeface = ResourcesCompat.getFont(context, R.font.poppins_semi_bold)
+                textSize = 14f
                 setPadding(0, 28, 0, 28)
                 text = headerText(section, body.visibility == View.VISIBLE)
                 setOnClickListener {
