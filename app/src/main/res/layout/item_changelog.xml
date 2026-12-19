@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_editor_box"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/itemChangelogTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/poppins_bold"
+        android:textSize="17sp" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/badgeLatest"
+            style="@style/ChangelogBadge"
+            android:text="@string/changelog_latest" />
+
+        <TextView
+            android:id="@+id/badgeInstalled"
+            style="@style/ChangelogBadge"
+            android:text="@string/changelog_installed" />
+
+        <TextView
+            android:id="@+id/badgePrerelease"
+            style="@style/ChangelogBadge"
+            android:text="@string/changelog_prerelease" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/itemChangelogSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:alpha="0.8"
+        android:lineSpacingExtra="3dp"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/itemChangelogMore"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/poppins_semi_bold"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp"
+        android:text="@string/changelog_see_more"
+        android:textColor="?attr/colorPrimary"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:id="@+id/itemChangelogSections"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone" />
+</LinearLayout>

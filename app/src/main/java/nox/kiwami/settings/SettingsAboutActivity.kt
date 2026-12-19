@@ -10,6 +10,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.BuildConfig
 import nox.kiwami.R
+import nox.kiwami.changelog.ChangelogActivity
 import nox.kiwami.buildMarkwon
 import nox.kiwami.client
 import nox.kiwami.databinding.ActivitySettingsAboutBinding
@@ -54,6 +55,16 @@ class SettingsAboutActivity : AppCompatActivity() {
                         icon = R.drawable.ic_round_help_24,
                         onClick = {
                             startActivity(Intent(context, FAQActivity::class.java))
+                        },
+                        isActivity = true
+                    ),
+                    Settings(
+                        type = 1,
+                        name = getString(R.string.changelog),
+                        desc = getString(R.string.changelog_desc),
+                        icon = R.drawable.ic_round_new_releases_24,
+                        onClick = {
+                            startActivity(Intent(context, ChangelogActivity::class.java))
                         },
                         isActivity = true
                     ),

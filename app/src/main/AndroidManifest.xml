@@ -190,6 +190,7 @@
         <activity android:name=".settings.PlayerSettingsActivity" />
         <activity android:name=".settings.ReaderSettingsActivity" />
         <activity android:name=".settings.FAQActivity" />
+        <activity android:name=".changelog.ChangelogActivity" />
         <activity
             android:name=".download.queue.DownloadQueueActivity"
             android:parentActivityName=".download.hub.DownloadsActivity" />

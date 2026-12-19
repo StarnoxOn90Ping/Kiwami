@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog">Changelog</string>
+    <string name="changelog_desc">See what changed in every release</string>
+    <string name="changelog_release_title">Kiwami %1$s</string>
+    <string name="changelog_latest">LATEST</string>
+    <string name="changelog_installed">INSTALLED</string>
+    <string name="changelog_prerelease">PRERELEASE</string>
+    <string name="changelog_see_more">See more</string>
+    <string name="changelog_see_less">See less</string>
+    <string name="changelog_error">Couldn\'t load the changelog. Check your connection and try again.</string>
+</resources>

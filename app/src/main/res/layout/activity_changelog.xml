@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".changelog.ChangelogActivity">
+
+    <TextView
+        android:id="@+id/changelogTitle"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginTop="16dp"
+        android:fontFamily="@font/poppins"
+        android:gravity="center"
+        android:paddingStart="32dp"
+        android:paddingEnd="64dp"
+        android:text="@string/changelog"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        app:drawableStartCompat="@drawable/ic_round_arrow_back_ios_new_24"
+        app:drawableTint="?attr/colorOnBackground" />
+
+    <ProgressBar
+        android:id="@+id/changelogProgress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="48dp"
+        android:indeterminate="true" />
+
+    <TextView
+        android:id="@+id/changelogMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dp"
+        android:fontFamily="@font/poppins"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="@string/changelog_error"
+        android:visibility="gone" />
+
+    <nox.kiwami.FadingEdgeRecyclerView
+        android:id="@+id/changelogRecycler"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="64dp"
+        android:requiresFadingEdge="vertical"
+        tools:itemCount="3"
+        tools:listitem="@layout/item_changelog" />
+</LinearLayout>
