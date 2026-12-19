@@ -120,6 +120,25 @@ class HomeFragment : Fragment() {
 
     val model: AnilistHomeViewModel by activityViewModels()
 
+    private fun openList(anime: Boolean) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (TrackerAccounts.anilistConnected && Anilist.userid == null) {
+                withContext(Dispatchers.IO) {
+                    Anilist.userid = PrefManager.getNullableVal<String>(PrefName.AnilistUserId, null)
+                        ?.toIntOrNull()
+                    getUserId(context) {}
+                }
+            }
+            val host = activity ?: return@launch
+            ContextCompat.startActivity(
+                host, Intent(host, ListActivity::class.java)
+                    .putExtra("anime", anime)
+                    .putExtra("userId", Anilist.userid ?: 0)
+                    .putExtra("username", Anilist.username), null
+            )
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val scope = viewLifecycleOwner.lifecycleScope
         viewLifecycleOwner.lifecycleScope.launch {
@@ -205,29 +224,15 @@ class HomeFragment : Fragment() {
                 }
                 currentBinding.homeUserDataProgressBar.visibility = View.GONE
 
-                val listUserId = Anilist.userid ?: 0
-                val listUsername = Anilist.username
-                currentBinding.homeAnimeList.setOnClickListener {
-                    ContextCompat.startActivity(
-                        requireActivity(), Intent(requireActivity(), ListActivity::class.java)
-                            .putExtra("anime", true)
-                            .putExtra("userId", listUserId)
-                            .putExtra("username", listUsername), null
-                    )
-                }
-                currentBinding.homeMangaList.setOnClickListener {
-                    ContextCompat.startActivity(
-                        requireActivity(), Intent(requireActivity(), ListActivity::class.java)
-                            .putExtra("anime", false)
-                            .putExtra("userId", listUserId)
-                            .putExtra("username", listUsername), null
-                    )
-                }
+                currentBinding.homeAnimeList.setOnClickListener { openList(true) }
+                currentBinding.homeMangaList.setOnClickListener { openList(false) }
 
                 binding.homeUserDataContainer.visibility = View.VISIBLE
                 binding.homeAnimeList.visibility = View.VISIBLE
                 binding.homeMangaList.visibility = View.VISIBLE
-                if (!TrackerAccounts.hasLibrary) binding.homeListContainer.visibility = View.GONE
+                binding.homeListContainer.visibility =
+                    if (TrackerAccounts.anilistConnected || TrackerAccounts.hasLibrary) View.VISIBLE
+                    else View.GONE
                 if (!introPlayed) {
                     introPlayed = true
                     binding.homeUserAvatarContainer.startAnimation(setSlideUp())
