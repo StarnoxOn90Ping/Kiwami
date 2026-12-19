@@ -1,20 +1,16 @@
 package nox.kiwami.changelog
 
-import android.content.Intent
-import android.widget.TextView
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import nox.kiwami.BuildConfig
-import nox.kiwami.R
-import nox.kiwami.buildMarkwon
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.ui.CustomBottomDialog
 
 object WhatsNew {
     private const val SHOW_DELAY_MS = 1500L
+    private const val BUNDLED_FILE = "whats_new.md"
 
     suspend fun maybeShow(activity: FragmentActivity) {
         val current = ChangelogParser.baseVersion(BuildConfig.VERSION_NAME)
@@ -41,31 +37,24 @@ object WhatsNew {
         }
     }
 
-    private fun bundledSummary(activity: FragmentActivity, current: String): String? {
-        if (activity.getString(R.string.whats_new_version) != current) return null
-        return activity.getString(R.string.whats_new_summary).takeIf { it.isNotBlank() }
+    private fun bundledSummary(activity: FragmentActivity, current: String): String? = try {
+        val text = activity.assets.open(BUNDLED_FILE).bufferedReader().use { it.readText() }
+        val block = StringBuilder()
+        var inBlock = false
+        text.lines().forEach { line ->
+            if (line.startsWith("## ")) {
+                inBlock = line.removePrefix("## ").trim() == current
+            } else if (inBlock) {
+                block.appendLine(line)
+            }
+        }
+        block.toString().trim().takeIf { it.isNotEmpty() }
+    } catch (e: Exception) {
+        null
     }
 
     private fun show(activity: FragmentActivity, version: String, summary: String) {
-        CustomBottomDialog.newInstance().apply {
-            setTitleText(activity.getString(R.string.whats_new_title, version))
-            addView(
-                TextView(activity).apply {
-                    try {
-                        buildMarkwon(activity, false).setMarkdown(this, summary)
-                    } catch (e: IllegalArgumentException) {
-                        text = summary
-                    }
-                }
-            )
-            setPositiveButton(activity.getString(R.string.whats_new_got_it)) { dismiss() }
-            setNegativeButton(activity.getString(R.string.whats_new_see_full)) {
-                dismiss()
-                activity.startActivity(
-                    Intent(activity, ChangelogActivity::class.java)
-                        .putExtra(ChangelogActivity.EXTRA_EXPAND, version)
-                )
-            }
-        }.show(activity.supportFragmentManager, "whatsnew")
+        WhatsNewSheet.newInstance(version, summary)
+            .show(activity.supportFragmentManager, "whatsnew")
     }
 }

@@ -40,7 +40,10 @@ class ChangelogAdapter(
 
         val hasSummary = release.summary.isNotBlank()
         b.itemChangelogSummary.visibility = if (hasSummary) View.VISIBLE else View.GONE
-        if (hasSummary) markwon.setMarkdown(b.itemChangelogSummary, release.summary)
+        if (hasSummary) {
+            markwon.setMarkdown(b.itemChangelogSummary, release.summary)
+            b.itemChangelogSummary.textSize = 13f
+        }
 
         val canExpand = release.sections.isNotEmpty()
         b.itemChangelogMore.visibility = if (canExpand) View.VISIBLE else View.GONE
@@ -62,6 +65,8 @@ class ChangelogAdapter(
         release.sections.forEachIndexed { index, section ->
             val body = TextView(context).apply {
                 markwon.setMarkdown(this, section.items.joinToString("\n") { "- $it" })
+                textSize = 12.5f
+                alpha = 0.7f
                 visibility = if (index == 0) View.VISIBLE else View.GONE
             }
             val header = TextView(context).apply {

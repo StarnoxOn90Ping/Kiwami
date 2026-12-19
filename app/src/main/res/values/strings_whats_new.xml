@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="whats_new_title">What\'s new in %1$s</string>
+    <string name="whats_new_heading">What\'s new</string>
+    <string name="whats_new_updated">Updated to %1$s</string>
     <string name="whats_new_got_it">Got it</string>
     <string name="whats_new_see_full">See full changelog</string>
-    <string name="whats_new_version" translatable="false">0.2.0</string>
-    <string name="whats_new_summary" translatable="false">You can now use MyAnimeList on its own or alongside AniList, with your lists synced between them and a link system that matches titles across trackers. You can skip login and start as a guest, import your lists from one tracker to the other, and undo changes you don\'t want. Settings, the login sheet and the list editor have new layouts, and the editor has new animations and a volume stepper for manga.</string>
 </resources>
