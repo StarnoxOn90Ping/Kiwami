@@ -22,7 +22,7 @@ internal fun MutableList<SearchableSetting>.addAboutSettings(context: Context) {
         SearchableSetting(
             title = context.getString(R.string.changelog),
             desc = context.getString(R.string.changelog_desc),
-            icon = R.drawable.ic_round_new_releases_24,
+            icon = R.drawable.ic_round_history_24,
             category = context.getString(R.string.about),
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.about)}",
             targetActivity = ChangelogActivity::class.java,
@@ -33,7 +33,7 @@ internal fun MutableList<SearchableSetting>.addAboutSettings(context: Context) {
         SearchableSetting(
             title = context.getString(R.string.devs),
             desc = context.getString(R.string.devs_desc),
-            icon = R.drawable.ic_round_accessible_forward_24,
+            icon = R.drawable.ic_round_code_24,
             category = context.getString(R.string.about),
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.about)}",
             targetActivity = SettingsAboutActivity::class.java,
@@ -44,7 +44,7 @@ internal fun MutableList<SearchableSetting>.addAboutSettings(context: Context) {
         SearchableSetting(
             title = context.getString(R.string.privacy_policy),
             desc = context.getString(R.string.privacy_policy_desc),
-            icon = R.drawable.ic_incognito_24,
+            icon = R.drawable.ic_shield,
             category = context.getString(R.string.about),
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.about)}",
             targetActivity = SettingsAboutActivity::class.java,

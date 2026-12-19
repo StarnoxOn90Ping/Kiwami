@@ -90,7 +90,7 @@ class SettingsMangaActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.purge_manga_downloads),
                         desc = getString(R.string.purge_manga_downloads_desc),
-                        icon = R.drawable.ic_round_delete_24,
+                        icon = R.drawable.ic_round_delete_forever_24,
                         onClick = {
                             context.customAlertDialog().apply {
                                 setTitle(R.string.purge_manga_downloads)
@@ -109,7 +109,7 @@ class SettingsMangaActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.purge_novel_downloads),
                         desc = getString(R.string.purge_novel_downloads_desc),
-                        icon = R.drawable.ic_round_delete_24,
+                        icon = R.drawable.ic_round_delete_forever_24,
                         onClick = {
                             context.customAlertDialog().apply {
                                 setTitle(R.string.purge_novel_downloads)

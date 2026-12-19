@@ -21,7 +21,7 @@ internal fun MutableList<SearchableSetting>.addCommonSettings(context: Context) 
         SearchableSetting(
             title = context.getString(R.string.download_wifi_only),
             desc = context.getString(R.string.download_wifi_only_desc),
-            icon = R.drawable.lan_24,
+            icon = R.drawable.ic_round_wifi_24,
             category = context.getString(R.string.common),
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.common)}",
             targetActivity = SettingsCommonActivity::class.java,
@@ -32,7 +32,7 @@ internal fun MutableList<SearchableSetting>.addCommonSettings(context: Context) 
         SearchableSetting(
             title = context.getString(R.string.app_lock),
             desc = context.getString(R.string.app_lock_desc),
-            icon = R.drawable.ic_round_lock_open_24,
+            icon = R.drawable.ic_round_lock_24,
             category = context.getString(R.string.common),
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.common)}",
             targetActivity = SettingsCommonActivity::class.java,
@@ -65,7 +65,7 @@ internal fun MutableList<SearchableSetting>.addCommonSettings(context: Context) 
         SearchableSetting(
             title = context.getString(R.string.always_continue_content),
             desc = context.getString(R.string.always_continue_content_desc),
-            icon = R.drawable.ic_round_delete_24,
+            icon = R.drawable.ic_round_replay_24,
             category = context.getString(R.string.common),
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.common)}",
             targetActivity = SettingsCommonActivity::class.java,
@@ -98,7 +98,7 @@ internal fun MutableList<SearchableSetting>.addCommonSettings(context: Context) 
         SearchableSetting(
             title = context.getString(R.string.recentlyListOnly),
             desc = context.getString(R.string.recentlyListOnly_desc),
-            icon = R.drawable.ic_round_new_releases_24,
+            icon = R.drawable.ic_round_person_24,
             category = context.getString(R.string.common),
             breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.common)}",
             targetActivity = SettingsCommonActivity::class.java,

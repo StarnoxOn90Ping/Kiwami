@@ -184,7 +184,7 @@ class SettingsCommonActivity : AppCompatActivity() {
                             type = 2,
                             name = getString(R.string.download_wifi_only),
                             desc = getString(R.string.download_wifi_only_desc),
-                            icon = R.drawable.lan_24,
+                            icon = R.drawable.ic_round_wifi_24,
                             isChecked = PrefManager.getVal(PrefName.DownloadWifiOnly),
                             switch = { isChecked, _ ->
                                 PrefManager.setVal(PrefName.DownloadWifiOnly, isChecked)
@@ -194,7 +194,7 @@ class SettingsCommonActivity : AppCompatActivity() {
                             type = 1,
                             name = getString(R.string.app_lock),
                             desc = getString(R.string.app_lock_desc),
-                            icon = R.drawable.ic_round_lock_open_24,
+                            icon = R.drawable.ic_round_lock_24,
                             onClick = {
                                 customAlertDialog().apply {
                                     val view = DialogSetPasswordBinding.inflate(layoutInflater)
@@ -370,7 +370,7 @@ class SettingsCommonActivity : AppCompatActivity() {
                             type = 1,
                             name = getString(R.string.rebuild_download_index),
                             desc = getString(R.string.rebuild_download_index_desc),
-                            icon = R.drawable.ic_download_24,
+                            icon = R.drawable.ic_round_refresh_24,
                             onClick = {
                                 context.customAlertDialog().apply {
                                     setTitle(R.string.rebuild_download_index)
@@ -399,7 +399,7 @@ class SettingsCommonActivity : AppCompatActivity() {
                             type = 2,
                             name = getString(R.string.always_continue_content),
                             desc = getString(R.string.always_continue_content_desc),
-                            icon = R.drawable.ic_round_delete_24,
+                            icon = R.drawable.ic_round_replay_24,
                             isChecked = PrefManager.getVal(PrefName.ContinueMedia),
                             switch = { isChecked, _ ->
                                 PrefManager.setVal(PrefName.ContinueMedia, isChecked)
@@ -430,7 +430,7 @@ class SettingsCommonActivity : AppCompatActivity() {
                             type = 2,
                             name = getString(R.string.recentlyListOnly),
                             desc = getString(R.string.recentlyListOnly_desc),
-                            icon = R.drawable.ic_round_new_releases_24,
+                            icon = R.drawable.ic_round_person_24,
                             isChecked = PrefManager.getVal(PrefName.RecentlyListOnly),
                             switch = { isChecked, _ ->
                                 PrefManager.setVal(PrefName.RecentlyListOnly, isChecked)

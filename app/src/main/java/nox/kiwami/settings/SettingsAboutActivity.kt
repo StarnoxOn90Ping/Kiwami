@@ -62,7 +62,7 @@ class SettingsAboutActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.changelog),
                         desc = getString(R.string.changelog_desc),
-                        icon = R.drawable.ic_round_new_releases_24,
+                        icon = R.drawable.ic_round_history_24,
                         onClick = {
                             startActivity(Intent(context, ChangelogActivity::class.java))
                         },
@@ -72,7 +72,7 @@ class SettingsAboutActivity : AppCompatActivity() {
                         type = 2,
                         name = getString(R.string.check_app_updates),
                         desc = getString(R.string.check_app_updates_desc),
-                        icon = R.drawable.ic_round_new_releases_24,
+                        icon = R.drawable.ic_download_24,
                         isChecked = PrefManager.getVal(PrefName.CheckUpdate),
                         switch = { isChecked, _ ->
                             PrefManager.setVal(PrefName.CheckUpdate, isChecked)
@@ -83,7 +83,7 @@ class SettingsAboutActivity : AppCompatActivity() {
                         type = 2,
                         name = getString(R.string.log_to_file),
                         desc = getString(R.string.logging_warning),
-                        icon = R.drawable.ic_round_edit_note_24,
+                        icon = R.drawable.ic_round_bug_report_24,
                         isChecked = PrefManager.getVal(PrefName.LogToFile),
                         switch = { isChecked, _ ->
                             PrefManager.setVal(PrefName.LogToFile, isChecked)
@@ -103,7 +103,7 @@ class SettingsAboutActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.devs),
                         desc = getString(R.string.devs_desc),
-                        icon = R.drawable.ic_round_accessible_forward_24,
+                        icon = R.drawable.ic_round_code_24,
                         onClick = {
                             DevelopersDialogFragment().show(supportFragmentManager, "dialog")
                         }
@@ -131,7 +131,7 @@ class SettingsAboutActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.privacy_policy),
                         desc = getString(R.string.privacy_policy_desc),
-                        icon = R.drawable.ic_incognito_24,
+                        icon = R.drawable.ic_shield,
                         onClick = {
                             val text = TextView(context)
                             val pPLink =

@@ -33,7 +33,7 @@ internal fun MutableList<SearchableSetting>.addThemeSettings(context: Context) {
             SearchableSetting(
                 title = context.getString(R.string.use_material_you),
                 desc = context.getString(R.string.use_material_you_desc),
-                icon = R.drawable.ic_round_new_releases_24,
+                icon = R.drawable.ic_round_auto_awesome_24,
                 category = context.getString(R.string.theme),
                 breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.theme)}",
                 targetActivity = SettingsThemeActivity::class.java,
@@ -44,7 +44,7 @@ internal fun MutableList<SearchableSetting>.addThemeSettings(context: Context) {
             SearchableSetting(
                 title = context.getString(R.string.use_unique_theme_for_each_item),
                 desc = context.getString(R.string.use_unique_theme_for_each_item_desc),
-                icon = R.drawable.ic_palette,
+                icon = R.drawable.ic_round_image_24,
                 category = context.getString(R.string.theme),
                 breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.theme)}",
                 targetActivity = SettingsThemeActivity::class.java,
@@ -66,7 +66,7 @@ internal fun MutableList<SearchableSetting>.addThemeSettings(context: Context) {
             SearchableSetting(
                 title = context.getString(R.string.color_picker),
                 desc = context.getString(R.string.color_picker_desc),
-                icon = R.drawable.ic_palette,
+                icon = R.drawable.ic_round_colorize_24,
                 category = context.getString(R.string.theme),
                 breadcrumbs = "${context.getString(R.string.settings)} > ${context.getString(R.string.theme)}",
                 targetActivity = SettingsThemeActivity::class.java,

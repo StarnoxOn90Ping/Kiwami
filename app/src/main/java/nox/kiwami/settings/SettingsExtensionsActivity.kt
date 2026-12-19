@@ -180,7 +180,7 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.user_agent),
                         desc = getString(R.string.user_agent_desc),
-                        icon = R.drawable.ic_round_video_settings_24,
+                        icon = R.drawable.ic_round_smartphone_24,
                         onClick = {
                             val dialogView = DialogUserAgentBinding.inflate(layoutInflater)
                             val editText = dialogView.userAgentTextBox

@@ -108,7 +108,7 @@ class SettingsNotificationActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.view_subscriptions),
                         desc = getString(R.string.view_subscriptions_desc),
-                        icon = R.drawable.ic_round_search_24,
+                        icon = R.drawable.ic_round_notifications_24,
                         onClick = {
                             val subscriptions = SubscriptionHelper.getSubscriptions()
                             SubscriptionsBottomDialog.newInstance(subscriptions).show(
@@ -306,7 +306,7 @@ class SettingsNotificationActivity : AppCompatActivity() {
                         type = 1,
                         name = getString(R.string.anilist_notification_filters),
                         desc = getString(R.string.anilist_notification_filters_desc),
-                        icon = R.drawable.ic_anilist,
+                        icon = R.drawable.ic_round_filter_list_24,
                         onClick = {
                             val types = NotificationType.entries.map { it.name }
                             val filteredTypes =
@@ -427,7 +427,7 @@ class SettingsNotificationActivity : AppCompatActivity() {
                         type = 2,
                         name = getString(R.string.use_alarm_manager_reliable),
                         desc = getString(R.string.use_alarm_manager_reliable_desc),
-                        icon = R.drawable.ic_anilist,
+                        icon = R.drawable.ic_round_alarm_24,
                         isChecked = PrefManager.getVal(PrefName.UseAlarmManager),
                         switch = { isChecked, view ->
                             if (isChecked) {

@@ -354,7 +354,7 @@ class SettingsDataActivity : AppCompatActivity() {
                 type = 1,
                 name = getString(R.string.auto_backup_interval),
                 desc = intervals.getOrElse(PrefManager.getVal(PrefName.AutoBackupInterval)) { intervals[0] },
-                icon = R.drawable.ic_round_auto_awesome_24,
+                icon = R.drawable.ic_round_schedule_24,
                 onClick = {
                     val current = PrefManager.getVal<Int>(PrefName.AutoBackupInterval)
                     context.customAlertDialog().apply {
@@ -411,7 +411,7 @@ class SettingsDataActivity : AppCompatActivity() {
                 type = 1,
                 name = getString(R.string.backup_now),
                 desc = getString(R.string.backup_now_desc),
-                icon = R.drawable.backup_restore,
+                icon = R.drawable.ic_round_save_24,
                 onClick = {
                     StoragePermissions.downloadsPermission(context)
                     if (PrefManager.getVal<Boolean>(PrefName.BackupWarningAccepted)) {
@@ -487,7 +487,7 @@ class SettingsDataActivity : AppCompatActivity() {
                 type = 1,
                 name = getString(R.string.rebuild_download_index),
                 desc = getString(R.string.rebuild_download_index_desc),
-                icon = R.drawable.ic_download_24,
+                icon = R.drawable.ic_round_refresh_24,
                 onClick = {
                     context.customAlertDialog().apply {
                         setTitle(R.string.rebuild_download_index)
@@ -512,7 +512,7 @@ class SettingsDataActivity : AppCompatActivity() {
                 type = 1,
                 name = getString(R.string.purge_downloads),
                 desc = getString(R.string.purge_downloads_desc),
-                icon = R.drawable.ic_round_delete_24,
+                icon = R.drawable.ic_round_delete_forever_24,
                 onClick = {
                     context.customAlertDialog().apply {
                         setTitle(R.string.purge_downloads)

@@ -121,7 +121,7 @@ class MalSettingsActivity : AppCompatActivity() {
             type = 1,
             name = getString(R.string.image_priority_cover),
             desc = "Order and choose where covers come from",
-            icon = R.drawable.ic_round_tune_24,
+            icon = R.drawable.ic_round_image_24,
             onClick = {
                 ImagePrioritySheet.newInstance(CustomMediaImages.Kind.COVER)
                     .show(supportFragmentManager, "image_priority")
@@ -132,7 +132,7 @@ class MalSettingsActivity : AppCompatActivity() {
             type = 1,
             name = getString(R.string.image_priority_banner),
             desc = "Order and choose where banners come from",
-            icon = R.drawable.ic_round_tune_24,
+            icon = R.drawable.ic_round_panorama_24,
             onClick = {
                 ImagePrioritySheet.newInstance(CustomMediaImages.Kind.BANNER)
                     .show(supportFragmentManager, "image_priority")
