@@ -116,6 +116,8 @@ enum class PrefName(val data: Pref) {
     GuestMode(Pref(Location.General, Boolean::class, false)),
     LocalUploadHandled(Pref(Location.General, Int::class, -1)),
     LastSeenVersion(Pref(Location.General, String::class, "")),
+    WhatsNewTriesVersion(Pref(Location.General, String::class, "")),
+    WhatsNewTries(Pref(Location.General, Int::class, 0)),
     MalWifiOnly(Pref(Location.General, Boolean::class, false)),
     ImageSourcesEnabled(Pref(Location.General, Boolean::class, true)),
     ImageCoverPriority(Pref(Location.General, String::class, "anilist,mal,kitsu,tmdb")),

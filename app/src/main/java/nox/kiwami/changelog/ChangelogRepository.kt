@@ -1,8 +1,10 @@
 package nox.kiwami.changelog
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nox.kiwami.Mapper
@@ -23,15 +25,17 @@ object ChangelogRepository {
         val body: String? = null
     )
 
-    suspend fun load(context: Context): List<ChangelogRelease>? = withContext(Dispatchers.IO) {
+    suspend fun load(context: Context, timeoutMs: Long? = null): List<ChangelogRelease>? = withContext(Dispatchers.IO) {
         val cache = File(context.filesDir, CACHE_NAME)
         var text: String? = null
         try {
-            val res = client.get(RELEASES_URL)
-            if (res.code == 200) {
+            val res = withTimeoutOrNull(timeoutMs ?: Long.MAX_VALUE) { client.get(RELEASES_URL) }
+            if (res != null && res.code == 200) {
                 text = res.text
                 cache.writeText(res.text)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.log("Changelog fetch failed: ${e.message}")
         }
