@@ -1,26 +1,37 @@
 package nox.kiwami.settings.search
 
 import android.content.Context
+import nox.kiwami.R
+import nox.kiwami.settings.definition.SettingDefinition
+import nox.kiwami.settings.definition.SettingDefinitions
 
 object SettingsRegistry {
 
-    fun getAllSettings(context: Context): List<SearchableSetting> {
-        val list = mutableListOf<SearchableSetting>()
+    fun getAllSettings(context: Context): List<SearchableSetting> =
+        SettingDefinitions.all.map { it.toSearchable(context) }
 
-        list.addStreakSettings(context)
-        list.addThemeSettings(context)
-        list.addCommonSettings(context)
-        list.addInterfaceSettings(context)
-        list.addAnimeSettings(context)
-        list.addPlayerSettings(context)
-        list.addReaderSettings(context)
-        list.addAddonSettings(context)
-        list.addExtensionSettings(context)
-        list.addNotificationSettings(context)
-        list.addAccountSettings(context)
-        list.addAboutSettings(context)
-
-        return list
+    private fun SettingDefinition.toSearchable(context: Context): SearchableSetting {
+        val description = desc?.let {
+            val text = if (descArgs.isEmpty()) {
+                context.getString(it)
+            } else {
+                context.getString(it, *descArgs.toTypedArray())
+            }
+            if (descFirstLineOnly) text.lineSequence().first() else text
+        }
+        val resolvedTitle = context.getString(title)
+        return SearchableSetting(
+            title = resolvedTitle,
+            desc = description,
+            icon = icon,
+            category = context.getString(category),
+            breadcrumbs = (listOf(R.string.settings) + path).joinToString(" > ") {
+                context.getString(it)
+            },
+            targetActivity = target,
+            highlightKey = resolvedTitle,
+            isVisible = isAvailable()
+        )
     }
 
     fun search(context: Context, query: String): List<SearchableSetting> {
