@@ -1,0 +1,130 @@
+package nox.kiwami.settings.definition
+
+import nox.kiwami.R
+import nox.kiwami.settings.saving.PrefName
+
+object InterfaceDefinitions {
+    val uiSettings = SettingDefinition(
+        id = "ui.ui_settings",
+        title = R.string.ui_settings,
+        desc = R.string.ui_settings_desc,
+        icon = R.drawable.ic_round_auto_awesome_24,
+        type = SettingType.LINK,
+        page = SettingsPage.UI,
+        category = R.string.settings,
+        path = emptyList()
+    )
+
+    val immersiveMode = SettingDefinition(
+        id = "ui.immersive_mode",
+        key = PrefName.ImmersiveMode,
+        title = R.string.immersive_mode,
+        desc = R.string.immersive_mode_info,
+        icon = R.drawable.ic_round_fullscreen_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.UI
+    )
+
+    val hideNotificationDot = SettingDefinition(
+        id = "ui.hide_notification_dot",
+        title = R.string.hide_notification_dot,
+        desc = R.string.hide_notification_dot,
+        icon = R.drawable.ic_round_notifications_active_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.UI
+    )
+
+    val homeLayoutShow = SettingDefinition(
+        id = "ui.home_layout_show",
+        key = PrefName.HomeLayout,
+        title = R.string.home_layout_show,
+        desc = R.string.home_layout_show,
+        icon = R.drawable.ic_round_playlist_add_24,
+        type = SettingType.ACTION,
+        page = SettingsPage.UI
+    )
+
+    val smallView = SettingDefinition(
+        id = "ui.small_view",
+        key = PrefName.SmallView,
+        title = R.string.small_view,
+        desc = R.string.small_view,
+        icon = R.drawable.ic_round_art_track_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.UI
+    )
+
+    val airingDotPosition = SettingDefinition(
+        id = "ui.airing_dot_position",
+        key = PrefName.AiringDotPosition,
+        title = R.string.airing_dot_position,
+        desc = R.string.airing_dot_position,
+        icon = R.drawable.ic_round_tune_24,
+        type = SettingType.CHOICE,
+        page = SettingsPage.UI
+    )
+
+    val episodeNumbersStyle = SettingDefinition(
+        id = "ui.episode_numbers_style",
+        key = PrefName.EpisodeNumbersStyle,
+        title = R.string.episode_numbers_style,
+        desc = R.string.episode_numbers_style,
+        icon = R.drawable.ic_round_view_list_24,
+        type = SettingType.CHOICE,
+        page = SettingsPage.UI
+    )
+
+    val carouselClearlogo = SettingDefinition(
+        id = "ui.carousel_clearlogo",
+        key = PrefName.CarouselClearLogo,
+        title = R.string.carousel_clearlogo,
+        desc = R.string.carousel_clearlogo_desc,
+        icon = R.drawable.ic_round_auto_awesome_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.UI
+    )
+
+    val bannerAnimations = SettingDefinition(
+        id = "ui.banner_animations",
+        key = PrefName.BannerAnimations,
+        title = R.string.banner_animations,
+        desc = R.string.banner_animations,
+        icon = R.drawable.ic_round_animation_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.UI
+    )
+
+    val layoutAnimations = SettingDefinition(
+        id = "ui.layout_animations",
+        key = PrefName.LayoutAnimations,
+        title = R.string.layout_animations,
+        desc = R.string.layout_animations,
+        icon = R.drawable.ic_round_animation_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.UI
+    )
+
+    val watchedShimmer = SettingDefinition(
+        id = "ui.watched_shimmer",
+        key = PrefName.WatchedShimmer,
+        title = R.string.watched_shimmer,
+        desc = R.string.watched_shimmer_desc,
+        icon = R.drawable.ic_round_animation_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.UI
+    )
+
+    val all = listOf(
+        uiSettings,
+        immersiveMode,
+        hideNotificationDot,
+        homeLayoutShow,
+        smallView,
+        airingDotPosition,
+        episodeNumbersStyle,
+        carouselClearlogo,
+        bannerAnimations,
+        layoutAnimations,
+        watchedShimmer
+    )
+}
