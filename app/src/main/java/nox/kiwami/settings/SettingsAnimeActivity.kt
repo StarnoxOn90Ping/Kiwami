@@ -17,6 +17,9 @@ import nox.kiwami.media.anime.ExternalPlayer
 import nox.kiwami.media.anime.ExternalPlayerLauncher
 import nox.kiwami.navBarHeight
 import nox.kiwami.restartApp
+import nox.kiwami.settings.definition.AnimeDefinitions
+import nox.kiwami.settings.definition.SettingRows
+import nox.kiwami.settings.definition.SettingsPage
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.statusBarHeight
@@ -71,121 +74,48 @@ class SettingsAnimeActivity : AppCompatActivity() {
             animeSettingsBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
             settingsRecyclerView.adapter = SettingsAdapter(
-                arrayListOf(
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.player_settings),
-                        desc = getString(R.string.player_settings_desc),
-                        icon = R.drawable.ic_round_video_settings_24,
-                        onClick = {
-                            startActivity(Intent(context, PlayerSettingsActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.external_player),
-                        desc = externalPlayerSummary(context),
-                        icon = R.drawable.ic_open_24,
-                        onClick = { item ->
-                            showExternalPlayerDialog(context) {
-                                item.settingsDesc.text = externalPlayerSummary(context)
-                            }
+                SettingRows.build(context, SettingsPage.ANIME) {
+                    onClick(AnimeDefinitions.playerSettings) {
+                        startActivity(Intent(context, PlayerSettingsActivity::class.java))
+                    }
+                    description(AnimeDefinitions.externalPlayer) {
+                        externalPlayerSummary(context)
+                    }
+                    onClick(AnimeDefinitions.externalPlayer) { item ->
+                        showExternalPlayerDialog(context) {
+                            item.settingsDesc.text = externalPlayerSummary(context)
                         }
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.purge_anime_downloads),
-                        desc = getString(R.string.purge_anime_downloads_desc),
-                        icon = R.drawable.ic_round_delete_forever_24,
-                        onClick = {
-                            context.customAlertDialog().apply {
-                                setTitle(R.string.purge_anime_downloads)
-                                setMessage(R.string.purge_confirm, getString(R.string.anime))
-                                setPosButton(R.string.yes, onClick = {
-                                    val downloadsManager = Injekt.get<DownloadsManager>()
-                                    downloadsManager.purgeDownloads(MediaType.ANIME)
-                                })
-                                setNegButton(R.string.no)
-                                show()
-                            }
+                    }
+                    onClick(AnimeDefinitions.purgeAnimeDownloads) {
+                        context.customAlertDialog().apply {
+                            setTitle(R.string.purge_anime_downloads)
+                            setMessage(R.string.purge_confirm, getString(R.string.anime))
+                            setPosButton(R.string.yes, onClick = {
+                                val downloadsManager = Injekt.get<DownloadsManager>()
+                                downloadsManager.purgeDownloads(MediaType.ANIME)
+                            })
+                            setNegButton(R.string.no)
+                            show()
                         }
-
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.default_anime_extension),
-                        desc = DefaultSourceDialog.summary(context, true),
-                        icon = R.drawable.ic_extension,
-                        onClick = { item ->
-                            DefaultSourceDialog.show(context, true) {
-                                item.settingsDesc.text = DefaultSourceDialog.summary(context, true)
-                            }
+                    }
+                    description(AnimeDefinitions.defaultAnimeExtension) {
+                        DefaultSourceDialog.summary(context, true)
+                    }
+                    onClick(AnimeDefinitions.defaultAnimeExtension) { item ->
+                        DefaultSourceDialog.show(context, true) {
+                            item.settingsDesc.text = DefaultSourceDialog.summary(context, true)
                         }
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.preferred_download_resolutions),
-                        desc = (PrefManager.getVal<List<String>>(PrefName.PreferredDownloadResolutions)).joinToString(", "),
-                        icon = R.drawable.ic_round_high_quality_24,
-                        onClick = {
-                            ResolutionPriorityDialog.show(context, null) {
-                                (settingsRecyclerView.adapter as? SettingsAdapter)?.notifyDataSetChanged()
-                            }
+                    }
+                    description(AnimeDefinitions.preferredDownloadResolutions) {
+                        PrefManager.getVal<List<String>>(PrefName.PreferredDownloadResolutions).joinToString(", ")
+                    }
+                    onClick(AnimeDefinitions.preferredDownloadResolutions) {
+                        ResolutionPriorityDialog.show(context, null) {
+                            (settingsRecyclerView.adapter as? SettingsAdapter)?.notifyDataSetChanged()
                         }
-                    ),
-                    Settings(
-                        type = 2,
-                        name = getString(R.string.auto_select_server_title),
-                        desc = getString(R.string.auto_select_server_desc),
-                        icon = R.drawable.ic_round_auto_awesome_24,
-                        isChecked = PrefManager.getVal(PrefName.AutoSelectServer),
-                        switch = { isChecked, _ ->
-                            PrefManager.setVal(PrefName.AutoSelectServer, isChecked)
-                        }
-                    ),
-                    Settings(
-                        type = 2,
-                        name = getString(R.string.smart_download_anime),
-                        desc = getString(R.string.smart_download_anime_desc),
-                        icon = R.drawable.ic_download_24,
-                        isChecked = PrefManager.getVal(PrefName.SmartDownloadAnime),
-                        switch = { isChecked, _ ->
-                            PrefManager.setVal(PrefName.SmartDownloadAnime, isChecked)
-                        }
-                    ),
-                    Settings(
-                        type = 2,
-                        name = getString(R.string.prefer_dub),
-                        desc = getString(R.string.prefer_dub_desc),
-                        icon = R.drawable.ic_round_audiotrack_24,
-                        isChecked = PrefManager.getVal(PrefName.SettingsPreferDub),
-                        switch = { isChecked, _ ->
-                            PrefManager.setVal(PrefName.SettingsPreferDub, isChecked)
-                        }
-                    ),
-                    Settings(
-                        type = 2,
-                        name = getString(R.string.show_yt),
-                        desc = getString(R.string.show_yt_desc),
-                        icon = R.drawable.ic_round_play_circle_24,
-                        isChecked = PrefManager.getVal(PrefName.ShowYtButton),
-                        switch = { isChecked, _ ->
-                            PrefManager.setVal(PrefName.ShowYtButton, isChecked)
-                        }
-                    ),
-                    Settings(
-                        type = 2,
-                        name = getString(R.string.include_list),
-                        desc = getString(R.string.include_list_anime_desc),
-                        icon = R.drawable.view_list_24,
-                        isChecked = PrefManager.getVal(PrefName.IncludeAnimeList),
-                        switch = { isChecked, _ ->
-                            PrefManager.setVal(PrefName.IncludeAnimeList, isChecked)
-                            restartApp()
-                        }
-                    ),
-                ),
+                    }
+                    onSwitch(AnimeDefinitions.includeList) { restartApp() }
+                },
                 highlightKey = highlightKey
             )
             settingsRecyclerView.apply {
