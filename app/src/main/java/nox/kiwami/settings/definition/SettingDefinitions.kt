@@ -17,7 +17,9 @@ object SettingDefinitions {
             NotificationDefinitions.all,
             AccountDefinitions.all,
             LinkingDefinitions.all,
-            AboutDefinitions.all
+            AboutDefinitions.all,
+            DataDefinitions.all,
+            QuickLoadDefinitions.all
         ).flatten()
     }
 
