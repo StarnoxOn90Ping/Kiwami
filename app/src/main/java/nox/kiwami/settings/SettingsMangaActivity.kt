@@ -14,6 +14,9 @@ import nox.kiwami.initActivity
 import nox.kiwami.media.MediaType
 import nox.kiwami.navBarHeight
 import nox.kiwami.restartApp
+import nox.kiwami.settings.definition.MangaDefinitions
+import nox.kiwami.settings.definition.SettingRows
+import nox.kiwami.settings.definition.SettingsPage
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.statusBarHeight
@@ -64,87 +67,44 @@ class SettingsMangaActivity : AppCompatActivity() {
 
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
             settingsRecyclerView.adapter = SettingsAdapter(
-                arrayListOf(
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.reader_settings),
-                        desc = getString(R.string.reader_settings_desc),
-                        icon = R.drawable.ic_round_reader_settings,
-                        onClick = {
-                            startActivity(Intent(context, ReaderSettingsActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.default_manga_extension),
-                        desc = DefaultSourceDialog.summary(context, false),
-                        icon = R.drawable.ic_extension,
-                        onClick = { item ->
-                            DefaultSourceDialog.show(context, false) {
-                                item.settingsDesc.text = DefaultSourceDialog.summary(context, false)
+                SettingRows.build(context, SettingsPage.MANGA) {
+                    onClick(MangaDefinitions.readerSettings) {
+                        startActivity(Intent(context, ReaderSettingsActivity::class.java))
+                    }
+                    description(MangaDefinitions.defaultMangaExtension) {
+                        DefaultSourceDialog.summary(context, false)
+                    }
+                    onClick(MangaDefinitions.defaultMangaExtension) { item ->
+                        DefaultSourceDialog.show(context, false) {
+                            item.settingsDesc.text = DefaultSourceDialog.summary(context, false)
+                        }
+                    }
+                    onClick(MangaDefinitions.purgeMangaDownloads) {
+                        context.customAlertDialog().apply {
+                            setTitle(R.string.purge_manga_downloads)
+                            setMessage(R.string.purge_confirm, getString(R.string.manga))
+                            setPosButton(R.string.yes, onClick = {
+                                val downloadsManager = Injekt.get<DownloadsManager>()
+                                downloadsManager.purgeDownloads(MediaType.MANGA)
+                            })
+                            setNegButton(R.string.no)
+                            show()
+                        }
+                    }
+                    onClick(MangaDefinitions.purgeNovelDownloads) {
+                        context.customAlertDialog().apply {
+                            setTitle(R.string.purge_novel_downloads)
+                            setMessage(R.string.purge_confirm, getString(R.string.novels))
+                            setPosButton(R.string.yes) {
+                                val downloadsManager = Injekt.get<DownloadsManager>()
+                                downloadsManager.purgeDownloads(MediaType.NOVEL)
                             }
+                            setNegButton(R.string.no)
+                            show()
                         }
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.purge_manga_downloads),
-                        desc = getString(R.string.purge_manga_downloads_desc),
-                        icon = R.drawable.ic_round_delete_forever_24,
-                        onClick = {
-                            context.customAlertDialog().apply {
-                                setTitle(R.string.purge_manga_downloads)
-                                setMessage(R.string.purge_confirm, getString(R.string.manga))
-                                setPosButton(R.string.yes, onClick = {
-                                    val downloadsManager = Injekt.get<DownloadsManager>()
-                                    downloadsManager.purgeDownloads(MediaType.MANGA)
-                                })
-                                setNegButton(R.string.no)
-                                show()
-                            }
-                        }
-
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.purge_novel_downloads),
-                        desc = getString(R.string.purge_novel_downloads_desc),
-                        icon = R.drawable.ic_round_delete_forever_24,
-                        onClick = {
-                            context.customAlertDialog().apply {
-                                setTitle(R.string.purge_novel_downloads)
-                                setMessage(R.string.purge_confirm, getString(R.string.novels))
-                                setPosButton(R.string.yes) {
-                                    val downloadsManager = Injekt.get<DownloadsManager>()
-                                    downloadsManager.purgeDownloads(MediaType.NOVEL)
-                                }
-                                setNegButton(R.string.no)
-                                show()
-                            }
-                        }
-                    ),
-                    Settings(
-                        type = 2,
-                        name = getString(R.string.smart_download_manga),
-                        desc = getString(R.string.smart_download_manga_desc),
-                        icon = R.drawable.ic_download_24,
-                        isChecked = PrefManager.getVal(PrefName.SmartDownloadManga),
-                        switch = { isChecked, _ ->
-                            PrefManager.setVal(PrefName.SmartDownloadManga, isChecked)
-                        }
-                    ),
-                    Settings(
-                        type = 2,
-                        name = getString(R.string.include_list),
-                        desc = getString(R.string.include_list_desc),
-                        icon = R.drawable.view_list_24,
-                        isChecked = PrefManager.getVal(PrefName.IncludeMangaList),
-                        switch = { isChecked, _ ->
-                            PrefManager.setVal(PrefName.IncludeMangaList, isChecked)
-                            restartApp()
-                        }
-                    ),
-                ),
+                    }
+                    onSwitch(MangaDefinitions.includeList) { restartApp() }
+                },
                 highlightKey = highlightKey
             )
             settingsRecyclerView.apply {
