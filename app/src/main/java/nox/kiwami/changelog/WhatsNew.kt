@@ -10,7 +10,6 @@ import nox.kiwami.settings.saving.PrefName
 
 object WhatsNew {
     private const val SHOW_DELAY_MS = 1500L
-    private const val BUNDLED_FILE = "whats_new.md"
 
     suspend fun maybeShow(activity: FragmentActivity) {
         val current = ChangelogParser.baseVersion(BuildConfig.VERSION_NAME)
@@ -24,10 +23,9 @@ object WhatsNew {
         }
 
         delay(SHOW_DELAY_MS)
-        val summary = bundledSummary(activity, current)
-            ?: ChangelogRepository.load(activity)
-                ?.firstOrNull { it.version == current && it.summary.isNotBlank() }
-                ?.summary
+        val summary = ChangelogRepository.load(activity)
+            ?.firstOrNull { it.version == current && it.summary.isNotBlank() }
+            ?.summary
         if (summary.isNullOrBlank()) return
 
         PrefManager.setVal(PrefName.LastSeenVersion, current)
@@ -35,22 +33,6 @@ object WhatsNew {
             if (activity.isFinishing || activity.isDestroyed) return@withContext
             show(activity, current, summary)
         }
-    }
-
-    private fun bundledSummary(activity: FragmentActivity, current: String): String? = try {
-        val text = activity.assets.open(BUNDLED_FILE).bufferedReader().use { it.readText() }
-        val block = StringBuilder()
-        var inBlock = false
-        text.lines().forEach { line ->
-            if (line.startsWith("## ")) {
-                inBlock = line.removePrefix("## ").trim() == current
-            } else if (inBlock) {
-                block.appendLine(line)
-            }
-        }
-        block.toString().trim().takeIf { it.isNotEmpty() }
-    } catch (e: Exception) {
-        null
     }
 
     private fun show(activity: FragmentActivity, version: String, summary: String) {
