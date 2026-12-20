@@ -1,8 +1,10 @@
 package nox.kiwami.settings.definition
 
+import nox.kiwami.BuildConfig
 import nox.kiwami.R
 import nox.kiwami.changelog.ChangelogActivity
 import nox.kiwami.settings.FAQActivity
+import nox.kiwami.settings.saving.PrefName
 
 object AboutDefinitions {
     val faq = SettingDefinition(
@@ -25,11 +27,41 @@ object AboutDefinitions {
         target = ChangelogActivity::class.java
     )
 
+    val checkAppUpdates = SettingDefinition(
+        id = "about.check_app_updates",
+        title = R.string.check_app_updates,
+        desc = R.string.check_app_updates_desc,
+        icon = R.drawable.ic_download_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.ABOUT,
+        key = PrefName.CheckUpdate,
+        isAvailable = { !BuildConfig.FLAVOR.contains("fdroid") }
+    )
+
+    val logToFile = SettingDefinition(
+        id = "about.log_to_file",
+        title = R.string.log_to_file,
+        desc = R.string.logging_warning,
+        icon = R.drawable.ic_round_bug_report_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.ABOUT,
+        key = PrefName.LogToFile
+    )
+
     val devs = SettingDefinition(
         id = "about.devs",
         title = R.string.devs,
         desc = R.string.devs_desc,
         icon = R.drawable.ic_round_code_24,
+        type = SettingType.ACTION,
+        page = SettingsPage.ABOUT
+    )
+
+    val disclaimer = SettingDefinition(
+        id = "about.disclaimer",
+        title = R.string.disclaimer,
+        desc = R.string.disclaimer_desc,
+        icon = R.drawable.ic_round_info_24,
         type = SettingType.ACTION,
         page = SettingsPage.ABOUT
     )
@@ -46,7 +78,10 @@ object AboutDefinitions {
     val all = listOf(
         faq,
         changelog,
+        checkAppUpdates,
+        logToFile,
         devs,
+        disclaimer,
         privacyPolicy
     )
 }
