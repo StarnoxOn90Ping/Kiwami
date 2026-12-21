@@ -63,7 +63,6 @@ import nox.kiwami.settings.saving.internal.PreferenceKeystore
 import nox.kiwami.settings.saving.internal.PreferencePackager
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.ThemeSurface
-import nox.kiwami.util.AudioHelper
 import nox.kiwami.util.Logger
 import nox.kiwami.util.customAlertDialog
 import com.google.android.material.snackbar.BaseTransientBottomBar
@@ -441,10 +440,6 @@ class MainActivity : AppCompatActivity() {
         }
         lifecycleScope.launch(Dispatchers.IO) {
             nox.kiwami.changelog.WhatsNew.maybeShow(this@MainActivity)
-        }
-        if (PrefManager.getVal(PrefName.OC)) {
-            AudioHelper.run(this, R.raw.audio)
-            PrefManager.setVal(PrefName.OC, false)
         }
     }
 

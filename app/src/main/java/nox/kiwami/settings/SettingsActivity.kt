@@ -31,9 +31,7 @@ import nox.kiwami.databinding.ActivitySettingsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
-import nox.kiwami.setSafeOnClickListener
 import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.startMainActivity
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
@@ -49,8 +47,6 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     lateinit var binding: ActivitySettingsBinding
-    private var cursedCounter = 0
-    private var isOutdatedBuild = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,14 +60,6 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
         binding.apply {
             settingsVersion.apply {
                 text = getString(R.string.version_current, BuildConfig.VERSION_NAME)
-
-                setSafeOnClickListener {
-                    if (isOutdatedBuild) {
-                        openLinkInBrowser("https://github.com/StarnoxOn90Ping/Kiwami/releases/latest")
-                    } else {
-                        toggleOmegaCursed()
-                    }
-                }
 
                 setOnLongClickListener {
                     copyToClipboard(getDeviceInfo(), false)
@@ -245,14 +233,6 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
             .start()
     }
 
-    private fun toggleOmegaCursed() {
-        cursedCounter++
-        if (cursedCounter % 16 != 0) return
-        val oldVal: Boolean = PrefManager.getVal(PrefName.OC)
-        toast(if (oldVal) R.string.omega_freed else R.string.omega_cursed)
-        PrefManager.setVal(PrefName.OC, !oldVal)
-    }
-
     private fun checkIfOutdated() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -266,7 +246,9 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                                 R.string.version_current_outdated,
                                 BuildConfig.VERSION_NAME
                             )
-                            isOutdatedBuild = true
+                            binding.settingsVersion.setOnClickListener {
+                                openLinkInBrowser("https://github.com/StarnoxOn90Ping/Kiwami/releases/latest")
+                            }
                         }
                     }
                 }
