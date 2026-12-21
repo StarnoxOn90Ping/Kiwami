@@ -48,6 +48,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class SettingsActivity : AppCompatActivity() {
     lateinit var binding: ActivitySettingsBinding
     private var cursedCounter = 0
+    private var isOutdatedBuild = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +62,14 @@ class SettingsActivity : AppCompatActivity() {
         binding.apply {
             settingsVersion.apply {
                 text = getString(R.string.version_current, BuildConfig.VERSION_NAME)
+
+                setSafeOnClickListener {
+                    if (isOutdatedBuild) {
+                        openLinkInBrowser("https://github.com/StarnoxOn90Ping/Kiwami/releases/latest")
+                    } else {
+                        toggleOmegaCursed()
+                    }
+                }
 
                 setOnLongClickListener {
                     copyToClipboard(getDeviceInfo(), false)
@@ -242,6 +251,14 @@ class SettingsActivity : AppCompatActivity() {
             .start()
     }
 
+    private fun toggleOmegaCursed() {
+        cursedCounter++
+        if (cursedCounter % 16 != 0) return
+        val oldVal: Boolean = PrefManager.getVal(PrefName.OC)
+        toast(if (oldVal) R.string.omega_freed else R.string.omega_cursed)
+        PrefManager.setVal(PrefName.OC, !oldVal)
+    }
+
     private fun checkIfOutdated() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -255,9 +272,7 @@ class SettingsActivity : AppCompatActivity() {
                                 R.string.version_current_outdated,
                                 BuildConfig.VERSION_NAME
                             )
-                            binding.settingsVersion.setOnClickListener {
-                                openLinkInBrowser("https://github.com/StarnoxOn90Ping/Kiwami/releases/latest")
-                            }
+                            isOutdatedBuild = true
                         }
                     }
                 }
