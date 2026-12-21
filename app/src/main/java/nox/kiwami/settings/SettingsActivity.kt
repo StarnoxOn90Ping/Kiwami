@@ -12,6 +12,8 @@ import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.view.ViewGroup
 import androidx.activity.addCallback
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
@@ -93,137 +95,43 @@ class SettingsActivity : AppCompatActivity() {
 
             val mainAdapter = SettingsAdapter(
                 arrayListOf(
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.accounts),
-                        desc = getString(R.string.accounts_desc),
-                        icon = R.drawable.ic_settings_accounts,
-                        onClick = {
-                            startActivity(Intent(context, SettingsAccountActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.linking_settings),
-                        desc = getString(R.string.linking_settings_desc),
-                        icon = R.drawable.ic_settings_linking,
-                        onClick = {
-                            startActivity(Intent(context, LinkingSettingsActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.theme),
-                        desc = getString(R.string.theme_desc),
-                        icon = R.drawable.ic_settings_theme,
-                        onClick = {
-                            startActivity(Intent(context, SettingsThemeActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.ui_settings),
-                        desc = getString(R.string.ui_settings_desc),
-                        icon = R.drawable.ic_settings_ui,
-                        onClick = {
-                            startActivity(Intent(context, UserInterfaceSettingsActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.common),
-                        desc = getString(R.string.common_desc),
-                        icon = R.drawable.ic_settings_common,
-                        onClick = {
-                            startActivity(Intent(context, SettingsCommonActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.streak_settings),
-                        desc = getString(R.string.streak_settings_desc),
-                        icon = R.drawable.ic_settings_streak,
-                        onClick = {
-                            startActivity(Intent(context, StreakSettingsActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.label_data_storage),
-                        desc = getString(R.string.label_data_storage_desc),
-                        icon = R.drawable.ic_settings_data,
-                        onClick = {
-                            startActivity(Intent(context, nox.kiwami.settings.data.SettingsDataActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.quick_load),
-                        desc = getString(R.string.quick_load_desc),
-                        icon = R.drawable.ic_settings_quickload,
-                        onClick = {
-                            startActivity(Intent(context, QuickLoadSettingsActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.anime),
-                        desc = getString(R.string.anime_desc),
-                        icon = R.drawable.ic_settings_anime,
-                        onClick = {
-                            startActivity(Intent(context, SettingsAnimeActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.manga),
-                        desc = getString(R.string.manga_desc),
-                        icon = R.drawable.ic_settings_manga,
-                        onClick = {
-                            startActivity(Intent(context, SettingsMangaActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.addons),
-                        desc = getString(R.string.addons_desc),
-                        icon = R.drawable.ic_settings_addons,
-                        onClick = {
-                            startActivity(Intent(context, SettingsAddonActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.notifications),
-                        desc = getString(R.string.notifications_desc),
-                        icon = R.drawable.ic_settings_notifications,
-                        onClick = {
-                            startActivity(Intent(context, SettingsNotificationActivity::class.java))
-                        },
-                        isActivity = true
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.about),
-                        desc = getString(R.string.about_desc),
-                        icon = R.drawable.ic_settings_about,
-                        onClick = {
-                            startActivity(Intent(context, SettingsAboutActivity::class.java))
-                        },
-                        isActivity = true
-                    )
-                )
+                    sectionHeader(R.string.settings_group_library),
+                    pageRow(R.string.accounts, R.string.accounts_desc, R.drawable.ic_settings_accounts, SettingsAccountActivity::class.java),
+                    pageRow(R.string.linking_settings, R.string.linking_settings_desc, R.drawable.ic_settings_linking, LinkingSettingsActivity::class.java),
+                    pageRow(R.string.settings_library_title, R.string.settings_library_desc, R.drawable.ic_round_library_books_24, SettingsCommonActivity::class.java),
+
+                    sectionHeader(R.string.settings_group_appearance),
+                    pageRow(R.string.theme, R.string.theme_desc, R.drawable.ic_settings_theme, SettingsThemeActivity::class.java),
+                    pageRow(R.string.ui_settings, R.string.ui_settings_desc, R.drawable.ic_settings_ui, UserInterfaceSettingsActivity::class.java),
+
+                    sectionHeader(R.string.settings_group_watching),
+                    pageRow(R.string.anime, R.string.anime_desc, R.drawable.ic_settings_anime, SettingsAnimeActivity::class.java),
+                    pageRow(R.string.player_settings, R.string.player_settings_desc, R.drawable.ic_round_video_settings_24, PlayerSettingsActivity::class.java),
+
+                    sectionHeader(R.string.settings_group_reading),
+                    pageRow(R.string.manga, R.string.manga_desc, R.drawable.ic_settings_manga, SettingsMangaActivity::class.java),
+                    pageRow(R.string.reader_settings, R.string.reader_settings_desc, R.drawable.ic_round_reader_settings, ReaderSettingsActivity::class.java),
+
+                    sectionHeader(R.string.settings_group_downloads),
+                    pageRow(R.string.label_data_storage, R.string.label_data_storage_desc, R.drawable.ic_settings_data, nox.kiwami.settings.data.SettingsDataActivity::class.java),
+                    pageRow(R.string.quick_load, R.string.quick_load_desc, R.drawable.ic_settings_quickload, QuickLoadSettingsActivity::class.java),
+
+                    sectionHeader(R.string.notifications),
+                    pageRow(R.string.notifications, R.string.notifications_desc, R.drawable.ic_settings_notifications, SettingsNotificationActivity::class.java),
+
+                    sectionHeader(R.string.settings_group_privacy),
+                    pageRow(R.string.settings_privacy_title, R.string.settings_privacy_desc, R.drawable.ic_round_lock_24, SettingsCommonActivity::class.java),
+
+                    sectionHeader(R.string.addons),
+                    pageRow(R.string.addons, R.string.addons_desc, R.drawable.ic_settings_addons, SettingsAddonActivity::class.java),
+
+                    sectionHeader(R.string.streak_settings),
+                    pageRow(R.string.streak_settings, R.string.streak_settings_desc, R.drawable.ic_settings_streak, StreakSettingsActivity::class.java),
+
+                    sectionHeader(R.string.about),
+                    pageRow(R.string.about, R.string.about_desc, R.drawable.ic_settings_about, SettingsAboutActivity::class.java)
+                ),
+                grouped = true
             )
 
             val searchAdapter = nox.kiwami.settings.search.SettingsSearchAdapter(emptyList())
@@ -301,6 +209,27 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun sectionHeader(@StringRes title: Int) = Settings(
+        type = 3,
+        name = getString(title),
+        desc = "",
+        icon = 0
+    )
+
+    private fun pageRow(
+        @StringRes title: Int,
+        @StringRes desc: Int,
+        @DrawableRes icon: Int,
+        target: Class<*>
+    ) = Settings(
+        type = 1,
+        name = getString(title),
+        desc = getString(desc),
+        icon = icon,
+        onClick = { startActivity(Intent(this, target)) },
+        isActivity = true
+    )
 
     private fun popLogo(view: View) {
         view.scaleX = 0.7f
