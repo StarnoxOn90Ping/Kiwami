@@ -56,15 +56,31 @@
                     android:text="@string/settings"
                     android:textSize="28sp" />
 
-                <ImageView
-                    android:id="@+id/settingsLogo"
+                <FrameLayout
                     android:layout_width="72dp"
                     android:layout_height="72dp"
                     android:layout_gravity="bottom"
                     android:layout_marginEnd="20dp"
-                    android:layout_marginBottom="20dp"
-                    app:srcCompat="@drawable/kiwami_icon_round"
-                    tools:ignore="ContentDescription" />
+                    android:layout_marginBottom="20dp">
+
+                    <ImageView
+                        android:id="@+id/settingsLogo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/profile_images_edit"
+                        app:srcCompat="@drawable/kiwami_icon_round" />
+
+                    <ImageView
+                        android:id="@+id/settingsProfileEdit"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="bottom|start"
+                        android:background="@drawable/bg_profile_edit_badge"
+                        android:contentDescription="@string/profile_images_edit"
+                        android:padding="5dp"
+                        app:srcCompat="@drawable/ic_profile_edit"
+                        app:tint="?attr/colorOnPrimary" />
+                </FrameLayout>
 
             </LinearLayout>
 
