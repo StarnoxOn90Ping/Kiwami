@@ -18,9 +18,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.bumptech.glide.Glide
 import nox.kiwami.BuildConfig
 import nox.kiwami.Mapper
 import nox.kiwami.R
+import nox.kiwami.connections.anilist.Anilist
+import nox.kiwami.settings.profile.LocalProfileImages
+import nox.kiwami.settings.profile.ProfileImageSheet
 import nox.kiwami.client
 import nox.kiwami.copyToClipboard
 import nox.kiwami.databinding.ActivitySettingsBinding
@@ -43,7 +47,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     lateinit var binding: ActivitySettingsBinding
     private var cursedCounter = 0
     private var isOutdatedBuild = false
@@ -189,8 +193,24 @@ class SettingsActivity : AppCompatActivity() {
             }
 
 
+            loadProfileImage()
             popLogo(settingsLogo)
+            val openProfileSheet = View.OnClickListener {
+                ProfileImageSheet().show(supportFragmentManager, "profile_images")
+            }
+            settingsLogo.setOnClickListener(openProfileSheet)
+            settingsProfileEdit.setOnClickListener(openProfileSheet)
         }
+    }
+
+    override fun onProfileImagesChanged() {
+        loadProfileImage()
+    }
+
+    private fun loadProfileImage() {
+        val custom = LocalProfileImages.get(this, LocalProfileImages.Kind.AVATAR)
+        val source: Any = custom ?: Anilist.avatar ?: R.drawable.kiwami_icon_round
+        Glide.with(this).load(source).circleCrop().into(binding.settingsLogo)
     }
 
     private fun sectionHeader(@StringRes title: Int) = Settings(
