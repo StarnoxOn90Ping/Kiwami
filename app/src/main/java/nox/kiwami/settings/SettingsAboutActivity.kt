@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.R
 import nox.kiwami.changelog.ChangelogActivity
@@ -15,6 +16,7 @@ import nox.kiwami.client
 import nox.kiwami.databinding.ActivitySettingsAboutBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
+import nox.kiwami.others.AppUpdater
 import nox.kiwami.ui.CustomBottomDialog
 import nox.kiwami.restartApp
 import nox.kiwami.settings.definition.AboutDefinitions
@@ -53,6 +55,11 @@ class SettingsAboutActivity : AppCompatActivity() {
                     }
                     onClick(AboutDefinitions.changelog) {
                         startActivity(Intent(context, ChangelogActivity::class.java))
+                    }
+                    onClick(AboutDefinitions.checkForUpdates) {
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            AppUpdater.check(this@SettingsAboutActivity, true)
+                        }
                     }
                     onSwitch(AboutDefinitions.logToFile) {
                         Logger.clearLog()

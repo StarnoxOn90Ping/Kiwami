@@ -38,6 +38,16 @@ object AboutDefinitions {
         isAvailable = { !BuildConfig.FLAVOR.contains("fdroid") }
     )
 
+    val checkForUpdates = SettingDefinition(
+        id = "about.check_for_updates",
+        title = R.string.settings_update_now_title,
+        desc = R.string.settings_update_now_desc,
+        icon = R.drawable.ic_round_refresh_24,
+        type = SettingType.ACTION,
+        page = SettingsPage.ABOUT,
+        isAvailable = { !BuildConfig.FLAVOR.contains("fdroid") }
+    )
+
     val logToFile = SettingDefinition(
         id = "about.log_to_file",
         title = R.string.log_to_file,
@@ -79,6 +89,7 @@ object AboutDefinitions {
         faq,
         changelog,
         checkAppUpdates,
+        checkForUpdates,
         logToFile,
         devs,
         disclaimer,
