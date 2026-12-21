@@ -53,7 +53,7 @@ class SettingsAdapter(
 
     private fun applyTile(icon: View, layoutRoot: View) {
         val primary = MaterialColors.getColor(
-            icon, com.google.android.material.R.attr.colorPrimary
+            icon, androidx.appcompat.R.attr.colorPrimary
         )
         icon.background = GradientDrawable().apply {
             setColor(ColorUtils.setAlphaComponent(primary, 46))
