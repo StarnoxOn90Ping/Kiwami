@@ -27,11 +27,9 @@ import nox.kiwami.databinding.ActivitySettingsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
-import nox.kiwami.others.AppUpdater
 import nox.kiwami.setSafeOnClickListener
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.snackString
 import nox.kiwami.startMainActivity
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
@@ -192,30 +190,6 @@ class SettingsActivity : AppCompatActivity() {
 
 
             popLogo(settingsLogo)
-            val array = resources.getStringArray(R.array.tips)
-
-            settingsLogo.setOnLongClickListener {
-                lifecycleScope.launch(Dispatchers.IO) {
-                    AppUpdater.check(this@SettingsActivity, true)
-                }
-                true
-            }
-            settingsLogo.setSafeOnClickListener {
-                cursedCounter++
-                popLogo(settingsLogo)
-                if (cursedCounter % 16 == 0) {
-                    val oldVal: Boolean = PrefManager.getVal(PrefName.OC)
-                    if (!oldVal) {
-                        toast(R.string.omega_cursed)
-                    } else {
-                        toast(R.string.omega_freed)
-                    }
-                    PrefManager.setVal(PrefName.OC, !oldVal)
-                } else {
-                    snackString(array[(Math.random() * array.size).toInt()], context)
-                }
-
-            }
         }
     }
 
