@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_images_title">Profile</string>
+    <string name="profile_images_choose_picture">Choose profile picture</string>
+    <string name="profile_images_choose_banner">Choose banner</string>
+    <string name="profile_images_reset">Reset to default</string>
+    <string name="profile_images_disclaimer">Local only. Your picture and banner are saved on this device. They are never uploaded to AniList, MAL or any other tracker.</string>
+    <string name="profile_images_updated">Image updated</string>
+    <string name="profile_images_failed">Couldn\'t use that image</string>
+    <string name="profile_images_edit">Edit profile picture</string>
+</resources>
