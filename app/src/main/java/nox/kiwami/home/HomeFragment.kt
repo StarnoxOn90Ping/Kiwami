@@ -58,6 +58,7 @@ import nox.kiwami.setSafeOnClickListener
 import nox.kiwami.setSlideIn
 import nox.kiwami.setSlideUp
 import nox.kiwami.settings.SettingsDialogFragment
+import nox.kiwami.settings.profile.LocalProfileImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefManager.asLiveBool
 import nox.kiwami.settings.saving.PrefName
@@ -82,6 +83,7 @@ class HomeFragment : Fragment() {
     private var pillController: InfoPillController? = null
     private var slotController: HomeSlotController? = null
     private var lastStatsFetch = 0L
+    private var reloadProfile: (() -> Unit)? = null
 
     // The header totals are fetched on every refresh and again in onResume, which fires right
     // after the first refresh at launch. Skip the second one if it follows closely.
@@ -187,7 +189,9 @@ class HomeFragment : Fragment() {
             Logger.log("Loading HomeFragment")
             if (activity != null && _binding != null) viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
                 val currentBinding = _binding ?: return@launch
-                val avatarUrl = when {
+                val avatarUrl = LocalProfileImages.get(
+                    currentBinding.root.context, LocalProfileImages.Kind.AVATAR
+                )?.absolutePath ?: when {
                     TrackerAccounts.anilistConnected -> Anilist.avatar
                     TrackerAccounts.malConnected -> MalProfile.picture
                     else -> Anilist.avatar
@@ -218,9 +222,12 @@ class HomeFragment : Fragment() {
 
                 currentBinding.homeUserBg.visibility = View.GONE
                 currentBinding.homeUserBgNoKen.visibility = View.VISIBLE
-                if (shownBanner == null || shownBanner != Anilist.bg) {
-                    shownBanner = Anilist.bg
-                    loadClearBanner(currentBinding.homeUserBgNoKen, Anilist.bg)
+                val bannerSource = LocalProfileImages.get(
+                    currentBinding.root.context, LocalProfileImages.Kind.BANNER
+                )?.absolutePath ?: Anilist.bg
+                if (shownBanner == null || shownBanner != bannerSource) {
+                    shownBanner = bannerSource
+                    loadClearBanner(currentBinding.homeUserBgNoKen, bannerSource)
                 }
                 currentBinding.homeUserDataProgressBar.visibility = View.GONE
 
@@ -319,6 +326,7 @@ class HomeFragment : Fragment() {
             Refresh.activity[1]!!.postValue(true)
         }
 
+        reloadProfile = { load() }
         load()
         model.getListImages().observe(viewLifecycleOwner) {
             if (it.isNotEmpty()) {
@@ -805,6 +813,7 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) { model.refreshIfDirty() }
         }
         if (_binding != null) {
+            reloadProfile?.invoke()
             binding.homeNotificationCount.isVisible = Anilist.unreadNotificationCount > 0
                     && PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot) == true
             binding.homeNotificationCount.text = Anilist.unreadNotificationCount.toString()

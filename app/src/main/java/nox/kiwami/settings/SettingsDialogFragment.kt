@@ -30,6 +30,7 @@ import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.profile.activity.FeedActivity
 import nox.kiwami.profile.notification.NotificationActivity
 import nox.kiwami.setSafeOnClickListener
+import nox.kiwami.settings.profile.LocalProfileImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.startMainActivity
@@ -112,6 +113,25 @@ class SettingsDialogFragment : BottomSheetDialogFragment() {
             anilist -> showAnilist(mal)
             mal -> showMal()
             else -> showGuest()
+        }
+        applyCustomImages()
+    }
+
+    private fun applyCustomImages() {
+        val context = requireContext()
+        val avatar = LocalProfileImages.get(context, LocalProfileImages.Kind.AVATAR)
+        val banner = LocalProfileImages.get(context, LocalProfileImages.Kind.BANNER)
+        with(binding) {
+            if (avatar != null) {
+                settingsUserAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+                settingsUserAvatar.loadImage(avatar.absolutePath)
+            }
+            if (banner != null) {
+                settingsBanner.isVisible = true
+                settingsBannerScrim.isVisible = true
+                settingsBanner.scaleType = ImageView.ScaleType.CENTER_CROP
+                settingsBanner.loadImage(banner.absolutePath)
+            }
         }
     }
 
