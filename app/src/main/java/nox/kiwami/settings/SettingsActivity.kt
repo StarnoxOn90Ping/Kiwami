@@ -1,6 +1,7 @@
 package nox.kiwami.settings
 
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.os.Build.BRAND
 import android.os.Build.DEVICE
 import android.os.Build.SUPPORTED_ABIS
@@ -15,10 +16,16 @@ import androidx.activity.addCallback
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.textfield.TextInputLayout
 import nox.kiwami.BuildConfig
 import nox.kiwami.Mapper
 import nox.kiwami.R
@@ -28,6 +35,7 @@ import nox.kiwami.settings.profile.ProfileImageSheet
 import nox.kiwami.client
 import nox.kiwami.copyToClipboard
 import nox.kiwami.databinding.ActivitySettingsBinding
+import nox.kiwami.databinding.ItemSettingsShortcutBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
@@ -35,6 +43,7 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.startMainActivity
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
+import nox.kiwami.toPx
 import nox.kiwami.toast
 import nox.kiwami.util.Logger
 import kotlinx.coroutines.Dispatchers
@@ -68,10 +77,9 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                 }
             }
             checkIfOutdated()
-            settingsContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = statusBarHeight
-                bottomMargin = navBarHeight
-            }
+            setupInsets()
+            styleHeader()
+            buildShortcuts()
 
             onBackPressedDispatcher.addCallback(context) {
                 if (settingsSearchBarText.text?.isNotBlank() == true) {
@@ -84,51 +92,34 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                 }
             }
 
-            settingsBack.setOnClickListener {
+            val goBack = View.OnClickListener {
                 if (settingsSearchBarText.text?.isNotBlank() == true) {
                     settingsSearchBarText.setText("")
                 } else {
                     onBackPressedDispatcher.onBackPressed()
                 }
             }
+            settingsBack.setOnClickListener(goBack)
+            settingsResultsBack.setOnClickListener(goBack)
 
             val mainAdapter = SettingsAdapter(
                 arrayListOf(
-                    sectionHeader(R.string.settings_group_library),
-                    pageRow(R.string.accounts, R.string.accounts_desc, R.drawable.ic_settings_accounts, SettingsAccountActivity::class.java),
-                    pageRow(R.string.linking_settings, R.string.linking_settings_desc, R.drawable.ic_settings_linking, LinkingSettingsActivity::class.java),
+                    pageRow(R.string.linking_settings, R.string.settings_short_linking, R.drawable.ic_settings_linking, LinkingSettingsActivity::class.java),
                     pageRow(R.string.settings_library_title, R.string.settings_library_desc, R.drawable.ic_round_library_books_24, SettingsCommonActivity::class.java),
-
-                    sectionHeader(R.string.settings_group_appearance),
-                    pageRow(R.string.theme, R.string.theme_desc, R.drawable.ic_settings_theme, SettingsThemeActivity::class.java),
-                    pageRow(R.string.ui_settings, R.string.ui_settings_desc, R.drawable.ic_settings_ui, UserInterfaceSettingsActivity::class.java),
-
-                    sectionHeader(R.string.settings_group_watching),
-                    pageRow(R.string.anime, R.string.anime_desc, R.drawable.ic_settings_anime, SettingsAnimeActivity::class.java),
-                    pageRow(R.string.player_settings, R.string.player_settings_desc, R.drawable.ic_round_video_settings_24, PlayerSettingsActivity::class.java),
-
-                    sectionHeader(R.string.settings_group_reading),
-                    pageRow(R.string.manga, R.string.manga_desc, R.drawable.ic_settings_manga, SettingsMangaActivity::class.java),
-                    pageRow(R.string.reader_settings, R.string.reader_settings_desc, R.drawable.ic_round_reader_settings, ReaderSettingsActivity::class.java),
-
-                    sectionHeader(R.string.settings_group_downloads),
-                    pageRow(R.string.label_data_storage, R.string.label_data_storage_desc, R.drawable.ic_settings_data, nox.kiwami.settings.data.SettingsDataActivity::class.java),
-                    pageRow(R.string.quick_load, R.string.quick_load_desc, R.drawable.ic_settings_quickload, QuickLoadSettingsActivity::class.java),
-
-                    sectionHeader(R.string.notifications),
-                    pageRow(R.string.notifications, R.string.notifications_desc, R.drawable.ic_settings_notifications, SettingsNotificationActivity::class.java),
-
-                    sectionHeader(R.string.settings_group_privacy),
+                    spacer(),
+                    pageRow(R.string.ui_settings, R.string.settings_short_ui, R.drawable.ic_settings_ui, UserInterfaceSettingsActivity::class.java),
+                    spacer(),
+                    pageRow(R.string.anime, R.string.settings_short_anime, R.drawable.ic_settings_anime, SettingsAnimeActivity::class.java),
+                    pageRow(R.string.manga, R.string.settings_short_manga, R.drawable.ic_settings_manga, SettingsMangaActivity::class.java),
+                    pageRow(R.string.reader_settings, R.string.settings_short_reader, R.drawable.ic_round_reader_settings, ReaderSettingsActivity::class.java),
+                    spacer(),
+                    pageRow(R.string.quick_load, R.string.settings_short_quick_load, R.drawable.ic_settings_quickload, QuickLoadSettingsActivity::class.java),
                     pageRow(R.string.settings_privacy_title, R.string.settings_privacy_desc, R.drawable.ic_round_lock_24, SettingsCommonActivity::class.java),
-
-                    sectionHeader(R.string.addons),
-                    pageRow(R.string.addons, R.string.addons_desc, R.drawable.ic_settings_addons, SettingsAddonActivity::class.java),
-
-                    sectionHeader(R.string.streak_settings),
-                    pageRow(R.string.streak_settings, R.string.streak_settings_desc, R.drawable.ic_settings_streak, StreakSettingsActivity::class.java),
-
-                    sectionHeader(R.string.about),
-                    pageRow(R.string.about, R.string.about_desc, R.drawable.ic_settings_about, SettingsAboutActivity::class.java)
+                    spacer(),
+                    pageRow(R.string.notifications, R.string.settings_short_notifications, R.drawable.ic_settings_notifications, SettingsNotificationActivity::class.java),
+                    pageRow(R.string.addons, R.string.settings_short_addons, R.drawable.ic_settings_addons, SettingsAddonActivity::class.java),
+                    pageRow(R.string.streak_settings, R.string.settings_short_streaks, R.drawable.ic_settings_streak, StreakSettingsActivity::class.java),
+                    pageRow(R.string.about, R.string.settings_short_about, R.drawable.ic_settings_about, SettingsAboutActivity::class.java)
                 ),
                 grouped = true
             )
@@ -152,11 +143,19 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                             settingsRecyclerView.adapter = searchAdapter
                             settingsRecyclerView.visibility = View.VISIBLE
                             settingsEmptyLayout.visibility = View.GONE
+                            settingsResultsTitle.text = resources.getQuantityString(
+                                R.plurals.settings_results_count, results.size, results.size
+                            )
                         } else {
                             settingsRecyclerView.visibility = View.GONE
                             settingsEmptyLayout.visibility = View.VISIBLE
+                            settingsResultsTitle.setText(R.string.no_settings_found)
                         }
                         settingsFooterLayout.visibility = View.GONE
+                        settingsHeaderGroup.visibility = View.GONE
+                        settingsResultsBar.visibility = View.VISIBLE
+                        settingsScroll.updatePadding(top = statusBarHeight + 58.toPx)
+                        settingsSearchBar.endIconMode = TextInputLayout.END_ICON_CUSTOM
                         settingsSearchBar.setEndIconDrawable(R.drawable.ic_round_close_24)
                         settingsSearchBar.setEndIconOnClickListener {
                             settingsSearchBarText.setText("")
@@ -166,9 +165,12 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                         settingsRecyclerView.visibility = View.VISIBLE
                         settingsEmptyLayout.visibility = View.GONE
                         settingsFooterLayout.visibility = View.VISIBLE
-                        settingsSearchBar.setEndIconDrawable(R.drawable.ic_round_search_24)
-                        settingsSearchBar.setEndIconOnClickListener(null)
+                        settingsHeaderGroup.visibility = View.VISIBLE
+                        settingsResultsBar.visibility = View.GONE
+                        settingsScroll.updatePadding(top = 0)
+                        settingsSearchBar.endIconMode = TextInputLayout.END_ICON_NONE
                     }
+                    settingsScroll.scrollTo(0, 0)
                 }
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
@@ -181,7 +183,7 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
             }
 
 
-            loadProfileImage()
+            bindProfile()
             popLogo(settingsLogo)
             val openProfileSheet = View.OnClickListener {
                 ProfileImageSheet().show(supportFragmentManager, "profile_images")
@@ -192,21 +194,131 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     }
 
     override fun onProfileImagesChanged() {
-        loadProfileImage()
+        bindProfile()
     }
+
+    private fun bindProfile() {
+        loadProfileImage()
+        loadBanner()
+        binding.settingsUserName.text =
+            Anilist.username?.takeIf { it.isNotBlank() } ?: getString(R.string.settings_guest)
+    }
+
+    private fun loadBanner() {
+        val banner = LocalProfileImages.get(this, LocalProfileImages.Kind.BANNER)
+        if (banner != null) {
+            Glide.with(this).load(banner).centerCrop().into(binding.settingsBanner)
+        } else {
+            Glide.with(this).clear(binding.settingsBanner)
+            binding.settingsBanner.setImageDrawable(defaultBanner())
+        }
+    }
+
+    private fun themeColor(attr: Int): Int = MaterialColors.getColor(binding.root, attr)
+
+    private fun defaultBanner(): GradientDrawable {
+        val background = themeColor(android.R.attr.colorBackground)
+        val primary = themeColor(androidx.appcompat.R.attr.colorPrimary)
+        return GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                ColorUtils.blendARGB(background, primary, 0.4f),
+                ColorUtils.blendARGB(background, primary, 0.14f),
+                background
+            )
+        )
+    }
+
+    private fun styleHeader() {
+        val background = themeColor(android.R.attr.colorBackground)
+        binding.apply {
+            settingsBannerFade.background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(background, 90),
+                    ColorUtils.setAlphaComponent(background, 0),
+                    background
+                )
+            )
+            settingsBack.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(ColorUtils.setAlphaComponent(background, 140))
+            }
+            settingsAvatarRing.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(background)
+            }
+            settingsBottomFade.background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(ColorUtils.setAlphaComponent(background, 0), background)
+            )
+            SettingsCardStyle.card(settingsShortcuts, top = true, bottom = true)
+        }
+    }
+
+    private fun buildShortcuts() {
+        val container = binding.settingsShortcuts
+        container.removeAllViews()
+        val items = listOf(
+            Triple(R.string.settings_shortcut_accounts, R.drawable.ic_settings_accounts, SettingsAccountActivity::class.java),
+            Triple(R.string.settings_shortcut_theme, R.drawable.ic_settings_theme, SettingsThemeActivity::class.java),
+            Triple(R.string.settings_shortcut_player, R.drawable.ic_round_video_settings_24, PlayerSettingsActivity::class.java),
+            Triple(R.string.settings_shortcut_downloads, R.drawable.ic_settings_data, nox.kiwami.settings.data.SettingsDataActivity::class.java)
+        )
+        items.forEach { (label, icon, target) ->
+            val item = ItemSettingsShortcutBinding.inflate(layoutInflater, container, false)
+            item.shortcutLabel.setText(label)
+            item.shortcutIcon.setImageResource(icon)
+            item.shortcutIcon.imageTintList =
+                android.content.res.ColorStateList.valueOf(themeColor(androidx.appcompat.R.attr.colorPrimary))
+            SettingsCardStyle.tile(item.shortcutIcon, true)
+            item.root.setOnClickListener { startActivity(Intent(this, target)) }
+            container.addView(item.root)
+        }
+    }
+
+    private fun setupInsets() {
+        binding.apply {
+            settingsBannerBox.updateLayoutParams<ViewGroup.LayoutParams> {
+                height = 128.toPx + statusBarHeight
+            }
+            settingsBack.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = statusBarHeight + 8.toPx
+            }
+            settingsResultsBar.updatePadding(top = statusBarHeight + 8.toPx)
+            applyBottomInset(0)
+            ViewCompat.setOnApplyWindowInsetsListener(settingsContainer) { _, insets ->
+                applyBottomInset(insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+                insets
+            }
+        }
+    }
+
+    private fun applyBottomInset(imeBottom: Int) {
+        val bottom = maxOf(navBarHeight, imeBottom)
+        binding.apply {
+            settingsSearchContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = bottom + 16.toPx
+            }
+            settingsBottomFade.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = imeBottom
+            }
+            settingsScroll.updatePadding(bottom = bottom + 112.toPx)
+        }
+    }
+
+    private fun spacer() = Settings(
+        type = 4,
+        name = "",
+        desc = "",
+        icon = 0
+    )
 
     private fun loadProfileImage() {
         val custom = LocalProfileImages.get(this, LocalProfileImages.Kind.AVATAR)
         val source: Any = custom ?: Anilist.avatar ?: R.drawable.kiwami_icon_round
         Glide.with(this).load(source).circleCrop().into(binding.settingsLogo)
     }
-
-    private fun sectionHeader(@StringRes title: Int) = Settings(
-        type = 3,
-        name = getString(title),
-        desc = "",
-        icon = 0
-    )
 
     private fun pageRow(
         @StringRes title: Int,
@@ -324,5 +436,6 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     override fun onResume() {
         ThemeManager(this).applyTheme()
         super.onResume()
+        bindProfile()
     }
 }

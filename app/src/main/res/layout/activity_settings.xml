@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/settingsContainer"
@@ -7,251 +7,293 @@
     android:layout_height="match_parent"
     tools:context=".settings.SettingsActivity">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?android:attr/colorBackground"
-        android:stateListAnimator="@null"
-        app:elevation="0dp"
-        app:liftOnScroll="false">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            app:layout_scrollFlags="scroll|enterAlways">
-
-            <androidx.cardview.widget.CardView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="32dp"
-                app:cardBackgroundColor="@color/nav_bg_inv"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp">
-
-                <ImageButton
-                    android:id="@+id/settingsBack"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:background="@color/nav_bg_inv"
-                    android:padding="16dp"
-                    app:srcCompat="@drawable/ic_round_arrow_back_ios_new_24"
-                    app:tint="?attr/colorOnBackground"
-                    tools:ignore="ContentDescription,SpeakableTextPresentCheck" />
-            </androidx.cardview.widget.CardView>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                tools:ignore="UseCompoundDrawables">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="32dp"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/poppins_bold"
-                    android:text="@string/settings"
-                    android:textSize="28sp" />
-
-                <FrameLayout
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:layout_gravity="bottom"
-                    android:layout_marginEnd="20dp"
-                    android:layout_marginBottom="20dp">
-
-                    <ImageView
-                        android:id="@+id/settingsLogo"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="@string/profile_images_edit"
-                        app:srcCompat="@drawable/kiwami_icon_round" />
-
-                    <ImageView
-                        android:id="@+id/settingsProfileEdit"
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:layout_gravity="bottom|end"
-                        android:background="@drawable/bg_profile_edit_badge"
-                        android:contentDescription="@string/profile_images_edit"
-                        android:padding="5dp"
-                        app:srcCompat="@drawable/ic_profile_edit"
-                        app:tint="?attr/colorOnPrimary" />
-                </FrameLayout>
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/settingsSearchContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginBottom="12dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/settingsSearchBar"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:textColorHint="?attr/colorOnSurfaceVariant"
-                    android:transitionName="@string/search"
-                    app:boxBackgroundColor="@color/nav_bg_inv"
-                    app:boxCornerRadiusBottomEnd="28dp"
-                    app:boxCornerRadiusBottomStart="28dp"
-                    app:boxCornerRadiusTopEnd="28dp"
-                    app:boxCornerRadiusTopStart="28dp"
-                    app:boxStrokeColor="?attr/colorPrimary"
-                    app:boxStrokeWidth="1.5dp"
-                    app:boxStrokeWidthFocused="2dp"
-                    app:endIconDrawable="@drawable/ic_round_search_24"
-                    app:endIconTint="?attr/colorPrimary"
-                    app:hintAnimationEnabled="true">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/settingsSearchBarText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:fontFamily="@font/poppins_bold"
-                        android:hint="@string/search_settings"
-                        android:imeOptions="actionSearch"
-                        android:inputType="text"
-                        android:padding="8dp"
-                        android:selectAllOnFocus="true"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textColorHint="?attr/colorOnSurfaceVariant"
-                        android:textSize="14sp"
-                        tools:ignore="LabelFor,TextContrastCheck" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-            </LinearLayout>
-    </com.google.android.material.appbar.AppBarLayout>
-
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/settingsScroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:clipToPadding="false"
+        android:paddingBottom="120dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginHorizontal="24dp"
-            android:animateLayoutChanges="true"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            tools:ignore="ContentDescription">
-
-            <nox.kiwami.FadingEdgeRecyclerView
-                android:id="@+id/settingsRecyclerView"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:nestedScrollingEnabled="false"
-                android:requiresFadingEdge="vertical"
-                tools:itemCount="5"
-                tools:listitem="@layout/item_settings" />
-
             <LinearLayout
-                android:id="@+id/settingsEmptyLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <ImageView
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:alpha="0.4"
-                    app:srcCompat="@drawable/ic_round_search_24"
-                    app:tint="?attr/colorPrimary"
-                    tools:ignore="ContentDescription" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:fontFamily="@font/poppins_bold"
-                    android:text="@string/no_settings_found"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:alpha="0.6"
-                    android:fontFamily="@font/poppins"
-                    android:text="@string/search_settings_no_results_desc"
-                    android:textAlignment="center"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/settingsFooterLayout"
+                android:id="@+id/settingsHeaderGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_gravity="center"
-                android:alpha="0.5"
-                android:gravity="center"
-                android:orientation="horizontal">
+                <FrameLayout
+                    android:id="@+id/settingsBannerBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="160dp">
 
-                <ImageView
-                    android:id="@+id/loginDiscord"
-                    android:layout_width="48dp"
-                    android:layout_height="64dp"
-                    android:layout_margin="8dp"
-                    android:padding="6dp"
-                    android:src="@drawable/ic_discord"
-                    app:tint="?attr/colorOnBackground"
-                    tools:ignore="ContentDescription" />
+                    <ImageView
+                        android:id="@+id/settingsBanner"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        tools:ignore="ContentDescription" />
 
-                <ImageView
-                    android:id="@+id/loginGithub"
-                    android:layout_width="48dp"
-                    android:layout_height="64dp"
-                    android:layout_margin="8dp"
-                    android:padding="6dp"
-                    android:src="@drawable/ic_forgejo"
-                    app:tint="?attr/colorOnBackground"
-                    tools:ignore="ContentDescription" />
+                    <View
+                        android:id="@+id/settingsBannerFade"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
 
+                    <ImageButton
+                        android:id="@+id/settingsBack"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginTop="32dp"
+                        android:contentDescription="@string/settings_back"
+                        android:padding="12dp"
+                        app:srcCompat="@drawable/ic_round_arrow_back_ios_new_24"
+                        app:tint="?attr/colorOnBackground" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-38dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="20dp">
+
+                    <FrameLayout
+                        android:id="@+id/settingsAvatarRing"
+                        android:layout_width="76dp"
+                        android:layout_height="76dp"
+                        android:padding="4dp">
+
+                        <ImageView
+                            android:id="@+id/settingsLogo"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/profile_images_edit"
+                            app:srcCompat="@drawable/kiwami_icon_round" />
+
+                        <ImageView
+                            android:id="@+id/settingsProfileEdit"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="bottom|end"
+                            android:background="@drawable/bg_profile_edit_badge"
+                            android:contentDescription="@string/profile_images_edit"
+                            android:padding="5dp"
+                            app:srcCompat="@drawable/ic_profile_edit"
+                            app:tint="?attr/colorOnPrimary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/settingsUserName"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_marginTop="38dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/poppins_bold"
+                        android:maxLines="1"
+                        android:textColor="?attr/colorOnBackground"
+                        android:textSize="26sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/settingsShortcuts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="4dp"
+                    android:paddingVertical="14dp" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/settingsVersion"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="64dp"
-                android:alpha="0.58"
-                android:ellipsize="end"
-                android:maxLines="3"
-                android:text="@string/version_current"
-                android:textAlignment="center"
-                tools:ignore="TextContrastCheck" />
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                tools:ignore="ContentDescription">
 
-        </LinearLayout>
+                <nox.kiwami.FadingEdgeRecyclerView
+                    android:id="@+id/settingsRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    tools:itemCount="5"
+                    tools:listitem="@layout/item_settings" />
 
-    </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/settingsEmptyLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="32dp"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
+                    <ImageView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:alpha="0.4"
+                        app:srcCompat="@drawable/ic_round_search_24"
+                        app:tint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="@font/poppins_bold"
+                        android:text="@string/no_settings_found"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="18sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:alpha="0.6"
+                        android:fontFamily="@font/poppins"
+                        android:text="@string/search_settings_no_results_desc"
+                        android:textAlignment="center"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/settingsFooterLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:alpha="0.5"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/loginDiscord"
+                            android:layout_width="48dp"
+                            android:layout_height="64dp"
+                            android:layout_margin="8dp"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_discord"
+                            app:tint="?attr/colorOnBackground" />
+
+                        <ImageView
+                            android:id="@+id/loginGithub"
+                            android:layout_width="48dp"
+                            android:layout_height="64dp"
+                            android:layout_margin="8dp"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_forgejo"
+                            app:tint="?attr/colorOnBackground" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/settingsVersion"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:alpha="0.58"
+                        android:ellipsize="end"
+                        android:maxLines="3"
+                        android:text="@string/version_current"
+                        android:textAlignment="center"
+                        tools:ignore="TextContrastCheck" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <LinearLayout
+        android:id="@+id/settingsResultsBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/settingsResultsBack"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/settings_back"
+            android:padding="12dp"
+            app:srcCompat="@drawable/ic_round_arrow_back_ios_new_24"
+            app:tint="?attr/colorOnBackground" />
+
+        <TextView
+            android:id="@+id/settingsResultsTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="@font/poppins_bold"
+            android:textColor="?attr/colorOnBackground"
+            android:textSize="20sp" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/settingsBottomFade"
+        android:layout_width="match_parent"
+        android:layout_height="140dp"
+        android:layout_gravity="bottom" />
+
+    <LinearLayout
+        android:id="@+id/settingsSearchContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="24dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/settingsSearchBar"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:textColorHint="?attr/colorOnSurfaceVariant"
+            android:transitionName="@string/search"
+            app:boxBackgroundColor="@color/nav_bg_inv"
+            app:boxCornerRadiusBottomEnd="28dp"
+            app:boxCornerRadiusBottomStart="28dp"
+            app:boxCornerRadiusTopEnd="28dp"
+            app:boxCornerRadiusTopStart="28dp"
+            app:boxStrokeColor="?attr/colorPrimary"
+            app:boxStrokeWidth="1dp"
+            app:boxStrokeWidthFocused="2dp"
+            app:endIconMode="none"
+            app:hintAnimationEnabled="true"
+            app:startIconDrawable="@drawable/ic_round_search_24"
+            app:startIconTint="?attr/colorPrimary">
+
+            <AutoCompleteTextView
+                android:id="@+id/settingsSearchBarText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/poppins_bold"
+                android:hint="@string/search_settings"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:padding="8dp"
+                android:selectAllOnFocus="true"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:textSize="14sp"
+                tools:ignore="LabelFor,TextContrastCheck" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+</FrameLayout>
