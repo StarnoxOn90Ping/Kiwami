@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_short_linking">Match titles, sync queue</string>
+    <string name="settings_short_ui">Layout and behavior</string>
+    <string name="settings_short_anime">How you watch</string>
+    <string name="settings_short_manga">How you read</string>
+    <string name="settings_short_reader">Reading controls</string>
+    <string name="settings_short_quick_load">Show saved content fast</string>
+    <string name="settings_short_notifications">News and updates</string>
+    <string name="settings_short_addons">Extras and tools</string>
+    <string name="settings_short_streaks">Fire and rules</string>
+    <string name="settings_short_about">Version, updates, help</string>
+    <string name="settings_shortcut_accounts">Accounts</string>
+    <string name="settings_shortcut_theme">Theme</string>
+    <string name="settings_shortcut_player">Player</string>
+    <string name="settings_shortcut_downloads">Downloads</string>
+    <string name="settings_guest">Guest</string>
+    <string name="settings_back">Back</string>
+    <plurals name="settings_results_count">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
+</resources>
