@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_crop_title_picture">Crop profile picture</string>
+    <string name="profile_crop_title_banner">Crop banner</string>
+    <string name="profile_crop_hint">Drag to move and pinch to zoom</string>
+    <string name="profile_crop_save">Save</string>
+    <string name="profile_crop_cancel">Cancel</string>
+</resources>

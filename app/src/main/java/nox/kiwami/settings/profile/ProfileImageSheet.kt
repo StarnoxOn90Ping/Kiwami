@@ -9,16 +9,13 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.ColorUtils
-import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.color.MaterialColors
-import kotlinx.coroutines.launch
 import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.databinding.BottomSheetProfileImagesBinding
-import nox.kiwami.snackString
 import nox.kiwami.settings.SettingsCardStyle
 
 class ProfileImageSheet : BottomSheetDialogFragment() {
@@ -35,16 +32,7 @@ class ProfileImageSheet : BottomSheetDialogFragment() {
             val kind = pendingKind
             pendingKind = null
             if (uri == null || kind == null) return@registerForActivityResult
-            viewLifecycleOwner.lifecycleScope.launch {
-                val ok = LocalProfileImages.save(requireContext().applicationContext, kind, uri)
-                if (ok) {
-                    refresh()
-                    notifyChanged()
-                    snackString(R.string.profile_images_updated)
-                } else {
-                    snackString(R.string.profile_images_failed)
-                }
-            }
+            ProfileCropDialog.show(requireActivity().supportFragmentManager, kind, uri)
         }
 
     override fun onCreateView(
@@ -73,6 +61,9 @@ class ProfileImageSheet : BottomSheetDialogFragment() {
             notifyChanged()
         }
         binding.profileSheetDone.setOnClickListener { dismiss() }
+        requireActivity().supportFragmentManager.setFragmentResultListener(
+            ProfileCropDialog.RESULT_KEY, viewLifecycleOwner
+        ) { _, _ -> refresh() }
         refresh()
     }
 

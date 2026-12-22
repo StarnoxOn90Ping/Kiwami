@@ -17,6 +17,8 @@ object LocalProfileImages {
         BANNER("banner", 2400, false)
     }
 
+    const val BANNER_ASPECT = 2.4f
+
     private fun dir(context: Context): File =
         File(context.filesDir, "profile_images").apply { mkdirs() }
 
@@ -35,19 +37,19 @@ object LocalProfileImages {
         Kind.values().forEach { remove(context, it) }
     }
 
-    suspend fun save(context: Context, kind: Kind, uri: Uri): Boolean =
+    suspend fun load(context: Context, uri: Uri, maxEdge: Int): Bitmap? =
         withContext(Dispatchers.IO) {
             try {
                 val resolver = context.contentResolver
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext false
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
 
                 var sample = 1
-                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= kind.maxEdge) sample *= 2
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxEdge) sample *= 2
                 var bitmap = resolver.openInputStream(uri)?.use {
                     BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-                } ?: return@withContext false
+                } ?: return@withContext null
 
                 val rotation = runCatching {
                     resolver.openInputStream(uri)?.use {
@@ -67,29 +69,28 @@ object LocalProfileImages {
                     if (rotated !== bitmap) bitmap.recycle()
                     bitmap = rotated
                 }
+                bitmap
+            } catch (e: Exception) {
+                Logger.log(e)
+                null
+            }
+        }
 
-                if (kind.square && bitmap.width != bitmap.height) {
-                    val edge = minOf(bitmap.width, bitmap.height)
-                    val cropped = Bitmap.createBitmap(
-                        bitmap, (bitmap.width - edge) / 2, (bitmap.height - edge) / 2, edge, edge
-                    )
-                    if (cropped !== bitmap) bitmap.recycle()
-                    bitmap = cropped
-                }
-
+    suspend fun saveBitmap(context: Context, kind: Kind, source: Bitmap): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                var bitmap = source
                 val longest = maxOf(bitmap.width, bitmap.height)
                 if (longest > kind.maxEdge) {
                     val ratio = kind.maxEdge.toFloat() / longest
-                    val scaled = Bitmap.createScaledBitmap(
-                        bitmap, (bitmap.width * ratio).toInt(), (bitmap.height * ratio).toInt(), true
+                    bitmap = Bitmap.createScaledBitmap(
+                        bitmap, (bitmap.width * ratio).toInt().coerceAtLeast(1),
+                        (bitmap.height * ratio).toInt().coerceAtLeast(1), true
                     )
-                    if (scaled !== bitmap) bitmap.recycle()
-                    bitmap = scaled
                 }
-
                 val target = File(dir(context), kind.tag + "_" + System.currentTimeMillis() + ".jpg")
                 target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-                bitmap.recycle()
+                if (bitmap !== source) bitmap.recycle()
                 if (target.length() <= 0) {
                     target.delete()
                     return@withContext false
