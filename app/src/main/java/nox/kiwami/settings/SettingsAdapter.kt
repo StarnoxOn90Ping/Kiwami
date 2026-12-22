@@ -1,14 +1,13 @@
 package nox.kiwami.settings
 
-import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.color.MaterialColors
 import nox.kiwami.databinding.ItemSettingsBinding
 import nox.kiwami.databinding.ItemSettingsHeaderBinding
 import nox.kiwami.databinding.ItemSettingsSwitchBinding
@@ -29,50 +28,41 @@ class SettingsAdapter(
     inner class SettingsHeaderViewHolder(val binding: ItemSettingsHeaderBinding) :
         RecyclerView.ViewHolder(binding.root)
 
-    private fun dp(view: View, value: Int): Int =
-        (value * view.resources.displayMetrics.density).toInt()
+    private fun dp(view: View, value: Int): Int = SettingsCardStyle.dp(view, value)
 
     private fun isRow(index: Int): Boolean =
-        index in settings.indices && settings[index].type != 3
+        index in settings.indices && settings[index].type < 3
 
     private fun applyCard(card: View, position: Int) {
         val top = !isRow(position - 1)
         val bottom = !isRow(position + 1)
-        val big = dp(card, 20).toFloat()
-        val small = dp(card, 6).toFloat()
-        val upper = if (top) big else small
-        val lower = if (bottom) big else small
-        val surface = MaterialColors.getColor(
-            card, com.google.android.material.R.attr.colorOnSurface
-        )
-        card.background = GradientDrawable().apply {
-            setColor(ColorUtils.setAlphaComponent(surface, 20))
-            cornerRadii = floatArrayOf(upper, upper, upper, upper, lower, lower, lower, lower)
-        }
+        SettingsCardStyle.card(card, top, bottom, 66)
+        card.minimumHeight = dp(card, 60)
     }
 
     private fun applyTile(icon: View, layoutRoot: View) {
-        val primary = MaterialColors.getColor(
-            icon, androidx.appcompat.R.attr.colorPrimary
-        )
-        icon.background = GradientDrawable().apply {
-            setColor(ColorUtils.setAlphaComponent(primary, 46))
-            cornerRadius = dp(icon, 12).toFloat()
-        }
+        SettingsCardStyle.tile(icon, false)
         icon.setPadding(dp(icon, 8), dp(icon, 8), dp(icon, 8), dp(icon, 8))
-        icon.layoutParams = LinearLayout.LayoutParams(dp(icon, 40), dp(icon, 40)).apply {
-            marginStart = dp(icon, 14)
+        icon.layoutParams = LinearLayout.LayoutParams(dp(icon, 36), dp(icon, 36)).apply {
+            marginStart = dp(icon, 16)
             marginEnd = dp(icon, 14)
-            topMargin = dp(icon, 14)
-            bottomMargin = dp(icon, 14)
+            topMargin = dp(icon, 12)
+            bottomMargin = dp(icon, 12)
         }
         layoutRoot.setPadding(0, 0, dp(layoutRoot, 14), 0)
+    }
+
+    private fun applyRowText(title: TextView, desc: TextView) {
+        title.textSize = 15f
+        desc.textSize = 12f
+        desc.maxLines = 1
+        desc.ellipsize = TextUtils.TruncateAt.END
+        desc.setPadding(0, 0, 0, 0)
     }
 
     private fun rowParams(view: View, position: Int): RecyclerView.LayoutParams {
         val topMargin = when {
             !grouped -> dp(view, 24)
-            isRow(position - 1) -> dp(view, 3)
             else -> 0
         }
         return RecyclerView.LayoutParams(
@@ -94,6 +84,15 @@ class SettingsAdapter(
                     LayoutInflater.from(parent.context), parent, false
                 )
             )
+
+            4 -> object : RecyclerView.ViewHolder(
+                View(parent.context).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        SettingsCardStyle.dp(this, 12)
+                    )
+                }
+            ) {}
 
             3 -> SettingsHeaderViewHolder(
                 ItemSettingsHeaderBinding.inflate(
@@ -149,8 +148,9 @@ class SettingsAdapter(
                 if (grouped) {
                     applyCard(b.settingsLayout, position)
                     applyTile(b.settingsIcon, b.settingsLayout)
+                    applyRowText(b.settingsTitle, b.settingsDesc)
                     b.settingsIconRight.layoutParams =
-                        LinearLayout.LayoutParams(dp(b.root, 24), dp(b.root, 24))
+                        LinearLayout.LayoutParams(dp(b.root, 20), dp(b.root, 20))
                 }
                 b.settingsIconRight.visibility =
                     if (settings.isActivity) View.VISIBLE else View.GONE
@@ -177,6 +177,7 @@ class SettingsAdapter(
                 if (grouped) {
                     applyCard(b.settingsLayout, position)
                     applyTile(b.settingsIcon, b.settingsLayout)
+                    applyRowText(b.settingsButton, b.settingsDesc)
                 }
                 b.settingsButton.setOnCheckedChangeListener(null)
                 b.settingsButton.isChecked = settings.isChecked
