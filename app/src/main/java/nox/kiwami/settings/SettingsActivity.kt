@@ -25,7 +25,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.textfield.TextInputLayout
 import nox.kiwami.BuildConfig
 import nox.kiwami.Mapper
 import nox.kiwami.R
@@ -153,13 +152,12 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                         }
                         settingsFooterLayout.visibility = View.GONE
                         settingsHeaderGroup.visibility = View.GONE
-                        settingsResultsBar.visibility = View.VISIBLE
-                        settingsScroll.updatePadding(top = statusBarHeight + 58.toPx)
-                        settingsSearchBar.endIconMode = TextInputLayout.END_ICON_CUSTOM
-                        settingsSearchBar.setEndIconDrawable(R.drawable.ic_round_close_24)
-                        settingsSearchBar.setEndIconOnClickListener {
-                            settingsSearchBarText.setText("")
+                        if (settingsResultsBar.visibility != View.VISIBLE) {
+                            settingsResultsBar.alpha = 0f
+                            settingsResultsBar.visibility = View.VISIBLE
+                            settingsResultsBar.animate().alpha(1f).setDuration(200L).start()
                         }
+                        settingsScroll.updatePadding(top = statusBarHeight + 58.toPx)
                     } else {
                         settingsRecyclerView.adapter = mainAdapter
                         settingsRecyclerView.visibility = View.VISIBLE
@@ -168,12 +166,16 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                         settingsHeaderGroup.visibility = View.VISIBLE
                         settingsResultsBar.visibility = View.GONE
                         settingsScroll.updatePadding(top = 0)
-                        settingsSearchBar.endIconMode = TextInputLayout.END_ICON_NONE
                     }
                     settingsScroll.scrollTo(0, 0)
+                    updateClearButton(query.isNotEmpty())
+                    settingsRecyclerView.alpha = 0.4f
+                    settingsRecyclerView.animate().alpha(1f).setDuration(160L).start()
                 }
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
+
+            setupSearchBar()
 
             loginDiscord.setOnClickListener {
                 openLinkInBrowser(getString(R.string.discord))
@@ -253,6 +255,94 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                 intArrayOf(ColorUtils.setAlphaComponent(background, 0), background)
             )
             SettingsCardStyle.card(settingsShortcuts, top = true, bottom = true)
+        }
+    }
+
+    private var clearShown = false
+    private var pillStroke: GradientDrawable? = null
+
+    private fun updateClearButton(show: Boolean) {
+        if (show == clearShown) return
+        clearShown = show
+        val clear = binding.settingsSearchClear
+        clear.animate().cancel()
+        if (show) {
+            clear.alpha = 0f
+            clear.scaleX = 0.4f
+            clear.scaleY = 0.4f
+            clear.visibility = View.VISIBLE
+            clear.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220L)
+                .setInterpolator(OvershootInterpolator()).start()
+            val icon = binding.settingsSearchIcon
+            icon.animate().cancel()
+            icon.scaleX = 0.75f
+            icon.scaleY = 0.75f
+            icon.animate().scaleX(1f).scaleY(1f).setDuration(260L)
+                .setInterpolator(OvershootInterpolator(3f)).start()
+        } else {
+            clear.animate().alpha(0f).scaleX(0.4f).scaleY(0.4f).setDuration(140L)
+                .withEndAction { if (!clearShown) clear.visibility = View.GONE }.start()
+        }
+    }
+
+    private fun setupSearchBar() {
+        val background = themeColor(android.R.attr.colorBackground)
+        val onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface)
+        val primary = themeColor(androidx.appcompat.R.attr.colorPrimary)
+        val idleStroke = ColorUtils.setAlphaComponent(primary, 80)
+        val pill = binding.settingsSearchPill
+        val stroke = GradientDrawable().apply {
+            setColor(ColorUtils.blendARGB(background, onSurface, 0.10f))
+            cornerRadius = 28.toPx.toFloat()
+            setStroke(1.toPx, idleStroke)
+        }
+        pillStroke = stroke
+        pill.background = stroke
+        pill.elevation = 8.toPx.toFloat()
+
+        pill.translationY = 90.toPx.toFloat()
+        pill.alpha = 0f
+        pill.animate().translationY(0f).alpha(1f).setStartDelay(150L).setDuration(480L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
+
+        binding.settingsSearchBarText.setOnFocusChangeListener { _, focused ->
+            val fromWidth = if (focused) 1f else 2f
+            val toWidth = if (focused) 2f else 1f
+            val fromColor = if (focused) idleStroke else primary
+            val toColor = if (focused) primary else idleStroke
+            android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 220L
+                addUpdateListener {
+                    val t = it.animatedFraction
+                    stroke.setStroke(
+                        ((fromWidth + (toWidth - fromWidth) * t) * resources.displayMetrics.density).toInt(),
+                        ColorUtils.blendARGB(fromColor, toColor, t)
+                    )
+                }
+                start()
+            }
+            pill.animate().setStartDelay(0L).translationZ(if (focused) 8.toPx.toFloat() else 0f)
+                .scaleX(if (focused) 1.015f else 1f).scaleY(if (focused) 1.015f else 1f)
+                .setDuration(220L).start()
+            binding.settingsSearchIcon.animate().cancel()
+            binding.settingsSearchIcon.animate().scaleX(if (focused) 1.15f else 1f)
+                .scaleY(if (focused) 1.15f else 1f).setDuration(220L)
+                .setInterpolator(OvershootInterpolator()).start()
+        }
+
+        binding.settingsSearchBarText.setOnEditorActionListener { view, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
+                view.clearFocus()
+                androidx.core.view.WindowCompat.getInsetsController(window, view)
+                    .hide(WindowInsetsCompat.Type.ime())
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.settingsSearchClear.setOnClickListener {
+            binding.settingsSearchBarText.setText("")
         }
     }
 

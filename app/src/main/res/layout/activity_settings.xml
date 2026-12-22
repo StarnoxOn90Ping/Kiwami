@@ -253,49 +253,63 @@
         android:layout_height="140dp"
         android:layout_gravity="bottom" />
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/settingsSearchContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="24dp"
-        android:orientation="horizontal">
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/settingsSearchBar"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+        <LinearLayout
+            android:id="@+id/settingsSearchPill"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:textColorHint="?attr/colorOnSurfaceVariant"
-            android:transitionName="@string/search"
-            app:boxBackgroundColor="@color/nav_bg_inv"
-            app:boxCornerRadiusBottomEnd="28dp"
-            app:boxCornerRadiusBottomStart="28dp"
-            app:boxCornerRadiusTopEnd="28dp"
-            app:boxCornerRadiusTopStart="28dp"
-            app:boxStrokeColor="?attr/colorPrimary"
-            app:boxStrokeWidth="1dp"
-            app:boxStrokeWidthFocused="2dp"
-            app:endIconMode="none"
-            app:hintAnimationEnabled="true"
-            app:startIconDrawable="@drawable/ic_round_search_24"
-            app:startIconTint="?attr/colorPrimary">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingEnd="8dp">
 
-            <AutoCompleteTextView
+            <ImageView
+                android:id="@+id/settingsSearchIcon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                app:srcCompat="@drawable/ic_round_search_24"
+                app:tint="?attr/colorPrimary"
+                tools:ignore="ContentDescription" />
+
+            <EditText
                 android:id="@+id/settingsSearchBarText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/poppins_bold"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:fontFamily="@font/poppins_semi_bold"
                 android:hint="@string/search_settings"
                 android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
                 android:inputType="text"
-                android:padding="8dp"
-                android:selectAllOnFocus="true"
+                android:maxLines="1"
+                android:padding="0dp"
+                android:singleLine="true"
                 android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOnSurfaceVariant"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 tools:ignore="LabelFor,TextContrastCheck" />
-        </com.google.android.material.textfield.TextInputLayout>
-    </LinearLayout>
+
+            <ImageView
+                android:id="@+id/settingsSearchClear"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings_back"
+                android:padding="10dp"
+                android:visibility="gone"
+                app:srcCompat="@drawable/ic_round_close_24"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>
