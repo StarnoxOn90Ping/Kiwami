@@ -51,7 +51,9 @@ class ProfileImageSheet : BottomSheetDialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = BottomSheetProfileImagesBinding.inflate(inflater, container, false)
+        _binding = BottomSheetProfileImagesBinding.inflate(
+            inflater.cloneInContext(requireActivity()), container, false
+        )
         return binding.root
     }
 
@@ -73,7 +75,8 @@ class ProfileImageSheet : BottomSheetDialogFragment() {
         refresh()
     }
 
-    private fun color(attr: Int): Int = MaterialColors.getColor(binding.root, attr)
+    private fun color(attr: Int): Int =
+        MaterialColors.getColor(requireActivity().findViewById<View>(android.R.id.content), attr)
 
     private fun style() {
         val view = binding.root
