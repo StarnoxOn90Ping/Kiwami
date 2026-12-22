@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_sheet_picture_desc">Pick an image from your device</string>
+    <string name="profile_sheet_banner_desc">Pick a wide image from your device</string>
+    <string name="profile_sheet_reset_desc">Back to your tracker picture, or the Kiwami icon</string>
+    <string name="profile_sheet_banner_button">Banner</string>
+    <string name="profile_sheet_done">Done</string>
+</resources>
