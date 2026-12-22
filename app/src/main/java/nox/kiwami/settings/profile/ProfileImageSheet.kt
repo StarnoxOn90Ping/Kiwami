@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.launch
 import nox.kiwami.BottomSheetDialogFragment
@@ -73,6 +74,16 @@ class ProfileImageSheet : BottomSheetDialogFragment() {
         }
         binding.profileSheetDone.setOnClickListener { dismiss() }
         refresh()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?: return
+        BottomSheetBehavior.from(sheet).apply {
+            skipCollapsed = true
+            state = BottomSheetBehavior.STATE_EXPANDED
+        }
     }
 
     private fun color(attr: Int): Int =
