@@ -2,53 +2,19 @@ package nox.kiwami.settings
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.ViewGroup
-import android.widget.CompoundButton
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import com.google.android.material.materialswitch.MaterialSwitch
 import nox.kiwami.R
-import nox.kiwami.databinding.ActivitySettingsAddonsBinding
-import nox.kiwami.initActivity
-import nox.kiwami.navBarHeight
+import nox.kiwami.restartApp
+import nox.kiwami.settings.definition.AddonDefinitions
+import nox.kiwami.settings.definition.SettingsPage
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.statusBarHeight
-import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.customAlertDialog
 
-class SettingsAddonActivity : AppCompatActivity() {
-    private lateinit var binding: ActivitySettingsAddonsBinding
-
-    private val extensionsListener = CompoundButton.OnCheckedChangeListener { _, isChecked ->
-        if (isChecked) onExtensionsTurnedOn() else onExtensionsTurnedOff()
-    }
-
-    private val downloaderListener = CompoundButton.OnCheckedChangeListener { _, isChecked ->
-        PrefManager.setVal(PrefName.DownloaderEnabled, isChecked)
-    }
+class SettingsAddonActivity : SettingsDetailActivity() {
+    override val page = SettingsPage.ADDONS
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ThemeManager(this).applyTheme()
-        initActivity(this)
-        binding = ActivitySettingsAddonsBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        binding.apply {
-            settingsAddonsLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = statusBarHeight
-                bottomMargin = navBarHeight
-            }
-            addonSettingsBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
-            manageExtensionsRow.setOnClickListener {
-                startActivity(Intent(this@SettingsAddonActivity, SettingsExtensionsActivity::class.java))
-            }
-        }
-
-        refresh()
-
         if (!PrefManager.getVal<Boolean>(PrefName.AddonsDisclaimerAccepted)) {
             showDisclaimer()
         }
@@ -103,29 +69,41 @@ class SettingsAddonActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
-        val extensionsOn = PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)
-        val downloaderOn = extensionsOn && PrefManager.getVal<Boolean>(PrefName.DownloaderEnabled)
-
-        binding.apply {
-            extensionsSwitch.setCheckedSilently(extensionsOn, extensionsListener)
-            manageExtensionsRow.isVisible = extensionsOn
-
-            downloaderSwitch.setCheckedSilently(downloaderOn, downloaderListener)
-            downloaderSwitch.isEnabled = extensionsOn
-            downloaderContent.alpha = if (extensionsOn) 1f else 0.5f
-            downloaderDesc.setText(
-                if (extensionsOn) R.string.addons_downloader_desc
-                else R.string.addons_requires_extensions
-            )
+        val enabled = PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)
+        val providers = arrayOf(
+            getString(R.string.settings_no_dns), "Cloudflare", "Google", "AdGuard",
+            "Quad9", "AliDNS", "DNSPod", "360", "Quad101", "Mullvad", "Controld",
+            "Njalla", "Shecan", "Libre"
+        )
+        val current = PrefManager.getVal<Int>(PrefName.DohProvider).coerceIn(providers.indices)
+        binding.settingsRecyclerView.adapter = detailAdapter(page) {
+            controlledSwitch(AddonDefinitions.extensions, { enabled }) { checked, _ ->
+                if (checked) onExtensionsTurnedOn() else onExtensionsTurnedOff()
+            }
+            onClick(AddonDefinitions.manage) {
+                startActivity(Intent(this@SettingsAddonActivity, SettingsExtensionsActivity::class.java))
+            }
+            controlledSwitch(AddonDefinitions.addonsDownloader, {
+                enabled && PrefManager.getVal<Boolean>(PrefName.DownloaderEnabled)
+            }) { checked, _ ->
+                PrefManager.setVal(PrefName.DownloaderEnabled, enabled && checked)
+            }
+            attachToSwitch(AddonDefinitions.addonsDownloader) {
+                it.settingsButton.isEnabled = enabled
+                it.settingsDesc.alpha = if (enabled) 0.82f else 0.5f
+                if (!enabled) it.settingsDesc.setText(R.string.addons_requires_extensions)
+            }
+            description(AddonDefinitions.dns) { providers[current] }
+            onClick(AddonDefinitions.dns) {
+                this@SettingsAddonActivity.customAlertDialog().apply {
+                    setTitle(R.string.settings_dns_provider)
+                    singleChoiceItems(providers, current) { index ->
+                        PrefManager.setVal(PrefName.DohProvider, index)
+                        restartApp()
+                    }
+                    show()
+                }
+            }
         }
-    }
-
-    private fun MaterialSwitch.setCheckedSilently(
-        checked: Boolean,
-        listener: CompoundButton.OnCheckedChangeListener
-    ) {
-        setOnCheckedChangeListener(null)
-        isChecked = checked
-        setOnCheckedChangeListener(listener)
     }
 }

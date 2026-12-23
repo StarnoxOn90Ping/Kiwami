@@ -1,5 +1,6 @@
 package nox.kiwami.settings.definition
 
+import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.R
 import nox.kiwami.settings.saving.PrefName
 
@@ -33,9 +34,31 @@ object AddonDefinitions {
         page = SettingsPage.ADDONS
     )
 
+    val manage = SettingDefinition(
+        id = "addons.addons_manage_extensions",
+        title = R.string.addons_manage_extensions,
+        icon = R.drawable.ic_extension,
+        type = SettingType.LINK,
+        page = SettingsPage.ADDONS,
+        desc = R.string.addons_manage_extensions_desc,
+        isAvailable = { PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled) }
+    )
+
+    val dns = SettingDefinition(
+        id = "addons.settings_dns_provider",
+        title = R.string.settings_dns_provider,
+        icon = R.drawable.ic_round_dns_24,
+        type = SettingType.CHOICE,
+        page = SettingsPage.ADDONS,
+        key = PrefName.DohProvider,
+        desc = R.string.selected_dns
+    )
+
     val all = listOf(
         addons,
         extensions,
-        addonsDownloader
+        manage,
+        addonsDownloader,
+        dns
     )
 }

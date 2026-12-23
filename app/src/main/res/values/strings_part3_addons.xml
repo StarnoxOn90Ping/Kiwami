@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_dns_provider">DNS provider</string>
+    <string name="settings_no_dns">None</string>
+</resources>
