@@ -6,6 +6,7 @@ object SettingDefinitions {
         listOf(
             StreakDefinitions.all,
             ThemeDefinitions.all,
+            LibraryDefinitions.all,
             CommonDefinitions.all,
             InterfaceDefinitions.all,
             AnimeDefinitions.all,

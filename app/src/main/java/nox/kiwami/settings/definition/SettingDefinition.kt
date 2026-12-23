@@ -1,5 +1,6 @@
 package nox.kiwami.settings.definition
 
+import nox.kiwami.settings.SettingsLibraryActivity
 import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -67,6 +68,13 @@ enum class SettingsPage(
         listOf(R.string.theme),
         R.string.theme,
         SettingsGroup.APPEARANCE
+    ),
+    LIBRARY(
+        SettingsLibraryActivity::class.java,
+        R.string.settings_library_title,
+        listOf(R.string.settings_library_title),
+        R.string.settings_library_title,
+        SettingsGroup.LIBRARY
     ),
     COMMON(
         SettingsCommonActivity::class.java,
