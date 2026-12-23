@@ -43,6 +43,28 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             onBackPressedDispatcher.onBackPressed()
         }
 
+        val tabs = arrayOf(getString(R.string.anime), getString(R.string.home), getString(R.string.manga))
+        fun startupTab() = PrefManager.getVal<Int>(PrefName.DefaultStartUpTab).coerceIn(tabs.indices)
+        fun updateStartup() {
+            binding.startupTab.text = getString(R.string.settings_startup_value, getString(R.string.startUpTab), tabs[startupTab()])
+        }
+        updateStartup()
+        binding.startupTab.setOnClickListener {
+            customAlertDialog().apply {
+                setTitle(R.string.startUpTab)
+                singleChoiceItems(tabs, startupTab()) { selected ->
+                    PrefManager.setVal(PrefName.DefaultStartUpTab, selected)
+                    updateStartup()
+                    initActivity(this@UserInterfaceSettingsActivity)
+                }
+                show()
+            }
+        }
+        if (intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY) == getString(R.string.startUpTab)) {
+            binding.startupTab.alpha = 0.3f
+            binding.startupTab.animate().alpha(1f).setDuration(600).start()
+        }
+
         binding.uiSettingsHomeLayout.setOnClickListener {
             val currentVisibility = PrefManager.getVal<List<Boolean>>(PrefName.HomeLayout).toMutableList()
             var currentOrder = PrefManager.getVal<List<Int>>(PrefName.HomeLayoutOrder).toMutableList()

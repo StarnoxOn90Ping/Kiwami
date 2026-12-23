@@ -114,7 +114,17 @@ object InterfaceDefinitions {
         page = SettingsPage.UI
     )
 
+    val startup = SettingDefinition(
+        id = "ui.startUpTab",
+        title = R.string.startUpTab,
+        icon = R.drawable.ic_round_home_24,
+        type = SettingType.CHOICE,
+        page = SettingsPage.UI,
+        key = PrefName.DefaultStartUpTab
+    )
+
     val all = listOf(
+        startup,
         uiSettings,
         immersiveMode,
         hideNotificationDot,

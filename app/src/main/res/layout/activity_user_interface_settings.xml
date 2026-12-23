@@ -99,6 +99,18 @@
                 android:textColor="?attr/colorSecondary"
                 tools:ignore="TextContrastCheck" />
 
+            <TextView
+                android:id="@+id/startupTab"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:fontFamily="@font/poppins_bold"
+                android:gravity="center_vertical"
+                android:minHeight="64dp"
+                android:paddingHorizontal="32dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp" />
+
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/uiSettingsImmersive"
                 android:layout_width="match_parent"
