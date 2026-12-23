@@ -17,6 +17,7 @@ import nox.kiwami.util.customAlertDialog
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -34,6 +35,7 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         initActivity(this)
+        AppearancePreview(this).insertInto(binding.uiSettingsContainer, 1)
         binding.uiSettingsContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = statusBarHeight
             bottomMargin = navBarHeight
@@ -158,14 +160,7 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
                 getString(R.string.airing_dot_top_right),
                 getString(R.string.airing_dot_bottom_left)
             )
-            customAlertDialog().apply {
-                setTitle(R.string.airing_dot_position)
-                singleChoiceItems(positions, PrefManager.getVal<Int>(PrefName.AiringDotPosition)) { which ->
-                    PrefManager.setVal(PrefName.AiringDotPosition, which)
-                    restartApp()
-                }
-                show()
-            }
+            previewChoice(R.string.airing_dot_position, positions, PrefName.AiringDotPosition, AppearancePreview::showPosition)
         }
 
         binding.uiSettingsEpisodeNumbers.setOnClickListener {
@@ -176,14 +171,7 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
                 getString(R.string.episode_numbers_segments),
                 getString(R.string.episode_numbers_status)
             )
-            customAlertDialog().apply {
-                setTitle(R.string.episode_numbers_style)
-                singleChoiceItems(styles, PrefManager.getVal<Int>(PrefName.EpisodeNumbersStyle)) { which ->
-                    PrefManager.setVal(PrefName.EpisodeNumbersStyle, which)
-                    restartApp()
-                }
-                show()
-            }
+            previewChoice(R.string.episode_numbers_style, styles, PrefName.EpisodeNumbersStyle, AppearancePreview::showStyle)
         }
 
         binding.uiSettingsClearLogo.isChecked = PrefManager.getVal(PrefName.CarouselClearLogo)
@@ -246,6 +234,35 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         binding.uiSettingsAnimationSpeed.addOnChangeListener { _, value, _ ->
             PrefManager.setVal(PrefName.AnimationSpeed, map[value] ?: 1f)
             restartApp()
+        }
+    }
+
+    private fun previewChoice(
+        title: Int,
+        options: Array<String>,
+        key: PrefName,
+        render: AppearancePreview.(Int) -> Unit
+    ) {
+        val current = PrefManager.getVal<Int>(key)
+        var selected = current
+        val preview = AppearancePreview(this)
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        preview.insertInto(content, 0)
+        customAlertDialog().apply {
+            setTitle(title)
+            setCustomView(content)
+            singleChoiceItems(options, current, dismissOnSelect = false) { index ->
+                selected = index
+                preview.render(index)
+            }
+            setPosButton(R.string.ok) {
+                if (selected != current) {
+                    PrefManager.setVal(key, selected)
+                    restartApp()
+                }
+            }
+            setNegButton(R.string.cancel, null)
+            show()
         }
     }
 

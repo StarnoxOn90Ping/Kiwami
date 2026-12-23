@@ -1,0 +1,5 @@
+<resources>
+    <string name="appearance_preview_label">Preview</string>
+    <string name="appearance_preview_title" translatable="false">Amber Line</string>
+    <string name="appearance_preview_progress">%1$d / %2$d</string>
+</resources>

@@ -47,8 +47,16 @@ class EpisodeNumbersView @JvmOverloads constructor(
     }
 
     fun bind(plainProgress: View, plainTotal: View, numbers: EpisodeNumbers) {
+        showStyle(numbers, PrefManager.getVal(PrefName.EpisodeNumbersStyle))
+        plainProgress.isVisible = !isVisible
+        plainTotal.isVisible = !isVisible
+    }
+
+    internal fun showBar(numbers: EpisodeNumbers) = showStyle(numbers, STYLE_BAR)
+
+    internal fun showStyle(numbers: EpisodeNumbers, style: Int) {
         removeAllViews()
-        val handled = when (PrefManager.getVal<Int>(PrefName.EpisodeNumbersStyle)) {
+        val handled = when (style) {
             STYLE_BAR -> {
                 addBar(numbers)
                 true
@@ -67,8 +75,6 @@ class EpisodeNumbersView @JvmOverloads constructor(
             }
             else -> false
         }
-        plainProgress.isVisible = !handled
-        plainTotal.isVisible = !handled
         isVisible = handled
     }
 

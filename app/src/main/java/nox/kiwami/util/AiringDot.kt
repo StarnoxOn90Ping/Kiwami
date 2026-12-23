@@ -34,10 +34,16 @@ class AiringDot @JvmOverloads constructor(
         if (visibility == VISIBLE) invalidate()
     }
 
+    internal var previewPosition: Int? = null
+        set(value) {
+            field = value
+            applyPosition()
+        }
+
     private fun applyPosition() {
         if (isInEditMode) return
         val params = layoutParams as? FrameLayout.LayoutParams ?: return
-        val gravity = when (PrefManager.getVal<Int>(PrefName.AiringDotPosition)) {
+        val gravity = when (previewPosition ?: PrefManager.getVal<Int>(PrefName.AiringDotPosition)) {
             1 -> Gravity.TOP or Gravity.END
             2 -> Gravity.BOTTOM or Gravity.START
             else -> Gravity.TOP or Gravity.START
