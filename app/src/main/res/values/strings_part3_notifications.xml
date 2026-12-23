@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_anilist_checks">AniList notification checks</string>
+    <string name="settings_comment_checks">Comment notification checks</string>
+</resources>
