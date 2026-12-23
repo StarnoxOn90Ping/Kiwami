@@ -12,6 +12,23 @@ class RowHandlers {
     internal val descriptions = HashMap<String, () -> String>()
     internal val switchViews = HashMap<String, (ItemSettingsSwitchBinding) -> Unit>()
 
+    internal val checked = HashMap<String, () -> Boolean>()
+    internal val changes = HashMap<String, (Boolean, ItemSettingsSwitchBinding) -> Unit>()
+    internal val holds = HashMap<String, () -> Unit>()
+
+    fun controlledSwitch(
+        definition: SettingDefinition,
+        read: () -> Boolean,
+        change: (Boolean, ItemSettingsSwitchBinding) -> Unit
+    ) {
+        checked[definition.id] = read
+        changes[definition.id] = change
+    }
+
+    fun onLongClick(definition: SettingDefinition, block: () -> Unit) {
+        holds[definition.id] = block
+    }
+
     fun onSwitch(definition: SettingDefinition, block: (Boolean) -> Unit) {
         switches[definition.id] = block
     }
@@ -39,7 +56,9 @@ object SettingRows {
         val handlers = RowHandlers().apply(configure)
         val rows = ArrayList<Settings>()
         SettingDefinitions.forPage(page).forEach { definition ->
-            toRow(context, definition, handlers)?.let { rows.add(it) }
+            toRow(context, definition, handlers)?.let { row ->
+                rows.add(row.copy(onLongClick = handlers.holds[definition.id]))
+            }
         }
         return rows
     }
@@ -61,6 +80,15 @@ object SettingRows {
             ?: ""
 
         if (definition.type == SettingType.SWITCH) {
+            val read = handlers.checked[definition.id]
+            if (read != null) {
+                return Settings(
+                    type = 2, name = name, desc = desc, icon = definition.icon,
+                    isChecked = read(), switch = handlers.changes[definition.id],
+                    attachToSwitch = handlers.switchViews[definition.id],
+                    isVisible = definition.isAvailable()
+                )
+            }
             val key = definition.key ?: return null
             if (key.data.type != Boolean::class) return null
             return Settings(
@@ -78,13 +106,17 @@ object SettingRows {
             )
         }
 
-        val onClick = handlers.clicks[definition.id] ?: return null
+        val onClick = handlers.clicks[definition.id]
+        if (onClick == null && definition.type != SettingType.INFO) return null
         return Settings(
             type = 1,
             name = name,
             desc = desc,
             icon = definition.icon,
             onClick = onClick,
+            attach = handlers.descriptions[definition.id]?.let { describe ->
+                { item: ItemSettingsBinding -> item.settingsDesc.text = describe() }
+            },
             isActivity = definition.type == SettingType.LINK,
             isVisible = definition.isAvailable()
         )

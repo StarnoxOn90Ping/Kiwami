@@ -16,14 +16,33 @@ import nox.kiwami.setAnimation
 class SettingsAdapter(
     private val settings: ArrayList<Settings>,
     var highlightKey: String? = null,
-    private val grouped: Boolean = false
+    private val grouped: Boolean = false,
+    private val detail: Boolean = false
 ) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     inner class SettingsViewHolder(val binding: ItemSettingsBinding) :
         RecyclerView.ViewHolder(binding.root)
 
     inner class SettingsSwitchViewHolder(val binding: ItemSettingsSwitchBinding) :
-        RecyclerView.ViewHolder(binding.root)
+        RecyclerView.ViewHolder(binding.root) {
+        val label: TextView = if (detail) {
+            val button = binding.settingsButton
+            val column = button.parent as LinearLayout
+            column.removeView(button)
+            column.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            binding.settingsLayout.addView(
+                button,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            )
+            button.text = null
+            TextView(button.context).apply {
+                typeface = button.typeface
+                setTextColor(button.textColors)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                column.addView(this, 0)
+            }
+        } else binding.settingsButton
+    }
 
     inner class SettingsHeaderViewHolder(val binding: ItemSettingsHeaderBinding) :
         RecyclerView.ViewHolder(binding.root)
@@ -36,11 +55,18 @@ class SettingsAdapter(
     private fun applyCard(card: View, position: Int) {
         val top = !isRow(position - 1)
         val bottom = !isRow(position + 1)
-        SettingsCardStyle.card(card, top, bottom, 66)
-        card.minimumHeight = dp(card, 60)
+        SettingsCardStyle.card(card, top, bottom, if (detail) 18 else 66)
+        card.minimumHeight = dp(card, if (detail) 84 else 60)
     }
 
     private fun applyTile(icon: View, layoutRoot: View) {
+        if (detail) {
+            icon.visibility = View.GONE
+            val x = dp(icon, 18)
+            val y = dp(icon, 16)
+            layoutRoot.setPadding(x, y, x, y)
+            return
+        }
         SettingsCardStyle.tile(icon, false)
         icon.setPadding(dp(icon, 8), dp(icon, 8), dp(icon, 8), dp(icon, 8))
         icon.layoutParams = LinearLayout.LayoutParams(dp(icon, 36), dp(icon, 36)).apply {
@@ -53,6 +79,13 @@ class SettingsAdapter(
     }
 
     private fun applyRowText(title: TextView, desc: TextView) {
+        if (detail) {
+            title.textSize = 17f
+            desc.textSize = 14f
+            desc.alpha = 0.82f
+            desc.setPaddingRelative(0, dp(desc, 3), dp(desc, 8), 0)
+            return
+        }
         title.textSize = 15f
         desc.textSize = 12f
         desc.maxLines = 1
@@ -153,13 +186,14 @@ class SettingsAdapter(
                         LinearLayout.LayoutParams(dp(b.root, 20), dp(b.root, 20))
                 }
                 b.settingsIconRight.visibility =
-                    if (settings.isActivity) View.VISIBLE else View.GONE
+                    if (settings.isActivity || (detail && settings.onClick != null)) View.VISIBLE else View.GONE
                 b.attachView.visibility = if (settings.attach != null) View.VISIBLE else View.GONE
                 settings.attach?.invoke(b)
             }
 
             2 -> {
-                val b = (holder as SettingsSwitchViewHolder).binding
+                val switchHolder = holder as SettingsSwitchViewHolder
+                val b = switchHolder.binding
                 setAnimation(b.root.context, b.root)
 
                 if (highlightKey != null && settings.name.equals(highlightKey, ignoreCase = true)) {
@@ -167,7 +201,8 @@ class SettingsAdapter(
                     b.root.animate().alpha(1f).setDuration(600).start()
                 }
 
-                b.settingsButton.text = settings.name
+                switchHolder.label.text = settings.name
+                if (detail) b.settingsButton.contentDescription = settings.name
                 b.settingsDesc.text = settings.desc
                 b.settingsIcon.setImageDrawable(
                     ContextCompat.getDrawable(
@@ -177,11 +212,12 @@ class SettingsAdapter(
                 if (grouped) {
                     applyCard(b.settingsLayout, position)
                     applyTile(b.settingsIcon, b.settingsLayout)
-                    applyRowText(b.settingsButton, b.settingsDesc)
+                    applyRowText(switchHolder.label, b.settingsDesc)
                 }
                 b.settingsButton.setOnCheckedChangeListener(null)
                 b.settingsButton.isChecked = settings.isChecked
                 b.settingsButton.setOnCheckedChangeListener { _, isChecked ->
+                    if (detail) settings.isChecked = isChecked
                     settings.switch?.invoke(isChecked, b)
                 }
                 b.settingsLayout.setOnLongClickListener {
@@ -195,7 +231,13 @@ class SettingsAdapter(
                     b.settingsLayout.visibility = View.GONE
                     b.settingsLayout.layoutParams = RecyclerView.LayoutParams(0, 0)
                 }
+                if (detail) {
+                    b.settingsLayout.setOnClickListener {
+                        if (b.settingsButton.isEnabled) b.settingsButton.performClick()
+                    }
+                }
                 settings.attachToSwitch?.invoke(b)
+                if (detail) switchHolder.label.isEnabled = b.settingsButton.isEnabled
             }
         }
     }
@@ -208,8 +250,13 @@ class SettingsAdapter(
                     it.name.equals(highlightKey, ignoreCase = true)
                 }
                 if (index >= 0) {
-                    (recyclerView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)
-                        ?.scrollToPositionWithOffset(index, 0)
+                    val row = recyclerView.findViewHolderForAdapterPosition(index)?.itemView
+                    if (detail && row != null && !recyclerView.isNestedScrollingEnabled) {
+                        row.requestRectangleOnScreen(android.graphics.Rect(0, 0, row.width, row.height))
+                    } else {
+                        (recyclerView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)
+                            ?.scrollToPositionWithOffset(index, 0)
+                    }
                 }
             }
         }
