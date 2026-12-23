@@ -246,6 +246,9 @@
             android:name=".settings.SettingsLibraryActivity"
             android:parentActivityName=".settings.SettingsActivity" />
         <activity
+            android:name=".settings.SettingsPrivacyActivity"
+            android:parentActivityName=".settings.SettingsActivity" />
+        <activity
             android:name=".settings.SettingsCommonActivity"
             android:parentActivityName=".MainActivity" />
         <activity

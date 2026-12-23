@@ -1,5 +1,6 @@
 package nox.kiwami.settings.definition
 
+import nox.kiwami.settings.SettingsPrivacyActivity
 import nox.kiwami.settings.SettingsLibraryActivity
 import android.app.Activity
 import androidx.annotation.DrawableRes
@@ -75,6 +76,13 @@ enum class SettingsPage(
         listOf(R.string.settings_library_title),
         R.string.settings_library_title,
         SettingsGroup.LIBRARY
+    ),
+    PRIVACY(
+        SettingsPrivacyActivity::class.java,
+        R.string.settings_privacy_title,
+        listOf(R.string.settings_privacy_title),
+        R.string.settings_privacy_title,
+        SettingsGroup.PRIVACY
     ),
     COMMON(
         SettingsCommonActivity::class.java,

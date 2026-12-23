@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_incognito_summary">Pause progress tracking and search history</string>
+    <string name="settings_lock_summary">Protect Kiwami with a password or biometrics</string>
+</resources>

@@ -52,16 +52,6 @@ object AccountDefinitions {
         isAvailable = { MalConfig.isConfigured && MalAuth.isLoggedIn }
     )
 
-    val commentsButton = SettingDefinition(
-        id = "accounts.comments_button",
-        title = R.string.comments_button,
-        desc = R.string.comments_button_desc,
-        icon = R.drawable.ic_round_comment_24,
-        type = SettingType.SWITCH,
-        page = SettingsPage.ACCOUNTS,
-        isAvailable = { (Anilist.token != null) }
-    )
-
     val enableRpc = SettingDefinition(
         id = "discord.enable_rpc",
         key = PrefName.rpcEnabled,
@@ -115,7 +105,6 @@ object AccountDefinitions {
         anilistSettings,
         malSettings,
         transferSettings,
-        commentsButton,
         enableRpc,
         discordStatusTitle,
         discordRpcDisplay,
