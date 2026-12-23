@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.saving.PrefName
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.os.Build.BRAND
@@ -55,6 +56,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     lateinit var binding: ActivitySettingsBinding
+    private lateinit var refreshSearch: (String) -> Unit
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +80,6 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
             checkIfOutdated()
             setupInsets()
             styleHeader()
-            buildShortcuts()
 
             onBackPressedDispatcher.addCallback(context) {
                 if (settingsSearchBarText.text?.isNotBlank() == true) {
@@ -104,7 +105,7 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
             val mainAdapter = SettingsAdapter(
                 arrayListOf(
                     pageRow(R.string.linking_settings, R.string.settings_short_linking, R.drawable.ic_settings_linking, LinkingSettingsActivity::class.java),
-                    pageRow(R.string.settings_library_title, R.string.settings_library_desc, R.drawable.ic_round_library_books_24, SettingsCommonActivity::class.java),
+                    pageRow(R.string.settings_library_title, R.string.settings_library_desc, R.drawable.ic_round_library_books_24, SettingsLibraryActivity::class.java),
                     spacer(),
                     pageRow(R.string.ui_settings, R.string.settings_short_ui, R.drawable.ic_settings_ui, UserInterfaceSettingsActivity::class.java),
                     spacer(),
@@ -113,7 +114,7 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                     pageRow(R.string.reader_settings, R.string.settings_short_reader, R.drawable.ic_round_reader_settings, ReaderSettingsActivity::class.java),
                     spacer(),
                     pageRow(R.string.quick_load, R.string.settings_short_quick_load, R.drawable.ic_settings_quickload, QuickLoadSettingsActivity::class.java),
-                    pageRow(R.string.settings_privacy_title, R.string.settings_privacy_desc, R.drawable.ic_round_lock_24, SettingsCommonActivity::class.java),
+                    pageRow(R.string.settings_privacy_title, R.string.settings_privacy_desc, R.drawable.ic_round_lock_24, SettingsPrivacyActivity::class.java),
                     spacer(),
                     pageRow(R.string.notifications, R.string.settings_short_notifications, R.drawable.ic_settings_notifications, SettingsNotificationActivity::class.java),
                     pageRow(R.string.addons, R.string.settings_short_addons, R.drawable.ic_settings_addons, SettingsAddonActivity::class.java),
@@ -131,46 +132,49 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                 setHasFixedSize(true)
             }
 
+            refreshSearch = { query ->
+                if (query.isNotEmpty()) {
+                    val results = nox.kiwami.settings.search.SettingsRegistry.search(context, query)
+                    if (results.isNotEmpty()) {
+                        searchAdapter.updateResults(results)
+                        settingsRecyclerView.adapter = searchAdapter
+                        settingsRecyclerView.visibility = View.VISIBLE
+                        settingsEmptyLayout.visibility = View.GONE
+                        settingsResultsTitle.text = resources.getQuantityString(
+                            R.plurals.settings_results_count, results.size, results.size
+                        )
+                    } else {
+                        settingsRecyclerView.visibility = View.GONE
+                        settingsEmptyLayout.visibility = View.VISIBLE
+                        settingsResultsTitle.setText(R.string.no_settings_found)
+                    }
+                    settingsFooterLayout.visibility = View.GONE
+                    settingsHeaderGroup.visibility = View.GONE
+                    if (settingsResultsBar.visibility != View.VISIBLE) {
+                        settingsResultsBar.alpha = 0f
+                        settingsResultsBar.visibility = View.VISIBLE
+                        settingsResultsBar.animate().alpha(1f).setDuration(200L).start()
+                    }
+                    settingsScroll.updatePadding(top = statusBarHeight + 58.toPx)
+                } else {
+                    settingsRecyclerView.adapter = mainAdapter
+                    settingsRecyclerView.visibility = View.VISIBLE
+                    settingsEmptyLayout.visibility = View.GONE
+                    settingsFooterLayout.visibility = View.VISIBLE
+                    settingsHeaderGroup.visibility = View.VISIBLE
+                    settingsResultsBar.visibility = View.GONE
+                    settingsScroll.updatePadding(top = 0)
+                }
+                settingsScroll.scrollTo(0, 0)
+                updateClearButton(query.isNotEmpty())
+                settingsRecyclerView.alpha = 0.4f
+                settingsRecyclerView.animate().alpha(1f).setDuration(160L).start()
+            }
             settingsSearchBarText.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     val query = s?.toString()?.trim() ?: ""
-                    if (query.isNotEmpty()) {
-                        val results = nox.kiwami.settings.search.SettingsRegistry.search(context, query)
-                        if (results.isNotEmpty()) {
-                            searchAdapter.updateResults(results)
-                            settingsRecyclerView.adapter = searchAdapter
-                            settingsRecyclerView.visibility = View.VISIBLE
-                            settingsEmptyLayout.visibility = View.GONE
-                            settingsResultsTitle.text = resources.getQuantityString(
-                                R.plurals.settings_results_count, results.size, results.size
-                            )
-                        } else {
-                            settingsRecyclerView.visibility = View.GONE
-                            settingsEmptyLayout.visibility = View.VISIBLE
-                            settingsResultsTitle.setText(R.string.no_settings_found)
-                        }
-                        settingsFooterLayout.visibility = View.GONE
-                        settingsHeaderGroup.visibility = View.GONE
-                        if (settingsResultsBar.visibility != View.VISIBLE) {
-                            settingsResultsBar.alpha = 0f
-                            settingsResultsBar.visibility = View.VISIBLE
-                            settingsResultsBar.animate().alpha(1f).setDuration(200L).start()
-                        }
-                        settingsScroll.updatePadding(top = statusBarHeight + 58.toPx)
-                    } else {
-                        settingsRecyclerView.adapter = mainAdapter
-                        settingsRecyclerView.visibility = View.VISIBLE
-                        settingsEmptyLayout.visibility = View.GONE
-                        settingsFooterLayout.visibility = View.VISIBLE
-                        settingsHeaderGroup.visibility = View.VISIBLE
-                        settingsResultsBar.visibility = View.GONE
-                        settingsScroll.updatePadding(top = 0)
-                    }
-                    settingsScroll.scrollTo(0, 0)
-                    updateClearButton(query.isNotEmpty())
-                    settingsRecyclerView.alpha = 0.4f
-                    settingsRecyclerView.animate().alpha(1f).setDuration(160L).start()
+                    refreshSearch(query)
                 }
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
@@ -347,13 +351,23 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     }
 
     private fun buildShortcuts() {
+        val extensions = PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)
+        val downloads = extensions && PrefManager.getVal<Boolean>(PrefName.DownloaderEnabled)
         val container = binding.settingsShortcuts
         container.removeAllViews()
         val items = listOf(
             Triple(R.string.settings_shortcut_accounts, R.drawable.ic_settings_accounts, SettingsAccountActivity::class.java),
             Triple(R.string.settings_shortcut_theme, R.drawable.ic_settings_theme, SettingsThemeActivity::class.java),
-            Triple(R.string.settings_shortcut_player, R.drawable.ic_round_video_settings_24, PlayerSettingsActivity::class.java),
-            Triple(R.string.settings_shortcut_downloads, R.drawable.ic_settings_data, nox.kiwami.settings.data.SettingsDataActivity::class.java)
+            if (extensions) {
+                Triple(R.string.settings_shortcut_player, R.drawable.ic_round_video_settings_24, PlayerSettingsActivity::class.java)
+            } else {
+                Triple(R.string.settings_library_title, R.drawable.ic_round_library_books_24, SettingsLibraryActivity::class.java)
+            },
+            Triple(
+                if (downloads) R.string.settings_shortcut_downloads else R.string.settings_shortcut_data,
+                if (downloads) R.drawable.ic_download_24 else R.drawable.ic_settings_data,
+                nox.kiwami.settings.data.SettingsDataActivity::class.java
+            )
         )
         items.forEach { (label, icon, target) ->
             val item = ItemSettingsShortcutBinding.inflate(layoutInflater, container, false)
@@ -526,6 +540,9 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     override fun onResume() {
         ThemeManager(this).applyTheme()
         super.onResume()
+        buildShortcuts()
+        val query = binding.settingsSearchBarText.text?.toString()?.trim().orEmpty()
+        if (query.isNotEmpty()) refreshSearch(query)
         bindProfile()
     }
 }

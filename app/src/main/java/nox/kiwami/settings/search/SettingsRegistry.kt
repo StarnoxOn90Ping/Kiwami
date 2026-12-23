@@ -1,5 +1,6 @@
 package nox.kiwami.settings.search
 
+import nox.kiwami.settings.definition.DataDefinitions
 import android.content.Context
 import nox.kiwami.R
 import nox.kiwami.settings.definition.SettingDefinition
@@ -30,7 +31,18 @@ object SettingsRegistry {
             },
             targetActivity = target,
             highlightKey = resolvedTitle,
-            isVisible = isAvailable()
+            isVisible = isAvailable(),
+            aliases = when (id) {
+                DataDefinitions.purgeDownloads.id -> listOf(
+                    R.string.purge_downloads,
+                    R.string.purge_anime_downloads,
+                    R.string.purge_manga_downloads,
+                    R.string.purge_novel_downloads
+                )
+                DataDefinitions.changeDownloadDirectory.id -> listOf(R.string.change_download_location)
+                DataDefinitions.selective.id -> listOf(R.string.backup_restore)
+                else -> emptyList()
+            }.map { context.getString(it) }
         )
     }
 
@@ -48,6 +60,7 @@ object SettingsRegistry {
             var score = 0
             when {
                 title == trimmed -> score += 100
+                setting.aliases.any { it.contains(trimmed, ignoreCase = true) } -> score += 80
                 title.startsWith(trimmed) -> score += 75
                 title.contains(trimmed) -> score += 50
                 desc.contains(trimmed) -> score += 25

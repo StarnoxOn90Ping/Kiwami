@@ -10,5 +10,6 @@ data class SearchableSetting(
     val breadcrumbs: String = "",
     val targetActivity: Class<out Activity>,
     val highlightKey: String? = null,
-    val isVisible: Boolean = true
+    val isVisible: Boolean = true,
+    val aliases: List<String> = emptyList()
 )
