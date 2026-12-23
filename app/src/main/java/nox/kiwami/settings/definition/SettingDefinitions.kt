@@ -8,7 +8,6 @@ object SettingDefinitions {
             ThemeDefinitions.all,
             LibraryDefinitions.all,
             PrivacyDefinitions.all,
-            CommonDefinitions.all,
             InterfaceDefinitions.all,
             AnimeDefinitions.all,
             PlayerDefinitions.all,

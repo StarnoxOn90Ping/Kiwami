@@ -15,7 +15,6 @@ import nox.kiwami.settings.SettingsAboutActivity
 import nox.kiwami.settings.SettingsAccountActivity
 import nox.kiwami.settings.SettingsAddonActivity
 import nox.kiwami.settings.SettingsAnimeActivity
-import nox.kiwami.settings.SettingsCommonActivity
 import nox.kiwami.settings.SettingsExtensionsActivity
 import nox.kiwami.settings.SettingsMangaActivity
 import nox.kiwami.settings.SettingsNotificationActivity
@@ -83,13 +82,6 @@ enum class SettingsPage(
         listOf(R.string.settings_privacy_title),
         R.string.settings_privacy_title,
         SettingsGroup.PRIVACY
-    ),
-    COMMON(
-        SettingsCommonActivity::class.java,
-        R.string.common,
-        listOf(R.string.common),
-        R.string.common,
-        SettingsGroup.LIBRARY
     ),
     UI(
         UserInterfaceSettingsActivity::class.java,
