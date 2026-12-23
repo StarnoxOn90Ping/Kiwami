@@ -39,6 +39,10 @@ class SettingsThemeActivity : AppCompatActivity(), SimpleDialog.OnDialogResultLi
         binding = ActivitySettingsThemeBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.apply {
+            AppearancePreview(context).apply {
+                showTheme()
+                insertInto(settingsThemeLayout, 2)
+            }
             settingsThemeLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 topMargin = statusBarHeight
                 bottomMargin = navBarHeight
