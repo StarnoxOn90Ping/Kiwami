@@ -12,6 +12,7 @@ import nox.kiwami.restartApp
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.statusBarHeight
+import nox.kiwami.toPx
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.customAlertDialog
 import android.view.LayoutInflater
@@ -92,12 +93,19 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             val displayList = fixedIndices.toMutableList()
             displayList.addAll(currentOrder.filter { it !in fixedIndices })
 
+            val preview = HomeLayoutPreview(this, views)
+            fun updatePreview(focus: Int?) {
+                preview.update(displayList, fixedIndices, currentVisibility, focus)
+            }
+            updatePreview(null)
             val recyclerView = RecyclerView(this).apply {
                 layoutManager = LinearLayoutManager(this@UserInterfaceSettingsActivity)
-                setPadding(0, 32, 0, 0)
+                setPadding(0, 4.toPx, 0, 0)
                 clipToPadding = false
             }
-            val adapter = HomeLayoutAdapter(displayList, views, currentVisibility, fixedIndices.size)
+            val adapter = HomeLayoutAdapter(displayList, views, currentVisibility, fixedIndices.size) {
+                updatePreview(it)
+            }
             recyclerView.adapter = adapter
 
             val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
@@ -116,6 +124,7 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
                     val item = displayList.removeAt(fromPos)
                     displayList.add(toPos, item)
                     adapter.notifyItemMoved(fromPos, toPos)
+                    updatePreview(item)
                     return true
                 }
 
@@ -137,7 +146,16 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
 
             customAlertDialog().apply {
                 setTitle(getString(R.string.home_layout_show))
-                setCustomView(recyclerView)
+                val content = LinearLayout(this@UserInterfaceSettingsActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(preview, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { setMargins(16.toPx, 4.toPx, 16.toPx, 0) })
+                    addView(recyclerView, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ))
+                }
+                setCustomView(content)
                 setPosButton(R.string.ok) {
                     PrefManager.setVal(PrefName.HomeLayout, currentVisibility)
                     PrefManager.setVal(PrefName.HomeLayoutOrder, displayList.drop(fixedIndices.size))
@@ -270,7 +288,8 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         private val displayList: MutableList<Int>,
         private val views: Array<String>,
         private val currentVisibility: MutableList<Boolean>,
-        private val fixedCount: Int
+        private val fixedCount: Int,
+        private val onVisibilityChanged: (Int) -> Unit
     ) : RecyclerView.Adapter<HomeLayoutAdapter.ViewHolder>() {
 
         inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -292,6 +311,7 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             holder.switch.isChecked = currentVisibility[originalIndex]
             holder.switch.setOnCheckedChangeListener { _, isChecked ->
                 currentVisibility[originalIndex] = isChecked
+                onVisibilityChanged(originalIndex)
             }
 
             if (position < fixedCount) {
