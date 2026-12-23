@@ -101,10 +101,10 @@ object AccountDefinitions {
     )
 
     val all = listOf(
-        discordSettings,
         anilistSettings,
         malSettings,
         transferSettings,
+        discordSettings,
         enableRpc,
         discordStatusTitle,
         discordRpcDisplay,

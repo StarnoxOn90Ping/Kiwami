@@ -1,5 +1,7 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.definition.AccountDefinitions
+import nox.kiwami.settings.definition.SettingsPage
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import nox.kiwami.blurImage
@@ -31,7 +33,6 @@ import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.snackString
 import nox.kiwami.startMainActivity
 import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
@@ -39,7 +40,6 @@ import kotlinx.coroutines.launch
 
 class SettingsAccountActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsAccountsBinding
-    private var highlightKey: String? = null
     private val restartMainActivity = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = startMainActivity(this@SettingsAccountActivity)
     }
@@ -52,8 +52,6 @@ class SettingsAccountActivity : AppCompatActivity() {
         binding = ActivitySettingsAccountsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        highlightKey =
-            intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
 
         binding.apply {
             settingsAccountsLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -249,74 +247,22 @@ class SettingsAccountActivity : AppCompatActivity() {
 
     private fun refreshSettingsList() {
         val context = this
-        val key = highlightKey
-        highlightKey = null
-        binding.settingsRecyclerView.adapter = SettingsAdapter(
-            arrayListOf(
-                Settings(
-                    type = 1,
-                    name = getString(R.string.anilist_settings),
-                    desc = getString(R.string.alsettings_desc),
-                    icon = R.drawable.ic_anilist,
-                    onClick = {
-                        lifecycleScope.launch {
-                            Anilist.query.getUserData()
-                            startActivity(Intent(context, AnilistSettingsActivity::class.java))
-                        }
-                    },
-                    isActivity = true,
-                    isVisible = Anilist.token != null
-                ),
-                Settings(
-                    type = 1,
-                    name = getString(R.string.mal_settings),
-                    desc = getString(R.string.mal_settings_desc),
-                    icon = R.drawable.ic_mal_m,
-                    onClick = {
-                        startActivity(Intent(context, MalSettingsActivity::class.java))
-                    },
-                    isActivity = true,
-                    isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
-                ),
-                Settings(
-                    type = 1,
-                    name = getString(R.string.transfer_settings),
-                    desc = getString(R.string.transfer_settings_desc),
-                    icon = R.drawable.swap_horizontal_circle_24,
-                    onClick = {
-                        startActivity(Intent(context, TransferSettingsActivity::class.java))
-                    },
-                    isActivity = true,
-                    isVisible = MalConfig.isConfigured && MalAuth.isLoggedIn
-                ),
-                Settings(
-                    type = 1,
-                    name = getString(R.string.discord_settings),
-                    desc = getString(R.string.discord_settings_desc),
-                    icon = R.drawable.ic_discord,
-                    onClick = {
-                        startActivity(Intent(context, DiscordSettingsActivity::class.java))
-                    },
-                    isActivity = true
-                ),
-                Settings(
-                    type = 2,
-                    name = getString(R.string.comments_button),
-                    desc = getString(R.string.comments_button_desc),
-                    icon = R.drawable.ic_round_comment_24,
-                    isChecked = PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1,
-                    switch = { isChecked, _ ->
-                        PrefManager.setVal(PrefName.CommentsEnabled, if (isChecked) 1 else 2)
-                        reload()
-                    },
-                    isVisible = Anilist.token != null
-                ),
-            ),
-            highlightKey = key
-        )
-    }
-
-    fun reload() {
-        snackString(getString(R.string.restart_app_extra))
+        binding.settingsRecyclerView.adapter = detailAdapter(SettingsPage.ACCOUNTS) {
+            onClick(AccountDefinitions.anilistSettings) {
+                lifecycleScope.launch {
+                    Anilist.query.getUserData()
+                    startActivity(Intent(context, AnilistSettingsActivity::class.java))
+                }
+            }
+            onClick(AccountDefinitions.malSettings) {
+                startActivity(Intent(context, MalSettingsActivity::class.java))
+            }
+            onClick(AccountDefinitions.transferSettings) {
+                startActivity(Intent(context, TransferSettingsActivity::class.java))
+            }
+            onClick(AccountDefinitions.discordSettings) {
+                startActivity(Intent(context, DiscordSettingsActivity::class.java))
+            }
+        }
     }
 }
