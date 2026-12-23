@@ -10,9 +10,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.R
 import nox.kiwami.databinding.ActivitySettingsAnimeBinding
-import nox.kiwami.download.DownloadsManager
 import nox.kiwami.initActivity
-import nox.kiwami.media.MediaType
 import nox.kiwami.media.anime.ExternalPlayer
 import nox.kiwami.media.anime.ExternalPlayerLauncher
 import nox.kiwami.navBarHeight
@@ -26,8 +24,6 @@ import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.toast
 import nox.kiwami.util.customAlertDialog
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 class SettingsAnimeActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsAnimeBinding
@@ -86,32 +82,12 @@ class SettingsAnimeActivity : AppCompatActivity() {
                             item.settingsDesc.text = externalPlayerSummary(context)
                         }
                     }
-                    onClick(AnimeDefinitions.purgeAnimeDownloads) {
-                        context.customAlertDialog().apply {
-                            setTitle(R.string.purge_anime_downloads)
-                            setMessage(R.string.purge_confirm, getString(R.string.anime))
-                            setPosButton(R.string.yes, onClick = {
-                                val downloadsManager = Injekt.get<DownloadsManager>()
-                                downloadsManager.purgeDownloads(MediaType.ANIME)
-                            })
-                            setNegButton(R.string.no)
-                            show()
-                        }
-                    }
                     description(AnimeDefinitions.defaultAnimeExtension) {
                         DefaultSourceDialog.summary(context, true)
                     }
                     onClick(AnimeDefinitions.defaultAnimeExtension) { item ->
                         DefaultSourceDialog.show(context, true) {
                             item.settingsDesc.text = DefaultSourceDialog.summary(context, true)
-                        }
-                    }
-                    description(AnimeDefinitions.preferredDownloadResolutions) {
-                        PrefManager.getVal<List<String>>(PrefName.PreferredDownloadResolutions).joinToString(", ")
-                    }
-                    onClick(AnimeDefinitions.preferredDownloadResolutions) {
-                        ResolutionPriorityDialog.show(context, null) {
-                            (settingsRecyclerView.adapter as? SettingsAdapter)?.notifyDataSetChanged()
                         }
                     }
                     onSwitch(AnimeDefinitions.includeList) { restartApp() }

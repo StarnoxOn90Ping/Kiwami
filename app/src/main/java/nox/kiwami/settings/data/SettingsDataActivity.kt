@@ -1,5 +1,16 @@
 package nox.kiwami.settings.data
 
+import android.app.AlertDialog
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import androidx.core.view.isVisible
+import nox.kiwami.settings.detailAdapter
+import nox.kiwami.settings.ResolutionPriorityDialog
+import nox.kiwami.settings.definition.DataDefinitions
+import nox.kiwami.settings.definition.SettingDefinition
+import nox.kiwami.settings.definition.SettingsPage
+import nox.kiwami.settings.saving.internal.PreferenceKeystore
+import nox.kiwami.databinding.DialogUserAgentBinding
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -31,8 +42,6 @@ import nox.kiwami.util.LauncherWrapper
 import nox.kiwami.util.StoragePermissions
 import nox.kiwami.restartApp
 import nox.kiwami.savePrefsToDownloads
-import nox.kiwami.settings.Settings
-import nox.kiwami.settings.SettingsAdapter
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.settings.saving.internal.Location
@@ -64,7 +73,6 @@ class SettingsDataActivity : AppCompatActivity() {
         binding = ActivitySettingsDataBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val context = this
         binding.settingsDataLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = statusBarHeight
             bottomMargin = navBarHeight
@@ -84,7 +92,32 @@ class SettingsDataActivity : AppCompatActivity() {
                             contentResolver.openInputStream(uri)?.readBytes()
                                 ?: throw Exception("Error reading file")
                         val name = DocumentFile.fromSingleUri(this, uri)?.name ?: "settings"
-                        if (name.endsWith(".ani")) {
+                        if (name.endsWith(".sani")) {
+                            passwordAlertDialog(false) { password ->
+                                if (password != null) {
+                                    if (jsonString.size <= 16) {
+                                        toast(getString(R.string.error_importing_settings))
+                                        return@passwordAlertDialog
+                                    }
+                                    val salt = jsonString.copyOfRange(0, 16)
+                                    val encrypted = jsonString.copyOfRange(16, jsonString.size)
+                                    val decryptedJson =
+                                        try {
+                                            PreferenceKeystore.decryptWithPassword(
+                                                password,
+                                                encrypted,
+                                                salt,
+                                            )
+                                        } catch (e: Exception) {
+                                            toast(getString(R.string.incorrect_password))
+                                            return@passwordAlertDialog
+                                        }
+                                    if (PreferencePackager.unpack(decryptedJson)) restartApp()
+                                } else {
+                                    toast(getString(R.string.password_cannot_be_empty))
+                                }
+                            }
+                        } else if (name.endsWith(".ani")) {
                             val decryptedJson = jsonString.toString(Charsets.UTF_8)
                             if (PreferencePackager.unpack(decryptedJson)) restartApp()
                         } else {
@@ -104,7 +137,7 @@ class SettingsDataActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        calculateDownloadStorage()
+        if (DataDefinitions.downloadsEnabled()) calculateDownloadStorage()
     }
 
     private fun createBackup() {
@@ -149,9 +182,11 @@ class SettingsDataActivity : AppCompatActivity() {
             binding.storageAvailableText.text =
                 getString(R.string.storage_available_info, freeFormatted, totalFormatted)
 
+            binding.storageDirectoryText.isVisible = DataDefinitions.downloadsEnabled()
+            if (!DataDefinitions.downloadsEnabled()) return
             val downloadsDirUri = PrefManager.getVal<String>(PrefName.DownloadsDir)
             val displayPath = getReadableDownloadPath(downloadsDirUri)
-            binding.storageDirectoryText.text = "Downloads: $displayPath"
+            binding.storageDirectoryText.text = displayPath
         } catch (e: Exception) {
             Logger.log(e)
         }
@@ -289,251 +324,327 @@ class SettingsDataActivity : AppCompatActivity() {
         )
         val copyCounts = arrayOf("1", "2", "3", "5")
 
-        val settingsList = arrayListOf(
-            Settings(
-                type = 1,
-                name = getString(R.string.download_storage),
-                desc = getString(R.string.download_storage_desc),
-                icon = R.drawable.ic_download_24,
-                attach = { b ->
-                    b.settingsDesc.text = if (DownloadStorageStats.calculatedOnce) {
-                        getString(
-                            R.string.download_storage_row_desc,
-                            SizeFormatter.formatBytes(DownloadStorageStats.totalBytes())
-                        )
-                    } else {
-                        getString(R.string.cache_calculating)
-                    }
-                },
-                onClick = {
-                    startActivity(Intent(context, DownloadStorageActivity::class.java))
-                },
-                isActivity = true
-            ),
-
-            Settings(
-                type = 2,
-                name = getString(R.string.auto_delete_downloads),
-                desc = getString(R.string.auto_delete_downloads_desc),
-                icon = R.drawable.ic_round_delete_24,
-                isChecked = PrefManager.getCustomVal("auto_delete_downloads", false),
-                switch = { isChecked, _ ->
-                    PrefManager.setCustomVal("auto_delete_downloads", isChecked)
-                }
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.clear_cache),
-                desc = getString(
-                    R.string.clear_cache_desc,
-                    if (cacheSize > 0) Formatter.formatFileSize(context, cacheSize) else getString(R.string.cache_calculating)
-                ),
-                icon = R.drawable.ic_round_delete_24,
-                attach = { b ->
-                    b.settingsDesc.text = getString(
-                        R.string.clear_cache_desc,
-                        if (cacheCalculated) Formatter.formatFileSize(context, cacheSize)
-                        else getString(R.string.cache_calculating)
+        val managers = arrayOf(getString(R.string.settings_default_manager), "1DM", "ADM")
+        val limits = Array(11) { if (it == 0) getString(R.string.settings_sequential) else it.toString() }
+        val list = binding.dataSettingsRecyclerView
+        list.layoutManager = LinearLayoutManager(context)
+        list.adapter = detailAdapter(SettingsPage.DATA) {
+            description(DataDefinitions.downloadStorage) {
+                if (DownloadStorageStats.calculatedOnce) {
+                    getString(
+                        R.string.download_storage_row_desc,
+                        SizeFormatter.formatBytes(DownloadStorageStats.totalBytes())
                     )
-                },
-                onClick = {
+                } else {
+                    getString(R.string.cache_calculating)
+                }
+            }
+            description(DataDefinitions.clearCache) {
+                getString(
+                    R.string.clear_cache_desc,
+                    if (cacheCalculated) Formatter.formatFileSize(context, cacheSize)
+                    else getString(R.string.cache_calculating)
+                )
+            }
+            description(DataDefinitions.autoBackupInterval) {
+                intervals.getOrElse(PrefManager.getVal<Int>(PrefName.AutoBackupInterval)) { intervals[0] }
+            }
+            description(DataDefinitions.autoBackupMaxCopies) {
+                getString(R.string.settings_copies, PrefManager.getVal<Int>(PrefName.AutoBackupMaxCopies))
+            }
+            description(DataDefinitions.autoBackup) {
+                val timestamp = PrefManager.getVal<Long>(PrefName.LastAutoBackupTimestamp)
+                if (timestamp > 0) {
+                    val formattedDate = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(timestamp))
+                    getString(R.string.last_auto_backup, formattedDate)
+                } else {
+                    getString(R.string.last_auto_backup_never)
+                }
+            }
+            controlledSwitch(DataDefinitions.autoDeleteDownloads, {
+                PrefManager.getCustomVal("auto_delete_downloads", false)
+            }) { enabled, _ -> PrefManager.setCustomVal("auto_delete_downloads", enabled) }
+
+            fun choice(definition: SettingDefinition, key: PrefName, options: Array<String>) {
+                fun index() = PrefManager.getVal<Int>(key).coerceIn(options.indices)
+                description(definition) { options[index()] }
+                onClick(definition) {
                     context.customAlertDialog().apply {
-                        setTitle(R.string.clear_cache)
-                        setMessage(R.string.clear_cache)
-                        setPosButton(R.string.ok) {
-                            clearAppCache()
+                        setTitle(definition.title)
+                        singleChoiceItems(options, index()) { selected ->
+                            PrefManager.setVal(key, selected)
+                            list.adapter?.notifyDataSetChanged()
+                        }
+                        show()
+                    }
+                }
+            }
+            choice(DataDefinitions.downloadManagerSelect, PrefName.DownloadManager, managers)
+            choice(DataDefinitions.parallel, PrefName.MaxParallelDownloads, limits)
+            description(DataDefinitions.preferredDownloadResolutions) {
+                PrefManager.getPreferredDownloadResolutions(null).joinToString(", ")
+            }
+            onClick(DataDefinitions.preferredDownloadResolutions) {
+                ResolutionPriorityDialog.show(context) { list.adapter?.notifyDataSetChanged() }
+            }
+            onClick(DataDefinitions.downloadStorage) {
+                startActivity(Intent(context, DownloadStorageActivity::class.java))
+            }
+            onClick(DataDefinitions.clearCache) {
+                context.customAlertDialog().apply {
+                    setTitle(R.string.clear_cache)
+                    setMessage(R.string.clear_cache)
+                    setPosButton(R.string.ok) {
+                        clearAppCache()
+                    }
+                    setNegButton(R.string.cancel)
+                    show()
+                }
+            }
+            onClick(DataDefinitions.autoBackupInterval) {
+                val current = PrefManager.getVal<Int>(PrefName.AutoBackupInterval)
+                context.customAlertDialog().apply {
+                    setTitle(R.string.auto_backup_interval)
+                    singleChoiceItems(intervals, current) { which ->
+                        PrefManager.setVal(PrefName.AutoBackupInterval, which)
+                        AutoBackupWorker.schedule(context, which)
+                        binding.dataSettingsRecyclerView.adapter?.notifyDataSetChanged()
+                    }
+                    setPosButton(R.string.ok)
+                    show()
+                }
+            }
+            onClick(DataDefinitions.autoBackupMaxCopies) {
+                val current = PrefManager.getVal<Int>(PrefName.AutoBackupMaxCopies)
+                val currentIndex = copyCounts.indexOf(current.toString()).coerceAtLeast(0)
+                context.customAlertDialog().apply {
+                    setTitle(R.string.auto_backup_max_copies)
+                    singleChoiceItems(copyCounts, currentIndex) { which ->
+                        val copies = copyCounts[which].toIntOrNull() ?: 3
+                        PrefManager.setVal(PrefName.AutoBackupMaxCopies, copies)
+                        binding.dataSettingsRecyclerView.adapter?.notifyDataSetChanged()
+                    }
+                    setPosButton(R.string.ok)
+                    show()
+                }
+            }
+            onClick(DataDefinitions.backupNow) {
+                StoragePermissions.downloadsPermission(context)
+                if (PrefManager.getVal<Boolean>(PrefName.BackupWarningAccepted)) {
+                    createBackup()
+                } else {
+                    context.customAlertDialog().apply {
+                        setTitle(R.string.backup_warning_title)
+                        setMessage(R.string.backup_warning_message)
+                        setPosButton(R.string.backup_warning_continue) {
+                            PrefManager.setVal(PrefName.BackupWarningAccepted, true)
+                            createBackup()
                         }
                         setNegButton(R.string.cancel)
                         show()
                     }
                 }
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.auto_backup_interval),
-                desc = intervals.getOrElse(PrefManager.getVal(PrefName.AutoBackupInterval)) { intervals[0] },
-                icon = R.drawable.ic_round_schedule_24,
-                onClick = {
-                    val current = PrefManager.getVal<Int>(PrefName.AutoBackupInterval)
-                    context.customAlertDialog().apply {
-                        setTitle(R.string.auto_backup_interval)
-                        singleChoiceItems(intervals, current) { which ->
-                            PrefManager.setVal(PrefName.AutoBackupInterval, which)
-                            AutoBackupWorker.schedule(context, which)
-                            binding.dataSettingsRecyclerView.adapter?.notifyDataSetChanged()
-                        }
-                        setPosButton(R.string.ok)
-                        show()
-                    }
-                }
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.auto_backup_max_copies),
-                desc = "${PrefManager.getVal<Int>(PrefName.AutoBackupMaxCopies)} backups",
-                icon = R.drawable.backup_restore,
-                onClick = {
-                    val current = PrefManager.getVal<Int>(PrefName.AutoBackupMaxCopies)
-                    val currentIndex = copyCounts.indexOf(current.toString()).coerceAtLeast(0)
-                    context.customAlertDialog().apply {
-                        setTitle(R.string.auto_backup_max_copies)
-                        singleChoiceItems(copyCounts, currentIndex) { which ->
-                            val copies = copyCounts[which].toIntOrNull() ?: 3
-                            PrefManager.setVal(PrefName.AutoBackupMaxCopies, copies)
-                            binding.dataSettingsRecyclerView.adapter?.notifyDataSetChanged()
-                        }
-                        setPosButton(R.string.ok)
-                        show()
-                    }
-                }
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.auto_backup),
-                desc = run {
-                    val timestamp = PrefManager.getVal<Long>(PrefName.LastAutoBackupTimestamp)
-                    if (timestamp > 0) {
-                        val formattedDate = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(timestamp))
-                        getString(R.string.last_auto_backup, formattedDate)
-                    } else {
-                        getString(R.string.last_auto_backup_never)
-                    }
-                },
-                icon = R.drawable.backup_restore,
-                onClick = {}
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.backup_now),
-                desc = getString(R.string.backup_now_desc),
-                icon = R.drawable.ic_round_save_24,
-                onClick = {
-                    StoragePermissions.downloadsPermission(context)
-                    if (PrefManager.getVal<Boolean>(PrefName.BackupWarningAccepted)) {
-                        createBackup()
-                    } else {
-                        context.customAlertDialog().apply {
-                            setTitle(R.string.backup_warning_title)
-                            setMessage(R.string.backup_warning_message)
-                            setPosButton(R.string.backup_warning_continue) {
-                                PrefManager.setVal(PrefName.BackupWarningAccepted, true)
-                                createBackup()
-                            }
-                            setNegButton(R.string.cancel)
-                            show()
-                        }
-                    }
-                }
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.restore_backup),
-                desc = getString(R.string.restore_backup_desc),
-                icon = R.drawable.backup_restore,
-                onClick = {
-                    StoragePermissions.downloadsPermission(context)
-                    openDocumentLauncher.launch(arrayOf("*/*"))
-                }
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.change_download_directory),
-                desc = getString(R.string.change_download_directory_desc),
-                icon = R.drawable.ic_round_folder_24,
-                onClick = {
-                    val oldUri = PrefManager.getVal<String>(PrefName.DownloadsDir)
-                    context.customAlertDialog().apply {
-                        setTitle(R.string.change_download_directory)
-                        setMessage(R.string.change_download_directory_confirm)
-                        setPosButton(R.string.ok) {
-                            launcher.registerForCallback { success ->
-                                if (success) {
-                                    toast(getString(R.string.please_wait))
-                                    val newUri = PrefManager.getVal<String>(PrefName.DownloadsDir)
-                                    lifecycleScope.launch(Dispatchers.IO) {
-                                        Injekt.get<DownloadsManager>().moveDownloadsDir(
-                                            context,
-                                            Uri.parse(oldUri),
-                                            Uri.parse(newUri),
-                                        ) { finished, message ->
-                                            if (finished) {
-                                                toast(getString(R.string.success))
-                                                updateStorageInfo()
-                                            } else {
-                                                toast(message)
-                                            }
+            }
+            onClick(DataDefinitions.restoreBackup) {
+                StoragePermissions.downloadsPermission(context)
+                openDocumentLauncher.launch(arrayOf("*/*"))
+            }
+            onClick(DataDefinitions.changeDownloadDirectory) {
+                val oldUri = PrefManager.getVal<String>(PrefName.DownloadsDir)
+                context.customAlertDialog().apply {
+                    setTitle(R.string.change_download_directory)
+                    setMessage(R.string.change_download_directory_confirm)
+                    setPosButton(R.string.ok) {
+                        launcher.registerForCallback { success ->
+                            if (success) {
+                                toast(getString(R.string.please_wait))
+                                val newUri = PrefManager.getVal<String>(PrefName.DownloadsDir)
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    Injekt.get<DownloadsManager>().moveDownloadsDir(
+                                        context,
+                                        Uri.parse(oldUri),
+                                        Uri.parse(newUri),
+                                    ) { finished, message ->
+                                        if (finished) {
+                                            toast(getString(R.string.success))
+                                            runOnUiThread { updateStorageInfo() }
+                                        } else {
+                                            toast(message)
                                         }
                                     }
-                                } else {
-                                    toast(getString(R.string.error))
                                 }
-                            }
-                            launcher.launch()
-                        }
-                        setNegButton(R.string.cancel)
-                        show()
-                    }
-                }
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.rebuild_download_index),
-                desc = getString(R.string.rebuild_download_index_desc),
-                icon = R.drawable.ic_round_refresh_24,
-                onClick = {
-                    context.customAlertDialog().apply {
-                        setTitle(R.string.rebuild_download_index)
-                        setMessage(R.string.rebuild_download_index_msg)
-                        setPosButton(R.string.ok) {
-                            toast(getString(R.string.please_wait))
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                val recovered = Injekt.get<DownloadsManager>().rebuildIndexFromDisk()
-                                withContext(Dispatchers.Main) {
-                                    toast(getString(R.string.rebuild_download_index_done, recovered))
-                                    updateStorageInfo()
-                                }
+                            } else {
+                                toast(getString(R.string.error))
                             }
                         }
-                        setNegButton(R.string.cancel)
-                        show()
+                        launcher.launch()
                     }
+                    setNegButton(R.string.cancel)
+                    show()
                 }
-            ),
-
-            Settings(
-                type = 1,
-                name = getString(R.string.purge_downloads),
-                desc = getString(R.string.purge_downloads_desc),
-                icon = R.drawable.ic_round_delete_forever_24,
-                onClick = {
-                    context.customAlertDialog().apply {
-                        setTitle(R.string.purge_downloads)
-                        setMessage(R.string.purge_confirm, "${getString(R.string.anime)} & ${getString(R.string.manga)}")
-                        setPosButton(R.string.yes) {
-                            val downloadsManager = Injekt.get<DownloadsManager>()
-                            downloadsManager.purgeDownloads(MediaType.ANIME)
-                            downloadsManager.purgeDownloads(MediaType.MANGA)
-                            updateStorageInfo()
+            }
+            onClick(DataDefinitions.rebuildDownloadIndex) {
+                context.customAlertDialog().apply {
+                    setTitle(R.string.rebuild_download_index)
+                    setMessage(R.string.rebuild_download_index_msg)
+                    setPosButton(R.string.ok) {
+                        toast(getString(R.string.please_wait))
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            val recovered = Injekt.get<DownloadsManager>().rebuildIndexFromDisk()
+                            withContext(Dispatchers.Main) {
+                                toast(getString(R.string.rebuild_download_index_done, recovered))
+                                updateStorageInfo()
+                                calculateDownloadStorage()
+                            }
                         }
-                        setNegButton(R.string.no)
-                        show()
                     }
+                    setNegButton(R.string.cancel)
+                    show()
                 }
-            )
-        )
+            }
 
-        binding.dataSettingsRecyclerView.apply {
-            layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
-            adapter = SettingsAdapter(settingsList)
-            setHasFixedSize(true)
+            onClick(DataDefinitions.selective) { selectiveBackup() }
+            onClick(DataDefinitions.purgeDownloads) { chooseDownloads() }
+        }
+    }
+
+    private fun chooseDownloads() {
+        val types = listOf(MediaType.ANIME, MediaType.MANGA, MediaType.NOVEL)
+        val labels = arrayOf(getString(R.string.anime), getString(R.string.manga), getString(R.string.novels))
+        val selected = BooleanArray(types.size)
+        customAlertDialog().apply {
+            setTitle(R.string.settings_delete_downloads)
+            multiChoiceItems(labels, selected) { checked -> checked.copyInto(selected) }
+            setNegButton(R.string.cancel)
+            setPosButton(R.string.ok) {
+                val chosen = types.indices.filter { selected[it] }
+                if (chosen.isEmpty()) return@setPosButton
+                this@SettingsDataActivity.customAlertDialog().apply {
+                    setTitle(R.string.settings_delete_downloads)
+                    setMessage(R.string.purge_confirm, chosen.joinToString { labels[it] })
+                    setNegButton(R.string.cancel)
+                    setPosButton(R.string.yes) {
+                        val manager = Injekt.get<DownloadsManager>()
+                        chosen.forEach { manager.purgeDownloads(types[it]) }
+                        updateStorageInfo()
+                        calculateDownloadStorage()
+                    }
+                    show()
+                }
+            }
+            show()
+        }
+    }
+
+    private fun selectiveBackup() {
+        val context = this
+        StoragePermissions.downloadsPermission(context)
+        val filteredLocations = Location.entries.filter { it.exportable }
+        val selectedArray = BooleanArray(filteredLocations.size) { false }
+        context.customAlertDialog().apply {
+            setTitle(R.string.settings_selective)
+            multiChoiceItems(
+                filteredLocations.map { it.name }.toTypedArray(),
+                selectedArray,
+            ) { updatedSelection ->
+                for (i in updatedSelection.indices) {
+                    selectedArray[i] = updatedSelection[i]
+                }
+            }
+            setPosButton(R.string.button_backup) {
+                if (!selectedArray.contains(true)) {
+                    toast(R.string.no_location_selected)
+                    return@setPosButton
+                }
+                val selected =
+                    filteredLocations.filterIndexed { index, _ -> selectedArray[index] }
+                if (selected.contains(Location.Protected)) {
+                    passwordAlertDialog(true) { password ->
+                        if (password != null) {
+                            savePrefsToDownloads(
+                                "KiwamiSettings",
+                                PrefManager.exportAllPrefs(selected),
+                                context,
+                                password,
+                            )
+                        } else {
+                            toast(R.string.password_cannot_be_empty)
+                        }
+                    }
+                } else {
+                    savePrefsToDownloads(
+                        "KiwamiSettings",
+                        PrefManager.exportAllPrefs(selected),
+                        context,
+                        null,
+                    )
+                }
+            }
+            setNegButton(R.string.cancel) {}
+            show()
+        }
+    }
+
+    private fun passwordAlertDialog(
+        isExporting: Boolean,
+        callback: (CharArray?) -> Unit,
+    ) {
+        val password = CharArray(16).apply { fill('0') }
+
+        val dialogView = DialogUserAgentBinding.inflate(layoutInflater)
+        val box = dialogView.userAgentTextBox
+        box.hint = getString(R.string.password)
+        box.setSingleLine()
+
+        val dialog =
+            AlertDialog
+                .Builder(this, R.style.MyPopup)
+                .setTitle(getString(R.string.enter_password))
+                .setView(dialogView.root)
+                .setPositiveButton(R.string.ok, null)
+                .setNegativeButton(R.string.cancel) { dialog, _ ->
+                    password.fill('0')
+                    dialog.dismiss()
+                    callback(null)
+                }.create()
+
+        fun handleOkAction() {
+            val editText = dialogView.userAgentTextBox
+            if (editText.text?.isNotBlank() == true) {
+                val entered = editText.text.toString().trim()
+                if (entered.length > password.size) {
+                    editText.error = getString(R.string.settings_backup_password_length, password.size)
+                    return
+                }
+                entered.toCharArray(password)
+                dialog.dismiss()
+                callback(password)
+            } else {
+                toast(getString(R.string.password_cannot_be_empty))
+            }
+        }
+        box.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                handleOkAction()
+                true
+            } else {
+                false
+            }
+        }
+        dialogView.subtitle.visibility = View.VISIBLE
+        if (!isExporting) {
+            dialogView.subtitle.text =
+                getString(R.string.enter_password_to_decrypt_file)
+        }
+
+        dialog.window?.apply {
+            setDimAmount(0.8f)
+            attributes.windowAnimations = android.R.style.Animation_Dialog
+        }
+        dialog.show()
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            handleOkAction()
         }
     }
 }

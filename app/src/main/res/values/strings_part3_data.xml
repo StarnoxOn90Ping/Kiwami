@@ -1,0 +1,13 @@
+<resources>
+    <string name="settings_parallel">Max parallel downloads</string>
+    <string name="settings_parallel_desc">Use 0 for sequential downloads. Higher limits may trigger source rate limits.</string>
+    <string name="settings_selective">Selective backup</string>
+    <string name="settings_selective_desc">Choose which settings to export. Protected data requires a password.</string>
+    <string name="settings_purge_summary">Choose anime, manga or novel downloads to delete</string>
+    <string name="settings_cache_summary">Clear temporary network, image and player files</string>
+    <string name="settings_copies">%1$d backups</string>
+    <string name="settings_sequential">Sequential</string>
+    <string name="settings_default_manager">Default</string>
+    <string name="settings_backup_password_length">Use at most %1$d characters</string>
+    <string name="settings_delete_downloads">Delete downloads</string>
+</resources>
