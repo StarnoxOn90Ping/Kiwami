@@ -414,7 +414,7 @@ object PrefManager {
         return arrayList.map { it.toString() }.toSet()
     }
 
-    private fun getPrefLocation(prefLoc: Location): SharedPreferences {
+    internal fun getPrefLocation(prefLoc: Location): SharedPreferences {
         return when (prefLoc) {
             Location.General -> generalPreferences
             Location.UI -> uiPreferences

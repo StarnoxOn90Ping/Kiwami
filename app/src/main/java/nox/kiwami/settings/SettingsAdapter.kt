@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
 import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
@@ -20,6 +21,17 @@ class SettingsAdapter(
     private val detail: Boolean = false
 ) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private var reset: PageReset? = null
+
+    internal fun withDefaults(controller: PageReset): SettingsAdapter {
+        reset = controller
+        settings.indices.forEach { i ->
+            val row = settings[i]
+            settings[i] = row.copy(onLongClick = controller.longPress(row.resetKey, row.onLongClick))
+        }
+        return this
+    }
+
     inner class SettingsViewHolder(val binding: ItemSettingsBinding) :
         RecyclerView.ViewHolder(binding.root)
 
@@ -106,6 +118,10 @@ class SettingsAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         return when (viewType) {
+            5 -> object : RecyclerView.ViewHolder(LinearLayout(parent.context).apply {
+                layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT)
+            }) {}
             1 -> SettingsViewHolder(
                 ItemSettingsBinding.inflate(
                     LayoutInflater.from(parent.context), parent, false
@@ -142,6 +158,12 @@ class SettingsAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (position == settings.size) {
+            val box = holder.itemView as LinearLayout
+            box.removeAllViews()
+            box.addView(requireNotNull(reset).footer())
+            return
+        }
         val settings = settings[position]
         when (settings.type) {
             3 -> {
@@ -216,6 +238,14 @@ class SettingsAdapter(
                 }
                 b.settingsButton.setOnCheckedChangeListener(null)
                 b.settingsButton.isChecked = settings.isChecked
+                b.settingsButton.setOnLongClickListener(null)
+                b.settingsButton.isLongClickable = settings.onLongClick != null
+                settings.onLongClick?.let { hold ->
+                    b.settingsButton.setOnLongClickListener {
+                        hold()
+                        true
+                    }
+                }
                 b.settingsButton.setOnCheckedChangeListener { _, isChecked ->
                     if (detail) settings.isChecked = isChecked
                     settings.switch?.invoke(isChecked, b)
@@ -262,9 +292,9 @@ class SettingsAdapter(
         }
     }
 
-    override fun getItemCount(): Int = settings.size
+    override fun getItemCount(): Int = settings.size + if (reset == null) 0 else 1
 
     override fun getItemViewType(position: Int): Int {
-        return settings[position].type
+        return if (position == settings.size) 5 else settings[position].type
     }
 }

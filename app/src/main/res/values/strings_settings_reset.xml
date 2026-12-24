@@ -1,0 +1,30 @@
+<resources>
+    <string name="defaults_button">Reset to defaults</string>
+    <string name="defaults_scope">Only affects %1$s</string>
+    <string name="defaults_confirm">Reset %1$s?</string>
+    <string name="defaults_changes">Only the settings listed below will change.</string>
+    <string name="defaults_one">Reset to %1$s</string>
+    <string name="defaults_change">%1$s → %2$s</string>
+    <string name="defaults_current">Current</string>
+    <string name="defaults_original">Default</string>
+    <string name="defaults_done">Settings reset</string>
+    <string name="defaults_undo">Undo</string>
+    <string name="defaults_stale">Settings changed. Review the values again.</string>
+    <string name="defaults_unchanged">Already at the default</string>
+    <string name="defaults_off">Off</string>
+    <string name="defaults_on">On</string>
+    <string name="defaults_none">None</string>
+    <string name="defaults_system">System</string>
+    <string name="defaults_mode">Theme mode</string>
+    <string name="defaults_order">Home section order</string>
+    <string name="defaults_notice">Some changes take effect when you restart Kiwami.</string>
+    <string name="defaults_keep">Saved content will be kept.</string>
+    <string name="defaults_open_notifications">Open notification settings</string>
+    <string name="defaults_reschedule">Reschedule notifications</string>
+    <string name="defaults_shared">This setting applies to both Manga and Novels.</string>
+    <string name="defaults_shared_hint">Shared settings can be reset individually by long-pressing them.</string>
+    <plurals name="defaults_count">
+        <item quantity="one">Reset %1$d setting</item>
+        <item quantity="other">Reset %1$d settings</item>
+    </plurals>
+</resources>

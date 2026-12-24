@@ -16,4 +16,5 @@ data class Settings(
     var isVisible: Boolean = true,
     val isActivity: Boolean = false,
     var isChecked: Boolean = false,
+    val resetKey: nox.kiwami.settings.saving.PrefName? = null,
 )

@@ -57,7 +57,7 @@ object SettingRows {
         val rows = ArrayList<Settings>()
         SettingDefinitions.forPage(page).forEach { definition ->
             toRow(context, definition, handlers)?.let { row ->
-                rows.add(row.copy(onLongClick = handlers.holds[definition.id]))
+                rows.add(row.copy(onLongClick = handlers.holds[definition.id], resetKey = definition.key))
             }
         }
         return rows
