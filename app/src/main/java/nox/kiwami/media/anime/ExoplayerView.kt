@@ -133,6 +133,12 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
         PrefManager.getVal(PrefName.CursedSpeeds)
     )
 
+    private fun shouldRestart(duration: Long): Boolean {
+        if (duration <= 0L) return false
+        return playbackPosition >= duration ||
+            (!PrefManager.getVal<Boolean>(PrefName.AlwaysContinue) && playbackPosition > duration * 0.92)
+    }
+
     private fun defaultSpeed(speeds: Array<Float>) =
         speeds.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: 1f
 
@@ -1249,7 +1255,7 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
             ?: (cleanEp?.let { PrefManager.getCustomVal("${media.id}_${it}_max", Long.MAX_VALUE) }?.takeIf { it != Long.MAX_VALUE })
 
         val savedPosition = if (savedMax != null && savedMax > 0L) {
-            if (playbackPosition >= savedMax || playbackPosition > savedMax.toFloat() * 0.92f) {
+            if (shouldRestart(savedMax)) {
                 playbackPosition = 0L
                 0L
             } else {
@@ -1559,7 +1565,7 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
         aspectRatio = Rational(width, height)
         videoInfo.text = getString(R.string.video_quality, height)
 
-        if (player.duration < playbackPosition || playbackPosition > player.duration.toFloat() * 0.92) {
+        if (shouldRestart(player.duration)) {
             playbackPosition = 0
             player.seekTo(0)
         }
