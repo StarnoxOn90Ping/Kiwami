@@ -1,5 +1,8 @@
 package nox.kiwami.settings.reset
 
+import nox.kiwami.util.ThemeSurface
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
@@ -48,11 +51,13 @@ internal fun AppCompatActivity.showResetSheet(
     confirm: () -> Unit
 ) {
     val sheet = BottomSheetDialog(this)
+    val surface = if (ThemeSurface.isOled(this)) getColor(R.color.bg_black)
+        else colorAttr(MaterialR.attr.colorSurface)
     val body = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(22.toPx, 12.toPx, 22.toPx, 18.toPx)
         background = GradientDrawable().apply {
-            setColor(colorAttr(android.R.attr.colorBackground))
+            setColor(surface)
             cornerRadius = 24.toPx.toFloat()
         }
     }
@@ -124,10 +129,16 @@ internal fun AppCompatActivity.showResetSheet(
         setTextColor(context.accent)
         setOnClickListener { sheet.dismiss() }
     }, MATCH_PARENT, WRAP_CONTENT)
+    ViewCompat.setOnApplyWindowInsetsListener(body) { view, insets ->
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        view.setPadding(22.toPx + bars.left, 12.toPx, 22.toPx + bars.right, 18.toPx + bars.bottom)
+        insets
+    }
     sheet.setContentView(body)
     sheet.setOnShowListener {
         sheet.findViewById<View>(MaterialR.id.design_bottom_sheet)?.background = null
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        ViewCompat.requestApplyInsets(body)
     }
     sheet.show()
 }

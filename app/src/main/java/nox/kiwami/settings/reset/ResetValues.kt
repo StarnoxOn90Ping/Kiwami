@@ -1,5 +1,6 @@
 package nox.kiwami.settings.reset
 
+import nox.kiwami.settings.saving.internal.Location
 import android.content.Context
 import nox.kiwami.R
 import nox.kiwami.media.anime.ExternalPlayer
@@ -11,17 +12,37 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.themes.ThemeManager
 import kotlin.math.roundToInt
 
-internal class ResetOption(
-    val key: PrefName,
+internal class ResetOption private constructor(
+    val key: PrefName?,
     val title: String,
-    val viewId: Int = 0,
-    val section: Int = 0
+    val viewId: Int,
+    val section: Int,
+    private val customFlag: String?
 ) {
-    fun current(): Any = PrefManager.getVal(key)
-    val default: Any get() = key.data.default
+    constructor(key: PrefName, title: String, viewId: Int = 0, section: Int = 0) :
+        this(key, title, viewId, section, null)
+
+    companion object {
+        fun autoDelete(title: String) = ResetOption(null, title, 0, 0, "auto_delete_downloads")
+    }
+
+    val location get() = key?.data?.prefLocation ?: Location.Irrelevant
+    val default: Any get() = key?.data?.default ?: false
+
+    fun current(): Any = if (key != null) PrefManager.getVal<Any>(key)
+        else PrefManager.getCustomVal(requireNotNull(customFlag), false)
+
+    fun write(value: Any?) {
+        if (key != null) {
+            if (value == null) PrefManager.removeVal(key) else PrefManager.setVal(key, value)
+        } else {
+            if (value == null) PrefManager.removeCustomVal(requireNotNull(customFlag))
+            else PrefManager.setCustomVal(requireNotNull(customFlag), value as Boolean)
+        }
+    }
 }
 
-internal fun Context.resetValue(key: PrefName, value: Any, choices: Map<PrefName, Array<String>>): String {
+internal fun Context.resetValue(key: PrefName?, value: Any, choices: Map<PrefName, Array<String>>): String {
     fun flag(enabled: Boolean) = getString(if (enabled) R.string.defaults_on else R.string.defaults_off)
     fun interval(minutes: Long?) = when {
         minutes == null || minutes <= 0L -> flag(false)
@@ -30,7 +51,7 @@ internal fun Context.resetValue(key: PrefName, value: Any, choices: Map<PrefName
     }
     if (value is Boolean) return flag(if (key == PrefName.ShowNotificationRedDot) !value else value)
     val i = value as? Int ?: -1
-    choices[key]?.getOrNull(i)?.let { return it }
+    if (key != null) choices[key]?.getOrNull(i)?.let { return it }
     fun names(vararg names: String) = names.getOrNull(i) ?: value.toString()
     fun labels(vararg labels: Int) = labels.getOrNull(i)?.let { getString(it) } ?: value.toString()
     return when (key) {

@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -146,7 +147,7 @@ class SettingsAboutActivity : AppCompatActivity() {
                     }
                 },
                 highlightKey = highlightKey
-            )
+            ).withDefaults(PageReset(context, SettingsPage.ABOUT))
             binding.settingsRecyclerView.layoutManager =
                 LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
         }

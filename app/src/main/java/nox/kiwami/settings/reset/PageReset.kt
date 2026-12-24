@@ -1,5 +1,9 @@
 package nox.kiwami.settings.reset
 
+import androidx.core.widget.NestedScrollView
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.children
+import nox.kiwami.settings.definition.DataDefinitions
 import android.content.SharedPreferences
 import android.os.SystemClock
 import android.view.Gravity
@@ -23,9 +27,11 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.toPx
 
 internal class ResetHistory : ViewModel() {
-    var undo: Map<PrefName, Any> = emptyMap()
+    var undo: Map<ResetOption, Any> = emptyMap()
     var expires = 0L
     var showingIn: Int? = null
+    var scrollY: Int? = null
+    var guard: Map<ResetOption, Any> = emptyMap()
 }
 
 internal class PageReset(
@@ -37,9 +43,12 @@ internal class PageReset(
 ) {
     private val history = ViewModelProvider(activity)[ResetHistory::class.java]
     private val options = (extra + SettingDefinitions.forPage(page).mapNotNull { definition ->
+        if (definition == DataDefinitions.autoDeleteDownloads && definition.isAvailable()) {
+            return@mapNotNull ResetOption.autoDelete(activity.getString(definition.title))
+        }
         val key = definition.key ?: return@mapNotNull null
         if (!definition.isAvailable() || key == PrefName.DownloadsDir ||
-            key == PrefName.NSFWExtension || key == PrefName.AdultOnly) {
+            key == PrefName.NSFWExtension || key == PrefName.AdultOnly || key == PrefName.SmartCacheEnabled) {
             return@mapNotNull null
         }
         val tab = if (definition.category == R.string.manga || definition.category == R.string.novels)
@@ -47,7 +56,7 @@ internal class PageReset(
         ResetOption(key, activity.getString(definition.title), definition.focusView, tab)
     }).associateBy { it.key }
 
-    private val root get() = activity.findViewById<ViewGroup>(android.R.id.content)
+    private val root get() = requireNotNull(activity.findViewById<ViewGroup>(android.R.id.content))
     private val button = activity.resetButton()
     private val hint = TextView(activity).apply {
         gravity = Gravity.CENTER
@@ -56,7 +65,15 @@ internal class PageReset(
     }
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refresh() }
 
+    private fun scrollContainer() = root.children.filterIsInstance<NestedScrollView>().firstOrNull()
+
     init {
+        root.doOnPreDraw {
+            history.scrollY?.let { y ->
+                scrollContainer()?.scrollTo(0, y)
+                history.scrollY = null
+            }
+        }
         root.post { offerUndo() }
     }
 
@@ -79,7 +96,7 @@ internal class PageReset(
         button.setOnClickListener { review(null) }
         box.addView(button, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         box.addView(hint, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        val stores = options.keys.map { PrefManager.getPrefLocation(it.data.prefLocation) }.distinct()
+        val stores = options.values.map { PrefManager.getPrefLocation(it.location) }.distinct()
         box.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 stores.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
@@ -98,7 +115,7 @@ internal class PageReset(
         options.values.forEach { option ->
             if (option.viewId != 0) parent.findViewById<View>(option.viewId)?.let {
                 if (it !is android.widget.EditText && it !is com.google.android.material.slider.Slider) {
-                    bind(it, option.key)
+                    bind(it, requireNotNull(option.key))
                 }
             }
         }
@@ -108,7 +125,7 @@ internal class PageReset(
     fun bind(view: View, key: PrefName) {
         if (key !in options) return
         view.setOnLongClickListener {
-            review(key)
+            review(options.getValue(key))
             true
         }
     }
@@ -116,21 +133,26 @@ internal class PageReset(
     fun longPress(key: PrefName?, other: (() -> Unit)?): (() -> Unit)? {
         if (key == null || key !in options) return other
         return {
-            if (other == null) review(key)
+            if (other == null) review(options.getValue(key))
             else androidx.appcompat.app.AlertDialog.Builder(activity)
                 .setTitle(options.getValue(key).title)
                 .setItems(arrayOf(activity.getString(R.string.defaults_button),
                     activity.getString(if (key == PrefName.SubscriptionCheckingNotifications)
                         R.string.defaults_open_notifications else R.string.defaults_reschedule))) { _, index ->
-                    if (index == 0) review(key) else other()
+                    if (index == 0) review(options.getValue(key)) else other()
                 }.show()
         }
     }
 
-    private fun review(key: PrefName?) {
+    fun reviewAutoDelete() {
+        options[null]?.let { review(it) }
+    }
+
+    private fun review(selected: ResetOption?) {
+        val key = selected?.key
         activity.currentFocus?.clearFocus()
         val requested = when (key) {
-            null -> scoped()
+            null -> if (selected == null) scoped() else listOf(selected)
             PrefName.HomeLayout, PrefName.HomeLayoutOrder ->
                 listOfNotNull(options[PrefName.HomeLayout], options[PrefName.HomeLayoutOrder])
             PrefName.ExtensionsEnabled -> listOfNotNull(options[key], options[PrefName.DownloaderEnabled])
@@ -155,7 +177,7 @@ internal class PageReset(
             val after = if (it.key == PrefName.DefaultSpeed) "1×" else activity.resetValue(it.key, it.default, choices)
             Comparison(it.title, before, after)
         }
-        val single = key != null && comparisons.size == 1
+        val single = selected != null && comparisons.size == 1
         val title = if (single) comparisons.single().title else pageTitle()
         val note = when {
             page == SettingsPage.READER && key == null -> R.string.defaults_shared_hint
@@ -169,8 +191,9 @@ internal class PageReset(
             if (requested.any { it.current() != snapshot[it.key] }) {
                 stale()
             } else {
-                val previous = changes.associate { it.key to snapshot.getValue(it.key) }
+                val previous = changes.associateWith { snapshot.getValue(it.key) }
                 history.undo = previous
+                history.guard = requested.associateWith { it.default }
                 history.expires = SystemClock.elapsedRealtime() + 10000L
                 history.showingIn = null
                 applyChanges(previous, false)
@@ -196,7 +219,7 @@ internal class PageReset(
             setAction(R.string.defaults_undo) {
                 if (history.undo !== previous) return@setAction
                 history.undo = emptyMap()
-                if (previous.keys.any { PrefManager.getVal<Any>(it) != it.data.default }) stale()
+                if (history.guard.any { (option, expected) -> option.current() != expected }) stale()
                 else applyChanges(previous, true)
             }
             addCallback(object : Snackbar.Callback() {
@@ -209,10 +232,9 @@ internal class PageReset(
         }
     }
 
-    private fun applyChanges(previous: Map<PrefName, Any>, undo: Boolean) {
-        previous.forEach { (key, value) ->
-            if (undo) PrefManager.setVal(key, value) else PrefManager.removeVal(key)
-        }
+    private fun applyChanges(changes: Map<ResetOption, Any>, undo: Boolean) {
+        val previous = changes.keys.mapNotNull { it.key }
+        changes.forEach { (option, value) -> option.write(if (undo) value else null) }
         if (PrefName.Incognito in previous) incognitoNotification(activity)
         if (PrefName.AutoBackupInterval in previous) {
             AutoBackupWorker.schedule(activity, PrefManager.getVal(PrefName.AutoBackupInterval))
@@ -222,7 +244,8 @@ internal class PageReset(
             if (PrefName.UseAlarmManager in previous) TaskScheduler.create(activity, !alarms).cancelAllTasks()
             TaskScheduler.create(activity, alarms).scheduleAllTasks(activity)
         }
-        if (page == SettingsPage.QUICK_LOAD) SmartCache.onLimitChanged()
+        if (page == SettingsPage.QUICK_LOAD && SmartCache.isEnabled()) SmartCache.onLimitChanged()
+        history.scrollY = scrollContainer()?.scrollY
         root.isSaveFromParentEnabled = false
         activity.recreate()
     }

@@ -76,7 +76,7 @@ class SettingsAddonActivity : SettingsDetailActivity() {
             "Njalla", "Shecan", "Libre"
         )
         val current = PrefManager.getVal<Int>(PrefName.DohProvider).coerceIn(providers.indices)
-        binding.settingsRecyclerView.adapter = detailAdapter(page) {
+        binding.settingsRecyclerView.adapter = detailAdapter(page, mapOf(PrefName.DohProvider to providers)) {
             controlledSwitch(AddonDefinitions.extensions, { enabled }) { checked, _ ->
                 if (checked) onExtensionsTurnedOn() else onExtensionsTurnedOff()
             }

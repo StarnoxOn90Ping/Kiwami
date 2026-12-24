@@ -25,10 +25,6 @@ class SettingsAdapter(
 
     internal fun withDefaults(controller: PageReset): SettingsAdapter {
         reset = controller
-        settings.indices.forEach { i ->
-            val row = settings[i]
-            settings[i] = row.copy(onLongClick = controller.longPress(row.resetKey, row.onLongClick))
-        }
         return this
     }
 
@@ -161,10 +157,12 @@ class SettingsAdapter(
         if (position == settings.size) {
             val box = holder.itemView as LinearLayout
             box.removeAllViews()
-            box.addView(requireNotNull(reset).footer())
+            box.addView(requireNotNull(reset).footer(), ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT)
             return
         }
         val settings = settings[position]
+        val holdAction = reset?.longPress(settings.resetKey, settings.onLongClick) ?: settings.onLongClick
         when (settings.type) {
             3 -> {
                 (holder as SettingsHeaderViewHolder).binding.settingsHeaderTitle.text = settings.name
@@ -190,7 +188,7 @@ class SettingsAdapter(
                     settings.onClick?.invoke(b)
                 }
                 b.settingsLayout.setOnLongClickListener {
-                    settings.onLongClick?.invoke()
+                    holdAction?.invoke()
                     true
                 }
                 if (settings.isVisible) {
@@ -239,8 +237,8 @@ class SettingsAdapter(
                 b.settingsButton.setOnCheckedChangeListener(null)
                 b.settingsButton.isChecked = settings.isChecked
                 b.settingsButton.setOnLongClickListener(null)
-                b.settingsButton.isLongClickable = settings.onLongClick != null
-                settings.onLongClick?.let { hold ->
+                b.settingsButton.isLongClickable = holdAction != null
+                holdAction?.let { hold ->
                     b.settingsButton.setOnLongClickListener {
                         hold()
                         true
@@ -251,7 +249,7 @@ class SettingsAdapter(
                     settings.switch?.invoke(isChecked, b)
                 }
                 b.settingsLayout.setOnLongClickListener {
-                    settings.onLongClick?.invoke()
+                    holdAction?.invoke()
                     true
                 }
                 if (settings.isVisible) {

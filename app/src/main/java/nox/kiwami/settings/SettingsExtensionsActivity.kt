@@ -1,5 +1,8 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.ResetOption
+import nox.kiwami.settings.reset.PageReset
+import nox.kiwami.settings.definition.SettingsPage
 import android.content.Intent
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
@@ -205,6 +208,7 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                     Settings(
                         type = 2,
                         name = getString(R.string.proxy),
+                        resetKey = PrefName.EnableSocks5Proxy,
                         desc = getString(R.string.proxy_desc),
                         icon = R.drawable.swap_horizontal_circle_24,
                         isChecked = PrefManager.getVal(PrefName.EnableSocks5Proxy),
@@ -245,6 +249,7 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                     Settings(
                         type = 2,
                         name = getString(R.string.skip_loading_extension_icons),
+                        resetKey = PrefName.SkipExtensionIcons,
                         desc = getString(R.string.skip_loading_extension_icons_desc),
                         icon = R.drawable.ic_round_no_icon_24,
                         isChecked = PrefManager.getVal(PrefName.SkipExtensionIcons),
@@ -265,7 +270,9 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                     )
                 ),
                 highlightKey = highlightKey
-            )
+            ).withDefaults(PageReset(context, SettingsPage.EXTENSIONS, listOf(
+                ResetOption(PrefName.SkipExtensionIcons, getString(R.string.skip_loading_extension_icons))
+            )))
             settingsRecyclerView.apply {
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
                 setHasFixedSize(true)
