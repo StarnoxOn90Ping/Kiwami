@@ -13,8 +13,6 @@ import nox.kiwami.databinding.BottomSheetCurrentReaderSettingsBinding
 import nox.kiwami.media.manga.MangaCache
 import nox.kiwami.settings.CurrentReaderSettings
 import nox.kiwami.settings.CurrentReaderSettings.Directions
-import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.getThemeColor
 import com.google.android.material.slider.Slider
 import uy.kohesive.injekt.Injekt
@@ -51,6 +49,18 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         val activity = requireActivity() as MangaReaderActivity
         val settings = activity.defaultSettings
+        binding.titleScope.text = getString(R.string.title_only, activity.settingsTitle)
+        binding.titleRestore.setOnClickListener {
+            val confirm = nox.kiwami.settings.presets.OptionsSheet(activity, getString(R.string.title_restore_confirm))
+            confirm.action(R.string.title_restore, true) {
+                binding.root.clearFocus()
+                confirm.close()
+                activity.restoreTitleOptions()
+                dismiss()
+            }
+            confirm.action(R.string.cancel) { confirm.close() }
+            confirm.show()
+        }
 
         settings.imageQuality = settings.imageQuality ?: CurrentReaderSettings.ImageQuality.FAST
         settings.layout = settings.layout ?: CurrentReaderSettings.Layouts.CONTINUOUS
@@ -172,7 +182,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
                 val paddingVal = value.toInt()
                 settings.continuousSidePadding = paddingVal
                 binding.readerContinuousPaddingText.text = "${paddingVal}%"
-                PrefManager.setVal(PrefName.ContinuousSidePadding, paddingVal)
                 activity.applySidePadding(paddingVal)
             }
         }
@@ -198,7 +207,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
         binding.readerOneHandZoom.isChecked = settings.oneHandZoom
         binding.readerOneHandZoom.setOnCheckedChangeListener { _, isChecked ->
             settings.oneHandZoom = isChecked
-            PrefManager.setVal(PrefName.OneHandZoom, isChecked)
             activity.applyOneHandZoom(isChecked)
         }
 
@@ -214,7 +222,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             if (fromUser) {
                 settings.autoScrollSpeed = value
                 binding.readerAutoScrollSpeedText.text = "${value.toInt()}x"
-                PrefManager.setVal(PrefName.AutoScrollSpeed, value)
                 activity.updateAutoScrollSpeed(value)
             }
         }
@@ -250,7 +257,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
                 else                            -> CurrentReaderSettings.ImageQuality.FAST
             }
             settings.imageQuality = quality
-            PrefManager.setVal(PrefName.ImageQuality, quality.ordinal)
             activity.applySettings()
         }
 
@@ -264,22 +270,18 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
 
         binding.readerBgAuto.setOnClickListener {
             settings.backgroundColor = 0
-            PrefManager.setVal(PrefName.ReaderBackgroundColor, 0)
             activity.applyBackgroundColor(0)
         }
         binding.readerBgBlack.setOnClickListener {
             settings.backgroundColor = 1
-            PrefManager.setVal(PrefName.ReaderBackgroundColor, 1)
             activity.applyBackgroundColor(1)
         }
         binding.readerBgGray.setOnClickListener {
             settings.backgroundColor = 2
-            PrefManager.setVal(PrefName.ReaderBackgroundColor, 2)
             activity.applyBackgroundColor(2)
         }
         binding.readerBgWhite.setOnClickListener {
             settings.backgroundColor = 3
-            PrefManager.setVal(PrefName.ReaderBackgroundColor, 3)
             activity.applyBackgroundColor(3)
         }
 
@@ -292,24 +294,20 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
 
         binding.readerRotationFree.setOnClickListener {
             settings.defaultRotation = 0
-            PrefManager.setVal(PrefName.DefaultRotation, 0)
             activity.applyOrientationLock(0)
         }
         binding.readerRotationPortrait.setOnClickListener {
             settings.defaultRotation = 1
-            PrefManager.setVal(PrefName.DefaultRotation, 1)
             activity.applyOrientationLock(1)
         }
         binding.readerRotationLandscape.setOnClickListener {
             settings.defaultRotation = 2
-            PrefManager.setVal(PrefName.DefaultRotation, 2)
             activity.applyOrientationLock(2)
         }
 
         binding.readerEInkFlash.isChecked = settings.eInkFlash
         binding.readerEInkFlash.setOnCheckedChangeListener { _, isChecked ->
             settings.eInkFlash = isChecked
-            PrefManager.setVal(PrefName.EInkFlashPageChange, isChecked)
             activity.saveCurrentSettings()
         }
 
@@ -328,7 +326,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             binding.readerWebGpuRenderer.isChecked = settings.webGpuRenderer
             binding.readerWebGpuRenderer.setOnCheckedChangeListener { _, isChecked ->
                 settings.webGpuRenderer = isChecked
-                PrefManager.setVal(PrefName.WebGpuRenderer, isChecked)
                 activity.saveCurrentSettings()
                 activity.applySettings()
             }
@@ -371,7 +368,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
                 val amount = value.toInt()
                 settings.preloadAmount = amount
                 binding.readerPreloadText.text = "${amount} Pages"
-                PrefManager.setVal(PrefName.PagePreloadAmount, amount)
                 activity.updatePreloadAmount(amount)
             }
         }
@@ -379,7 +375,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
         binding.readerAlwaysShowChapterTransition.isChecked = settings.alwaysShowChapterTransition
         binding.readerAlwaysShowChapterTransition.setOnCheckedChangeListener { _, isChecked ->
             settings.alwaysShowChapterTransition = isChecked
-            PrefManager.setVal(PrefName.AlwaysShowChapterTransition, isChecked)
             activity.saveCurrentSettings()
         }
 
@@ -408,7 +403,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
                 button.alpha = 1f
                 settings.dataSaverMode = index
                 binding.dataSaverModeText.text = dataSaverModeNames[index]
-                PrefManager.setVal(PrefName.DataSaverMode, index)
                 try { Injekt.get<MangaCache>().clearBitmaps() } catch (_: Exception) {}
                 activity.applySettings()
             }
@@ -425,7 +419,6 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             override fun onStopTrackingTouch(slider: Slider) {
                 val q = slider.value.toInt()
                 settings.dataSaverImageQuality = q
-                PrefManager.setVal(PrefName.DataSaverImageQuality, q)
                 binding.dataSaverQualityLabel.text = "${getString(R.string.data_saver_quality)} ($q%)"
                 try { Injekt.get<MangaCache>().clearBitmaps() } catch (_: Exception) {}
                 activity.applySettings()
@@ -434,21 +427,18 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
 
         binding.dataSaverIgnoreJpeg.setOnCheckedChangeListener { _, isChecked ->
             settings.dataSaverIgnoreJpeg = isChecked
-            PrefManager.setVal(PrefName.DataSaverIgnoreJpeg, isChecked)
             try { Injekt.get<MangaCache>().clearBitmaps() } catch (_: Exception) {}
             activity.applySettings()
         }
 
         binding.dataSaverIgnoreGif.setOnCheckedChangeListener { _, isChecked ->
             settings.dataSaverIgnoreGif = isChecked
-            PrefManager.setVal(PrefName.DataSaverIgnoreGif, isChecked)
             try { Injekt.get<MangaCache>().clearBitmaps() } catch (_: Exception) {}
             activity.applySettings()
         }
 
         binding.dataSaverImageFormat.setOnCheckedChangeListener { _, isChecked ->
             settings.dataSaverImageFormatJpeg = isChecked
-            PrefManager.setVal(PrefName.DataSaverImageFormatJpeg, isChecked)
             try { Injekt.get<MangaCache>().clearBitmaps() } catch (_: Exception) {}
             activity.applySettings()
         }

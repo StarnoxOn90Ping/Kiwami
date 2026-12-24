@@ -1,5 +1,6 @@
 package nox.kiwami.util
 
+import nox.kiwami.settings.CurrentReaderSettings
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 
@@ -13,24 +14,24 @@ interface DataSaver {
     }
 }
 
-fun createDataSaver(): DataSaver {
-    val dataSaverMode: Int = PrefManager.getVal<Int>(PrefName.DataSaverMode)
+fun createDataSaver(settings: CurrentReaderSettings? = null): DataSaver {
+    val dataSaverMode: Int = settings?.dataSaverMode ?: PrefManager.getVal<Int>(PrefName.DataSaverMode)
     return when (dataSaverMode) {
         0 -> DataSaver.NoOp
-        1 -> BandwidthHeroDataSaver()
-        2 -> WsrvNlDataSaver()
+        1 -> BandwidthHeroDataSaver(settings)
+        2 -> WsrvNlDataSaver(settings)
         else -> DataSaver.NoOp
     }
 }
 
-private class BandwidthHeroDataSaver : DataSaver {
+private class BandwidthHeroDataSaver(settings: CurrentReaderSettings?) : DataSaver {
     private val dataSavedServer: String = PrefManager.getVal<String>(PrefName.DataSaverServer).trimEnd('/')
-    private val ignoreJpg: Boolean = PrefManager.getVal<Boolean>(PrefName.DataSaverIgnoreJpeg)
-    private val ignoreGif: Boolean = PrefManager.getVal<Boolean>(PrefName.DataSaverIgnoreGif)
-    private val imageFormatJpeg: Boolean = PrefManager.getVal<Boolean>(PrefName.DataSaverImageFormatJpeg)
+    private val ignoreJpg: Boolean = settings?.dataSaverIgnoreJpeg ?: PrefManager.getVal<Boolean>(PrefName.DataSaverIgnoreJpeg)
+    private val ignoreGif: Boolean = settings?.dataSaverIgnoreGif ?: PrefManager.getVal<Boolean>(PrefName.DataSaverIgnoreGif)
+    private val imageFormatJpeg: Boolean = settings?.dataSaverImageFormatJpeg ?: PrefManager.getVal<Boolean>(PrefName.DataSaverImageFormatJpeg)
     private val format = if (imageFormatJpeg) "1" else "0"
-    private val quality: Int = PrefManager.getVal<Int>(PrefName.DataSaverImageQuality)
-    private val colorBWEnabled: Boolean = PrefManager.getVal<Boolean>(PrefName.DataSaverColorBW)
+    private val quality: Int = settings?.dataSaverImageQuality ?: PrefManager.getVal<Int>(PrefName.DataSaverImageQuality)
+    private val colorBWEnabled: Boolean = settings?.dataSaverColorBW ?: PrefManager.getVal<Boolean>(PrefName.DataSaverColorBW)
     private val colorBW = if (colorBWEnabled) "1" else "0"
 
     override fun compress(imageUrl: String): String {
@@ -57,11 +58,11 @@ private class BandwidthHeroDataSaver : DataSaver {
     }
 }
 
-private class WsrvNlDataSaver : DataSaver {
-    private val ignoreJpg: Boolean = PrefManager.getVal<Boolean>(PrefName.DataSaverIgnoreJpeg)
-    private val ignoreGif: Boolean = PrefManager.getVal<Boolean>(PrefName.DataSaverIgnoreGif)
-    private val format: Boolean = PrefManager.getVal<Boolean>(PrefName.DataSaverImageFormatJpeg)
-    private val quality: Int = PrefManager.getVal<Int>(PrefName.DataSaverImageQuality)
+private class WsrvNlDataSaver(settings: CurrentReaderSettings?) : DataSaver {
+    private val ignoreJpg: Boolean = settings?.dataSaverIgnoreJpeg ?: PrefManager.getVal<Boolean>(PrefName.DataSaverIgnoreJpeg)
+    private val ignoreGif: Boolean = settings?.dataSaverIgnoreGif ?: PrefManager.getVal<Boolean>(PrefName.DataSaverIgnoreGif)
+    private val format: Boolean = settings?.dataSaverImageFormatJpeg ?: PrefManager.getVal<Boolean>(PrefName.DataSaverImageFormatJpeg)
+    private val quality: Int = settings?.dataSaverImageQuality ?: PrefManager.getVal<Int>(PrefName.DataSaverImageQuality)
 
     override fun compress(imageUrl: String): String {
         return when {

@@ -4,6 +4,7 @@ import nox.kiwami.connections.tracking.TrackerAccounts
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import nox.kiwami.settings.presets.TitleOptions
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -112,9 +113,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
 import kotlin.properties.Delegates
@@ -129,6 +128,17 @@ class MangaReaderActivity : AppCompatActivity() {
     private val scope = lifecycleScope
 
     var defaultSettings = CurrentReaderSettings()
+    private var baseSettings = CurrentReaderSettings()
+    private var titleOptions: TitleOptions? = null
+    internal val settingsTitle get() = media.userPreferredName
+
+    internal fun restoreTitleOptions() {
+        defaultSettings = baseSettings.copy()
+        applySettings()
+        applyBackgroundColor(defaultSettings.backgroundColor)
+        applyOrientationLock(defaultSettings.defaultRotation)
+        updateAutoScrollState(defaultSettings.autoScroll)
+    }
     val autoScrollHelper = MangaReaderAutoScroll()
 
     private lateinit var media: Media
@@ -347,8 +357,20 @@ class MangaReaderActivity : AppCompatActivity() {
         if (PrefManager.getVal(PrefName.AutoDetectWebtoon) && media.countryOfOrigin != "JP") applyWebtoon(
             defaultSettings
         )
-        defaultSettings = loadReaderSettings("${media.id}_current_settings") ?: defaultSettings
+        baseSettings = defaultSettings.copy()
+        titleOptions = TitleOptions(this, "manga", media.id.toString()).also { options ->
+            if (options.exists) {
+                options.manga(true, defaultSettings, baseSettings)
+            } else {
+                loadReaderSettings<CurrentReaderSettings>("${media.id}_current_settings")?.let {
+                    defaultSettings = it
+                    options.manga(false, it, baseSettings)
+                }
+            }
+        }
 
+        applyBackgroundColor(defaultSettings.backgroundColor)
+        if (defaultSettings.defaultRotation != 0) applyOrientationLock(defaultSettings.defaultRotation)
         chapters = media.manga?.chapters ?: return
         chapter = chapters[media.manga!!.selectedChapter!!.uniqueNumber()] ?: return
 
@@ -594,7 +616,7 @@ class MangaReaderActivity : AppCompatActivity() {
     @SuppressLint("ClickableViewAccessibility")
     fun applySettings() {
 
-        saveReaderSettings("${media.id}_current_settings", defaultSettings)
+        saveCurrentSettings()
         hideSystemBars()
 
         SubsamplingScaleImageView.setPreferredBitmapConfig(
@@ -1522,18 +1544,6 @@ class MangaReaderActivity : AppCompatActivity() {
         return null
     }
 
-    private fun saveReaderSettings(fileName: String, data: Any?, context: Context? = null) {
-        tryWith {
-            val a = context ?: currContext()
-            if (a != null) {
-                val fos: FileOutputStream = a.openFileOutput(fileName, Context.MODE_PRIVATE)
-                val os = ObjectOutputStream(fos)
-                os.writeObject(data)
-                os.close()
-                fos.close()
-            }
-        }
-    }
 
     fun getTransformation(mangaImage: MangaImage): BitmapTransformation? {
         return model.loadTransformation(mangaImage, media.selected!!.sourceIndex)
@@ -1578,7 +1588,7 @@ class MangaReaderActivity : AppCompatActivity() {
 
     fun saveCurrentSettings() {
         if (::media.isInitialized) {
-            saveReaderSettings("${media.id}_current_settings", defaultSettings)
+            titleOptions?.manga(false, defaultSettings, baseSettings)
         }
     }
 

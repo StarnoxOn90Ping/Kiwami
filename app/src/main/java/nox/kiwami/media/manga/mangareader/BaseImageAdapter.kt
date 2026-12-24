@@ -395,7 +395,8 @@ abstract class BaseImageAdapter(
                             val imageData = mangaCache.get(link.url)
                             val cachedBitmap = imageData?.fetchAndProcessImage(
                                 imageData.page,
-                                imageData.source
+                                imageData.source,
+                                (this@loadBitmap as? MangaReaderActivity)?.defaultSettings
                             )
                             cachedBitmap ?: run {
                                 val glideBitmap = try {

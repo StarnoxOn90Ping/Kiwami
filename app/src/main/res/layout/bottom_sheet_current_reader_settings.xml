@@ -84,6 +84,25 @@
             app:tint="?android:attr/textColorSecondary" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/titleScope"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:paddingHorizontal="16dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/titleRestore"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:text="@string/title_restore"
+        android:textAllCaps="false"
+        app:cornerRadius="24dp" />
+
     <!-- Segmented Tab Navigation (4 sections max) -->
     <LinearLayout
         android:id="@+id/tabContainer"

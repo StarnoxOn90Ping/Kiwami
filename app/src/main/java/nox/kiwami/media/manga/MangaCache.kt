@@ -26,11 +26,12 @@ data class ImageData(
 ) {
     suspend fun fetchAndProcessImage(
         page: Page,
-        httpSource: HttpSource
+        httpSource: HttpSource,
+        settings: nox.kiwami.settings.CurrentReaderSettings? = null
     ): Bitmap? {
         return withContext(Dispatchers.IO) {
             try {
-                val dataSaver = createDataSaver()
+                val dataSaver = createDataSaver(settings)
                 val compressedUrl = dataSaver.compress(page.imageUrl ?: "")
                 
                 val originalUrl = page.imageUrl
