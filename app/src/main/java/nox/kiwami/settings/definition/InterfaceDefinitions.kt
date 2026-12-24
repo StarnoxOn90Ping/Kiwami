@@ -25,15 +25,6 @@ object InterfaceDefinitions {
         page = SettingsPage.UI
     )
 
-    val hideNotificationDot = SettingDefinition(
-        id = "ui.hide_notification_dot",
-        title = R.string.hide_notification_dot,
-        desc = R.string.hide_notification_dot,
-        icon = R.drawable.ic_round_notifications_active_24,
-        type = SettingType.SWITCH,
-        page = SettingsPage.UI
-    )
-
     val homeLayoutShow = SettingDefinition(
         id = "ui.home_layout_show",
         key = PrefName.HomeLayout,
@@ -132,7 +123,6 @@ object InterfaceDefinitions {
         startup,
         uiSettings,
         immersiveMode,
-        hideNotificationDot,
         homeLayoutShow,
         smallView,
         airingDotPosition,

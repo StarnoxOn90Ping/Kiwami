@@ -96,7 +96,6 @@ class SettingsAnimeActivity : AppCompatActivity() {
                             item.settingsDesc.text = DefaultSourceDialog.summary(context, true)
                         }
                     }
-                    onSwitch(AnimeDefinitions.includeList) { restartApp() }
                 }.apply { removeAll { !it.isVisible } },
                 highlightKey = highlightKey,
                 grouped = true,

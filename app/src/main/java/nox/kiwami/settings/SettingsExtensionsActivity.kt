@@ -91,6 +91,15 @@ class SettingsExtensionsActivity : AppCompatActivity() {
             settingsRecyclerView.adapter = SettingsAdapter(
                 arrayListOf(
                     Settings(
+                        type = 2,
+                        name = getString(R.string.search_source_list),
+                        desc = getString(R.string.search_source_list_desc),
+                        icon = R.drawable.ic_round_search_sources_24,
+                        resetKey = PrefName.SearchSources,
+                        isChecked = PrefManager.getVal(PrefName.SearchSources),
+                        switch = { checked, _ -> PrefManager.setVal(PrefName.SearchSources, checked) }
+                    ),
+                    Settings(
                         type = 1,
                         name = getString(R.string.anime_add_repository),
                         desc = getString(R.string.anime_add_repository_desc),

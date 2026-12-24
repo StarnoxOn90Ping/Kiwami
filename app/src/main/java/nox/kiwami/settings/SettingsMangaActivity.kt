@@ -81,7 +81,6 @@ class SettingsMangaActivity : AppCompatActivity() {
                             item.settingsDesc.text = DefaultSourceDialog.summary(context, false)
                         }
                     }
-                    onSwitch(MangaDefinitions.includeList) { restartApp() }
                 }.apply { removeAll { !it.isVisible } },
                 highlightKey = highlightKey,
                 grouped = true,

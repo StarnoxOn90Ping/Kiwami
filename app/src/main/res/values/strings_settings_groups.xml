@@ -7,9 +7,11 @@
     <string name="settings_group_downloads">Downloads &amp; storage</string>
     <string name="settings_group_privacy">Privacy &amp; security</string>
     <string name="settings_library_title">Library</string>
-    <string name="settings_library_desc">Continue, search sources, lists</string>
+    <string name="settings_library_desc">Continue, Explore and recent updates</string>
     <string name="settings_privacy_title">Privacy &amp; security</string>
     <string name="settings_privacy_desc">App lock, hide private, adult content</string>
     <string name="settings_update_now_title">Check for updates now</string>
     <string name="settings_update_now_desc">Look for a newer version right away</string>
+    <string name="explore_anime_library">Include my anime in Explore</string>
+    <string name="explore_manga_library">Include my manga in Explore</string>
 </resources>

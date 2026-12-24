@@ -60,6 +60,10 @@ object PrivacyDefinitions {
     )
 
     val all = listOf(
+        SettingDefinition(
+            id = "privacy.spoilers", title = R.string.hide_spoiler_tags, key = PrefName.HideSpoilerTags,
+            icon = R.drawable.format_spoiler_24, type = SettingType.SWITCH, page = SettingsPage.PRIVACY
+        ),
         appLock,
         incognito,
         hidePrivate,

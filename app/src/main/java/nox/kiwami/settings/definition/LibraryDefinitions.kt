@@ -14,16 +14,6 @@ object LibraryDefinitions {
         page = SettingsPage.LIBRARY
     )
 
-    val searchSourceList = SettingDefinition(
-        id = "common.search_source_list",
-        key = PrefName.SearchSources,
-        title = R.string.search_source_list,
-        desc = R.string.search_source_list_desc,
-        icon = R.drawable.ic_round_search_sources_24,
-        type = SettingType.SWITCH,
-        page = SettingsPage.LIBRARY
-    )
-
     val recentlyListOnly = SettingDefinition(
         id = "common.recentlyListOnly",
         key = PrefName.RecentlyListOnly,
@@ -34,9 +24,30 @@ object LibraryDefinitions {
         page = SettingsPage.LIBRARY
     )
 
+    val animeExplore = SettingDefinition(
+        id = "anime.include_list",
+        title = R.string.explore_anime_library,
+        desc = R.string.include_list_anime_desc,
+        icon = R.drawable.view_list_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.LIBRARY,
+        key = PrefName.IncludeAnimeList
+    )
+
+    val mangaExplore = SettingDefinition(
+        id = "manga.include_list",
+        title = R.string.explore_manga_library,
+        desc = R.string.include_list_desc,
+        icon = R.drawable.view_list_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.LIBRARY,
+        key = PrefName.IncludeMangaList
+    )
+
     val all = listOf(
+        mangaExplore,
+        animeExplore,
         alwaysContinueContent,
-        searchSourceList,
         recentlyListOnly
     )
 }

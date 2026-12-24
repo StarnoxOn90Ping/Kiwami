@@ -51,6 +51,9 @@ class SettingsNotificationActivity : SettingsDetailActivity() {
         val context = this
         val list = binding.settingsRecyclerView
         list.adapter = detailAdapter(page) {
+            controlledSwitch(NotificationDefinitions.hideNotificationDot, {
+                !PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot)
+            }) { checked, _ -> PrefManager.setVal(PrefName.ShowNotificationRedDot, !checked) }
             fun interval(definition: SettingDefinition, intervals: List<Int>) {
                 val key = requireNotNull(definition.key)
                 val options = intervals.map { minutes ->

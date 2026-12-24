@@ -47,7 +47,19 @@ object ExtensionDefinitions {
         isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) }
     )
 
+    val searchSourceList = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
+        id = "common.search_source_list",
+        key = PrefName.SearchSources,
+        title = R.string.search_source_list,
+        desc = R.string.search_source_list_desc,
+        icon = R.drawable.ic_round_search_sources_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.EXTENSIONS
+    )
+
     val all = listOf(
+        searchSourceList,
         animeAddRepository,
         mangaAddRepository,
         proxy,

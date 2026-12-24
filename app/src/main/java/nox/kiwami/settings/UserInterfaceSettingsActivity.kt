@@ -60,11 +60,9 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         }
 
         val resets = PageReset(this, SettingsPage.UI, listOf(
-            ResetOption(PrefName.ShowNotificationRedDot, getString(R.string.hide_notification_dot)),
             ResetOption(PrefName.HomeLayoutOrder, getString(R.string.defaults_order)),
             ResetOption(PrefName.AnimationSpeed, getString(R.string.animation_speed)),
             ResetOption(PrefName.TrendingScroller, getString(R.string.trending_scroller)),
-            ResetOption(PrefName.HideSpoilerTags, getString(R.string.hide_spoiler_tags))
         ))
         with(binding) {
             resets.bind(startupTab, PrefName.DefaultStartUpTab)
@@ -74,12 +72,10 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             resets.bind(uiSettingsEpisodeNumbers, PrefName.EpisodeNumbersStyle)
             resets.bind(uiSettingsClearLogo, PrefName.CarouselClearLogo)
             resets.bind(uiSettingsImmersive, PrefName.ImmersiveMode)
-            resets.bind(uiSettingsHideRedDot, PrefName.ShowNotificationRedDot)
             resets.bind(uiSettingsBannerAnimation, PrefName.BannerAnimations)
             resets.bind(uiSettingsLayoutAnimation, PrefName.LayoutAnimations)
             resets.bind(uiSettingsWatchedShimmer, PrefName.WatchedShimmer)
             resets.bind(uiSettingsTrendingScroller, PrefName.TrendingScroller)
-            resets.bind(uiSettingsHideSpoilerTags, PrefName.HideSpoilerTags)
             resets.bind(resetAnimationSpeed, PrefName.AnimationSpeed)
             uiSettingsContainer.addView(resets.footer())
         }
@@ -245,11 +241,6 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             PrefManager.setVal(PrefName.ImmersiveMode, isChecked)
             restartApp()
         }
-        binding.uiSettingsHideRedDot.isChecked =
-            !PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot)
-        binding.uiSettingsHideRedDot.setOnCheckedChangeListener { _, isChecked ->
-            PrefManager.setVal(PrefName.ShowNotificationRedDot, !isChecked)
-        }
         binding.uiSettingsBannerAnimation.isChecked = PrefManager.getVal(PrefName.BannerAnimations)
         binding.uiSettingsBannerAnimation.setOnCheckedChangeListener { _, isChecked ->
             PrefManager.setVal(PrefName.BannerAnimations, isChecked)
@@ -272,10 +263,6 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             PrefManager.setVal(PrefName.TrendingScroller, isChecked)
         }
 
-        binding.uiSettingsHideSpoilerTags.isChecked = PrefManager.getVal(PrefName.HideSpoilerTags)
-        binding.uiSettingsHideSpoilerTags.setOnCheckedChangeListener { _, isChecked ->
-            PrefManager.setVal(PrefName.HideSpoilerTags, isChecked)
-        }
 
         val map = mapOf(
             2f to 0.5f,

@@ -109,7 +109,17 @@ object NotificationDefinitions {
         desc = R.string.use_alarm_manager_reliable_desc
     )
 
+    val hideNotificationDot = SettingDefinition(
+        id = "ui.hide_notification_dot",
+        title = R.string.hide_notification_dot,
+        key = PrefName.ShowNotificationRedDot,
+        icon = R.drawable.ic_round_notifications_active_24,
+        type = SettingType.SWITCH,
+        page = SettingsPage.NOTIFICATIONS
+    )
+
     val all = listOf(
+        hideNotificationDot,
         viewSubscriptions,
         importLists,
         importStatuses,

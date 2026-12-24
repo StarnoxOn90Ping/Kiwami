@@ -28,7 +28,7 @@ object ReaderDefinitions {
     }
 
     val all = listOf(
-        control(PrefName.ShowSource, R.string.source_info, R.id.readerSettingsSourceName, SettingType.SWITCH),
+        control(PrefName.ShowSource, R.string.source_info, R.id.readerSettingsSourceName, SettingType.SWITCH, R.string.manga),
         control(PrefName.ShowSystemBars, R.string.show_system_bars, R.id.readerSettingsSystemBars, SettingType.SWITCH),
         control(PrefName.AutoDetectWebtoon, R.string.auto_detect_webtoon, R.id.readerSettingsAutoWebToon, SettingType.SWITCH, R.string.manga),
         control(PrefName.LayoutReader, R.string.media_page_layout, R.id.readerSettingsLayoutText, SettingType.CHOICE, R.string.manga),
@@ -56,8 +56,8 @@ object ReaderDefinitions {
         control(PrefName.UseOledThemeNovel, R.string.use_oled_theme, R.id.LNuseOledTheme, SettingType.SWITCH, R.string.novels),
         control(PrefName.KeepScreenOnNovel, R.string.keep_screen_on, R.id.LNkeepScreenOn, SettingType.SWITCH, R.string.novels),
         control(PrefName.VolumeButtonsNovel, R.string.volume_buttons, R.id.LNvolumeButton, SettingType.SWITCH, R.string.novels),
-        control(PrefName.AskIndividualReader, R.string.ask_update_progress_manga, R.id.readerSettingsAskUpdateProgress, SettingType.SWITCH),
-        control(PrefName.ChapterZeroReader, R.string.ask_update_progress_chapter_zero, R.id.readerSettingsAskChapterZero, SettingType.SWITCH),
-        control(PrefName.UpdateForHReader, R.string.ask_update_progress_doujin, R.id.readerSettingsAskUpdateDoujins, SettingType.SWITCH)
+        control(PrefName.AskIndividualReader, R.string.ask_update_progress_manga, R.id.readerSettingsAskUpdateProgress, SettingType.SWITCH, R.string.manga),
+        control(PrefName.ChapterZeroReader, R.string.ask_update_progress_chapter_zero, R.id.readerSettingsAskChapterZero, SettingType.SWITCH, R.string.manga),
+        control(PrefName.UpdateForHReader, R.string.ask_update_progress_doujin, R.id.readerSettingsAskUpdateDoujins, SettingType.SWITCH, R.string.manga)
     )
 }

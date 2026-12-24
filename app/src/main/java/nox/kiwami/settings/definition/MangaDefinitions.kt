@@ -27,16 +27,6 @@ object MangaDefinitions {
         page = SettingsPage.MANGA
     )
 
-    val includeList = SettingDefinition(
-        id = "manga.include_list",
-        title = R.string.include_list,
-        desc = R.string.include_list_desc,
-        icon = R.drawable.view_list_24,
-        type = SettingType.SWITCH,
-        page = SettingsPage.MANGA,
-        key = PrefName.IncludeMangaList
-    )
-
     val defaultView = SettingDefinition(
         id = "manga.default_view",
         key = PrefName.MangaDefaultView,
@@ -51,6 +41,5 @@ object MangaDefinitions {
         defaultView,
         readerSettings,
         defaultMangaExtension,
-        includeList
     )
 }

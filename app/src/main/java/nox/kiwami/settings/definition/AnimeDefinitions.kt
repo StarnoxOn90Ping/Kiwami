@@ -70,16 +70,6 @@ object AnimeDefinitions {
         key = PrefName.ShowYtButton
     )
 
-    val includeList = SettingDefinition(
-        id = "anime.include_list",
-        title = R.string.include_list,
-        desc = R.string.include_list_anime_desc,
-        icon = R.drawable.view_list_24,
-        type = SettingType.SWITCH,
-        page = SettingsPage.ANIME,
-        key = PrefName.IncludeAnimeList
-    )
-
     val defaultView = SettingDefinition(
         id = "anime.default_view",
         key = PrefName.AnimeDefaultView,
@@ -96,7 +86,6 @@ object AnimeDefinitions {
         defaultAnimeExtension,
         autoSelectServer,
         preferDub,
-        includeList,
         showYt,
         externalPlayer
     )
