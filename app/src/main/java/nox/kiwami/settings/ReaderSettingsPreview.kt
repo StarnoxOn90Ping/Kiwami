@@ -32,6 +32,7 @@ internal class ReaderSettingsPreview(
     private val themes = novelReaderThemes()
     private val mangaArt by lazy { context.getDrawable(R.drawable.preview_amber_manga)!! }
     private val carriageArt by lazy { context.getDrawable(R.drawable.preview_amber_carriage)!! }
+    var onSectionChanged: (() -> Unit)? = null
     var novels = initialNovel
         private set
 
@@ -49,6 +50,7 @@ internal class ReaderSettingsPreview(
                     binding.root.findFocus()?.clearFocus()
                     novels = index == 1
                     render()
+                    onSectionChanged?.invoke()
                 }
             }
             tabs.addView(tab, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))

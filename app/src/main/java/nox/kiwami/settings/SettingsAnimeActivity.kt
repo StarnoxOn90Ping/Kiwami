@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -70,6 +71,10 @@ class SettingsAnimeActivity : AppCompatActivity() {
             animeSettingsBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
             focusMediaSetting(binding.root, mediaSearchTarget())
+            val resets = PageReset(context, SettingsPage.ANIME)
+            listOf(settingsEpList, settingsEpCompact, settingsEpGrid).forEach {
+                resets.bind(it, PrefName.AnimeDefaultView)
+            }
             settingsRecyclerView.adapter = SettingsAdapter(
                 SettingRows.build(context, SettingsPage.ANIME) {
                     onClick(AnimeDefinitions.playerSettings) {
@@ -96,7 +101,7 @@ class SettingsAnimeActivity : AppCompatActivity() {
                 highlightKey = highlightKey,
                 grouped = true,
                 detail = true
-            )
+            ).withDefaults(resets)
             settingsRecyclerView.apply {
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
                 setHasFixedSize(true)

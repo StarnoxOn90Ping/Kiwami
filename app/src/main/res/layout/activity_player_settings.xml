@@ -62,7 +62,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="64dp"
+            android:layout_marginBottom="0dp"
             android:clipToPadding="false"
             android:orientation="vertical"
             android:layout_marginHorizontal="16dp"
@@ -162,6 +162,7 @@
                 android:drawablePadding="16dp"
                 android:fontFamily="@font/poppins_bold"
                 android:paddingHorizontal="18dp"
+                android:id="@+id/resetSeek"
                 android:text="@string/seek_time"
                 app:drawableStartCompat="@drawable/ic_round_fast_rewind_24"
                 app:drawableTint="?attr/colorPrimary" />
@@ -674,6 +675,7 @@
                     android:layout_weight="1"
                     android:drawablePadding="16dp"
                     android:fontFamily="@font/poppins_bold"
+                    android:id="@+id/resetSkip"
                     android:text="@string/skip_time"
                     app:drawableStartCompat="@drawable/ic_round_fast_forward_24"
                     app:drawableTint="?attr/colorPrimary" />
@@ -1005,6 +1007,7 @@
                 android:drawablePadding="16dp"
                 android:fontFamily="@font/poppins_bold"
                 android:paddingHorizontal="18dp"
+                android:id="@+id/resetCompletion"
                 android:text="@string/watch_complete_percentage"
                 app:drawableStartCompat="@drawable/ic_round_sync_24"
                 app:drawableTint="?attr/colorPrimary" />

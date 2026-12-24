@@ -62,7 +62,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="64dp"
+            android:layout_marginBottom="0dp"
             android:clipToPadding="false"
             android:orientation="vertical"
             android:layout_marginHorizontal="16dp"
@@ -707,6 +707,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/poppins_bold"
+                        android:id="@+id/resetLineHeight"
                         android:text="@string/novel_line_height" />
                     <androidx.cardview.widget.CardView
                         android:layout_width="wrap_content"
@@ -769,6 +770,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/poppins_bold"
+                        android:id="@+id/resetMargin"
                         android:text="@string/novel_margin" />
                     <androidx.cardview.widget.CardView
                         android:layout_width="wrap_content"
@@ -831,6 +833,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/poppins_bold"
+                        android:id="@+id/resetInlineSize"
                         android:text="@string/novel_inline_size" />
                     <androidx.cardview.widget.CardView
                         android:layout_width="wrap_content"
@@ -903,6 +906,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/poppins_bold"
+                        android:id="@+id/resetBlockSize"
                         android:text="@string/novel_block_size" />
                     <androidx.cardview.widget.CardView
                         android:layout_width="wrap_content"

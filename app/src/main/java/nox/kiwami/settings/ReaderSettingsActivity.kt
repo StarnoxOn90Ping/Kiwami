@@ -1,5 +1,7 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
+import nox.kiwami.settings.definition.SettingsPage
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -377,6 +379,20 @@ class ReaderSettingsActivity : AppCompatActivity() {
         val target = mediaSearchTarget()
         val novels = savedInstanceState?.getBoolean("novelTab") ?: (target?.category == R.string.novels)
         preview = ReaderSettingsPreview(binding, novels)
+        val resets = PageReset(this, SettingsPage.READER) {
+            if (preview.novels) R.string.novels else R.string.manga
+        }
+        preview.onSectionChanged = resets::refresh
+        resets.bindControls(binding.mediaOptions, binding.readerSettingsContainer)
+        layoutList.forEach { resets.bind(it, PrefName.LayoutReader) }
+        dualList.forEach { resets.bind(it, PrefName.DualPageModeReader) }
+        layoutListLN.forEach { resets.bind(it, PrefName.LayoutNovel) }
+        dualListLN.forEach { resets.bind(it, PrefName.DualPageModeNovel) }
+        resets.bind(binding.readerSettingsDirection, PrefName.Direction)
+        resets.bind(binding.resetLineHeight, PrefName.LineHeight)
+        resets.bind(binding.resetMargin, PrefName.Margin)
+        resets.bind(binding.resetInlineSize, PrefName.MaxInlineSize)
+        resets.bind(binding.resetBlockSize, PrefName.MaxBlockSize)
         if (savedInstanceState == null) focusMediaSetting(binding.root, target)
     }
 }

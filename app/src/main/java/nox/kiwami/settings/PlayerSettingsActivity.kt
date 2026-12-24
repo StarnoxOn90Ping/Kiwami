@@ -1,5 +1,7 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
+import nox.kiwami.settings.definition.SettingsPage
 import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
@@ -100,6 +102,7 @@ class PlayerSettingsActivity :
                 1.75f,
                 2f,
             )
+        val resetChoices = mutableMapOf<PrefName, Array<String>>()
         val cursedSpeeds = arrayOf(1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f, 5f, 10f, 25f, 50f)
         var curSpeedArr = if (PrefManager.getVal(PrefName.CursedSpeeds)) cursedSpeeds else speeds
         var speedsName = curSpeedArr.map { "${it}x" }.toTypedArray()
@@ -130,6 +133,7 @@ class PlayerSettingsActivity :
             val newDefaultSpeed = if (isChecked) 0 else 5
             PrefManager.setVal(PrefName.DefaultSpeed, newDefaultSpeed)
             speedsName = curSpeedArr.map { "${it}x" }.toTypedArray()
+            resetChoices[PrefName.DefaultSpeed] = speedsName
             binding.playerSettingsSpeed.text =
                 getString(
                     R.string.default_playback_speed,
@@ -645,6 +649,20 @@ class PlayerSettingsActivity :
         PlayerSettingsPreview(binding) {
             speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x"
         }.install(binding.playerSettingsContainer, binding.mediaOptions)
+        resetChoices[PrefName.DefaultSpeed] = speedsName
+        resetChoices[PrefName.Resize] = resizeModes
+        resetChoices[PrefName.SubLanguage] = subLanguages
+        resetChoices[PrefName.Outline] = typesOutline
+        resetChoices[PrefName.Font] = fonts
+        val resets = PageReset(this, SettingsPage.PLAYER, choices = resetChoices)
+        resets.bindControls(binding.mediaOptions, binding.playerSettingsContainer)
+        resets.bind(binding.resetSeek, PrefName.SeekTime)
+        resets.bind(binding.resetSkip, PrefName.SkipTime)
+        resets.bind(binding.resetCompletion, PrefName.WatchPercentage)
+        resets.bind(binding.subtitleFontSizeText, PrefName.FontSize)
+        resets.bind(binding.videoSubAlphaButton, PrefName.SubAlpha)
+        resets.bind(binding.videoSubStrokeButton, PrefName.SubStroke)
+        resets.bind(binding.videoSubBottomMarginButton, PrefName.SubBottomMargin)
         if (savedInstanceState == null) focusMediaSetting(binding.root, mediaSearchTarget())
     }
 

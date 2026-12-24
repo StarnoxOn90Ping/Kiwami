@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -63,6 +64,10 @@ class SettingsMangaActivity : AppCompatActivity() {
 
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
             focusMediaSetting(binding.root, mediaSearchTarget())
+            val resets = PageReset(context, SettingsPage.MANGA)
+            listOf(settingsChpList, settingsChpCompact).forEach {
+                resets.bind(it, PrefName.MangaDefaultView)
+            }
             settingsRecyclerView.adapter = SettingsAdapter(
                 SettingRows.build(context, SettingsPage.MANGA) {
                     onClick(MangaDefinitions.readerSettings) {
@@ -81,7 +86,7 @@ class SettingsMangaActivity : AppCompatActivity() {
                 highlightKey = highlightKey,
                 grouped = true,
                 detail = true
-            )
+            ).withDefaults(resets)
             settingsRecyclerView.apply {
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
                 setHasFixedSize(true)

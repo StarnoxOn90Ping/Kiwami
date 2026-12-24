@@ -96,7 +96,11 @@ internal class PageReset(
 
     fun bindControls(parent: View, container: LinearLayout) {
         options.values.forEach { option ->
-            if (option.viewId != 0) parent.findViewById<View>(option.viewId)?.let { bind(it, option.key) }
+            if (option.viewId != 0) parent.findViewById<View>(option.viewId)?.let {
+                if (it !is android.widget.EditText && it !is com.google.android.material.slider.Slider) {
+                    bind(it, option.key)
+                }
+            }
         }
         container.addView(footer())
     }
@@ -130,12 +134,18 @@ internal class PageReset(
             PrefName.HomeLayout, PrefName.HomeLayoutOrder ->
                 listOfNotNull(options[PrefName.HomeLayout], options[PrefName.HomeLayoutOrder])
             PrefName.ExtensionsEnabled -> listOfNotNull(options[key], options[PrefName.DownloaderEnabled])
-            PrefName.CursedSpeeds, PrefName.DefaultSpeed ->
-                listOfNotNull(options[PrefName.CursedSpeeds], options[PrefName.DefaultSpeed])
+            PrefName.CursedSpeeds, PrefName.DefaultSpeed -> {
+                if (PrefManager.getVal<Boolean>(PrefName.CursedSpeeds)) {
+                    listOfNotNull(options[PrefName.CursedSpeeds], options[PrefName.DefaultSpeed])
+                } else listOf(options.getValue(key))
+            }
             else -> listOf(options.getValue(key))
         }
         val snapshot = requested.associate { it.key to it.current() }
-        val changes = requested.filter { snapshot[it.key] != it.default }
+        val changes = requested.filter {
+            snapshot[it.key] != it.default ||
+                (it.key == PrefName.DefaultSpeed && snapshot[PrefName.CursedSpeeds] == true)
+        }
         if (changes.isEmpty()) {
             Snackbar.make(root, R.string.defaults_unchanged, Snackbar.LENGTH_SHORT).show()
             return
