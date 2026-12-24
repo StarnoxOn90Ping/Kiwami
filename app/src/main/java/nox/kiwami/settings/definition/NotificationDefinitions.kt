@@ -1,6 +1,8 @@
 package nox.kiwami.settings.definition
 
 import nox.kiwami.R
+import nox.kiwami.settings.saving.PrefManager
+import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.settings.saving.PrefName
 
 object NotificationDefinitions {
@@ -24,6 +26,7 @@ object NotificationDefinitions {
     )
 
     val importLists = SettingDefinition(
+        isAvailable = { Anilist.token != null },
         id = "notifications.import_anilist_lists_to_subscriptions",
         title = R.string.import_anilist_lists_to_subscriptions,
         icon = R.drawable.ic_round_playlist_add_24,
@@ -33,6 +36,7 @@ object NotificationDefinitions {
     )
 
     val importStatuses = SettingDefinition(
+        isAvailable = { Anilist.token != null },
         id = "notifications.import_anilist_statuses_to_subscriptions",
         title = R.string.import_anilist_statuses_to_subscriptions,
         icon = R.drawable.ic_round_playlist_add_24,
@@ -42,6 +46,7 @@ object NotificationDefinitions {
     )
 
     val filters = SettingDefinition(
+        isAvailable = { Anilist.token != null },
         id = "notifications.anilist_notification_filters",
         title = R.string.anilist_notification_filters,
         icon = R.drawable.ic_round_filter_list_24,
@@ -52,6 +57,7 @@ object NotificationDefinitions {
     )
 
     val anilistChecks = SettingDefinition(
+        isAvailable = { Anilist.token != null },
         id = "notifications.settings_anilist_checks",
         title = R.string.settings_anilist_checks,
         icon = R.drawable.ic_round_notifications_none_24,
@@ -62,6 +68,7 @@ object NotificationDefinitions {
     )
 
     val commentNotificationCheckingTime = SettingDefinition(
+        isAvailable = { Anilist.token != null && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1 },
         id = "notifications.settings_comment_checks",
         title = R.string.settings_comment_checks,
         icon = R.drawable.ic_round_notifications_none_24,
@@ -82,6 +89,7 @@ object NotificationDefinitions {
     )
 
     val prompt = SettingDefinition(
+        isAvailable = { PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled) },
         id = "notifications.subscription_prompt_at_end",
         title = R.string.subscription_prompt_at_end,
         icon = R.drawable.ic_round_smart_button_24,

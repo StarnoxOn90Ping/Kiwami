@@ -56,6 +56,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     lateinit var binding: ActivitySettingsBinding
+    private lateinit var refreshPages: () -> Unit
     private lateinit var refreshSearch: (String) -> Unit
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,7 +103,7 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
             settingsBack.setOnClickListener(goBack)
             settingsResultsBack.setOnClickListener(goBack)
 
-            val mainAdapter = SettingsAdapter(
+            fun pages() = SettingsAdapter(
                 arrayListOf(
                     pageRow(R.string.linking_settings, R.string.settings_short_linking, R.drawable.ic_settings_linking, LinkingSettingsActivity::class.java),
                     pageRow(R.string.settings_library_title, R.string.settings_library_desc, R.drawable.ic_round_library_books_24, SettingsLibraryActivity::class.java),
@@ -126,6 +127,16 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                 grouped = true
             )
 
+            var mainAdapter = pages()
+            var extensions = PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)
+            refreshPages = {
+                val enabled = PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)
+                if (enabled != extensions) {
+                    extensions = enabled
+                    mainAdapter = pages()
+                    if (settingsSearchBarText.text.isNullOrBlank()) settingsRecyclerView.adapter = mainAdapter
+                }
+            }
             val searchAdapter = nox.kiwami.settings.search.SettingsSearchAdapter(emptyList())
 
             settingsRecyclerView.apply {
@@ -542,6 +553,7 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     override fun onResume() {
         ThemeManager(this).applyTheme()
         super.onResume()
+        refreshPages()
         buildShortcuts()
         val query = binding.settingsSearchBarText.text?.toString()?.trim().orEmpty()
         if (query.isNotEmpty()) refreshSearch(query)
