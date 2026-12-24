@@ -7,9 +7,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
+import com.google.android.material.color.MaterialColors
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updateLayoutParams
@@ -41,10 +40,8 @@ class SettingsThemeActivity : AppCompatActivity(), SimpleDialog.OnDialogResultLi
         binding = ActivitySettingsThemeBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.apply {
-            AppearancePreview(context).apply {
-                showTheme()
-                insertInto(settingsThemeLayout, 2)
-            }
+            val preview = HomeSettingsPreview(context)
+            preview.insertInto(settingsThemeLayout)
             settingsThemeLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 topMargin = statusBarHeight
                 bottomMargin = navBarHeight
@@ -71,49 +68,44 @@ class SettingsThemeActivity : AppCompatActivity(), SimpleDialog.OnDialogResultLi
             themeSettingsBack.setOnClickListener {
                 onBackPressedDispatcher.onBackPressed()
             }
-            var previous: View = when (PrefManager.getVal<Int>(PrefName.DarkMode)) {
-                0 -> settingsUiAuto
-                1 -> settingsUiLight
-                2 -> settingsUiDark
-                else -> settingsUiAuto
+            SettingsCardStyle.card(modeRow, true, true)
+            val modes = listOf(settingsUiAuto, settingsUiLight, settingsUiDark)
+            val active = PrefManager.getVal<Int>(PrefName.DarkMode)
+            modes.forEachIndexed { index, button ->
+                button.isSelected = index == active
+                if (button.isSelected) {
+                    button.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(preview.primary)
+                        cornerRadius = SettingsCardStyle.dp(button, 24).toFloat()
+                    }
+                    button.setTextColor(MaterialColors.getColor(button, com.google.android.material.R.attr.colorOnPrimary))
+                }
             }
-            previous.alpha = 1f
-            fun uiTheme(mode: Int, current: View) {
-                previous.alpha = 0.33f
-                previous = current
-                current.alpha = 1f
+            fun uiTheme(mode: Int) {
+                if (mode == active) return
                 PrefManager.setVal(PrefName.DarkMode, mode)
                 reload()
             }
 
             settingsUiAuto.setOnClickListener {
-                uiTheme(0, it)
+                uiTheme(0)
             }
 
             settingsUiLight.setOnClickListener {
-                PrefManager.setVal(PrefName.UseOLED, false)
-                uiTheme(1, it)
+                uiTheme(1)
             }
 
             settingsUiDark.setOnClickListener {
-                uiTheme(2, it)
+                uiTheme(2)
             }
 
             val themeString: String = PrefManager.getVal(PrefName.Theme)
-            val themeText = ThemeManager.Companion.Theme.fromString(themeString).label
-            themeSwitcher.apply {
-                setText(themeText)
-                setAdapter(
-                    ArrayAdapter(context,
-                        R.layout.item_dropdown,
-                        ThemeManager.Companion.Theme.entries.map { it.label })
-                )
-                setOnItemClickListener { _, _, i, _ ->
-                    PrefManager.setVal(
-                        PrefName.Theme,
-                        ThemeManager.Companion.Theme.entries[i].theme
-                    )
-                    clearFocus()
+            val selected = ThemeManager.Companion.Theme.fromString(themeString)
+            themeSwitcherValue.text = selected.label
+            SettingsCardStyle.card(themeSwitcher, true, true)
+            themeSwitcher.setOnClickListener {
+                showPalette(selected, preview) { choice ->
+                    PrefManager.setVal(PrefName.Theme, choice.theme)
                     reload()
                 }
             }

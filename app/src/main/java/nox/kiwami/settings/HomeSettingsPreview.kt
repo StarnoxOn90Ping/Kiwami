@@ -17,8 +17,8 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.toPx
 
 internal class HomeSettingsPreview(context: Context) : LinearLayout(context) {
-    private val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
-    private val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface)
+    private var ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
+    private var surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface)
     val primary = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
     private var tab = 0
     private var offset = 0
@@ -74,6 +74,12 @@ internal class HomeSettingsPreview(context: Context) : LinearLayout(context) {
         tab = index
         offset = 0
         render()
+    }
+
+    fun showPalette(source: Context) {
+        ink = MaterialColors.getColor(source, com.google.android.material.R.attr.colorOnSurface, ink)
+        surface = MaterialColors.getColor(source, com.google.android.material.R.attr.colorSurface, surface)
+        render(MaterialColors.getColor(source, androidx.appcompat.R.attr.colorPrimary, primary))
     }
 
     fun render(accent: Int = primary) {

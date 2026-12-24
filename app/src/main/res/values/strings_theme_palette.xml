@@ -1,0 +1,5 @@
+<resources>
+    <string name="palette_light">Light</string>
+    <string name="palette_dark">Dark</string>
+    <string name="palette_title">Colour theme</string>
+</resources>

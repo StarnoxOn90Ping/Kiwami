@@ -41,21 +41,7 @@ class ThemeManager(private val context: Activity) {
         }
         val theme: String = PrefManager.getVal(PrefName.Theme)
 
-        val themeToApply = when (theme) {
-            "MIDNIGHT_BLUE" -> if (useOLED) R.style.Theme_Kiwami_MidnightBlueOLED else R.style.Theme_Kiwami_MidnightBlue
-            "FOREST_MOSS" -> if (useOLED) R.style.Theme_Kiwami_ForestMossOLED else R.style.Theme_Kiwami_ForestMoss
-            "VIOLET_DUSK" -> if (useOLED) R.style.Theme_Kiwami_VioletDuskOLED else R.style.Theme_Kiwami_VioletDusk
-            "ROSE_QUARTZ" -> if (useOLED) R.style.Theme_Kiwami_RoseQuartzOLED else R.style.Theme_Kiwami_RoseQuartz
-            "GOLDEN_HONEY" -> if (useOLED) R.style.Theme_Kiwami_GoldenHoneyOLED else R.style.Theme_Kiwami_GoldenHoney
-            "SUNLIT_TERRACOTTA", "SAIKOU" ->
-                if (useOLED) R.style.Theme_Kiwami_SunlitTerracottaOLED else R.style.Theme_Kiwami_SunlitTerracotta
-            "CRIMSON_EMBER" -> if (useOLED) R.style.Theme_Kiwami_CrimsonEmberOLED else R.style.Theme_Kiwami_CrimsonEmber
-            "LILAC_MIST" -> if (useOLED) R.style.Theme_Kiwami_LilacMistOLED else R.style.Theme_Kiwami_LilacMist
-            "DEEP_LAGOON" -> if (useOLED) R.style.Theme_Kiwami_DeepLagoonOLED else R.style.Theme_Kiwami_DeepLagoon
-            "PEARL" -> if (useOLED) R.style.Theme_Kiwami_PearlOLED else R.style.Theme_Kiwami_Pearl
-            else ->
-                if (useOLED) R.style.Theme_Kiwami_SunlitTerracottaOLED else R.style.Theme_Kiwami_SunlitTerracotta
-        }
+        val themeToApply = paletteStyle(theme, useOLED)
 
         val window = context.window
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
@@ -142,6 +128,22 @@ class ThemeManager(private val context: Activity) {
 
 
     companion object {
+        internal fun paletteStyle(theme: String, useOLED: Boolean): Int = when (theme) {
+            "MIDNIGHT_BLUE" -> if (useOLED) R.style.Theme_Kiwami_MidnightBlueOLED else R.style.Theme_Kiwami_MidnightBlue
+            "FOREST_MOSS" -> if (useOLED) R.style.Theme_Kiwami_ForestMossOLED else R.style.Theme_Kiwami_ForestMoss
+            "VIOLET_DUSK" -> if (useOLED) R.style.Theme_Kiwami_VioletDuskOLED else R.style.Theme_Kiwami_VioletDusk
+            "ROSE_QUARTZ" -> if (useOLED) R.style.Theme_Kiwami_RoseQuartzOLED else R.style.Theme_Kiwami_RoseQuartz
+            "GOLDEN_HONEY" -> if (useOLED) R.style.Theme_Kiwami_GoldenHoneyOLED else R.style.Theme_Kiwami_GoldenHoney
+            "SUNLIT_TERRACOTTA", "SAIKOU" ->
+                if (useOLED) R.style.Theme_Kiwami_SunlitTerracottaOLED else R.style.Theme_Kiwami_SunlitTerracotta
+            "CRIMSON_EMBER" -> if (useOLED) R.style.Theme_Kiwami_CrimsonEmberOLED else R.style.Theme_Kiwami_CrimsonEmber
+            "LILAC_MIST" -> if (useOLED) R.style.Theme_Kiwami_LilacMistOLED else R.style.Theme_Kiwami_LilacMist
+            "DEEP_LAGOON" -> if (useOLED) R.style.Theme_Kiwami_DeepLagoonOLED else R.style.Theme_Kiwami_DeepLagoon
+            "PEARL" -> if (useOLED) R.style.Theme_Kiwami_PearlOLED else R.style.Theme_Kiwami_Pearl
+            else ->
+                if (useOLED) R.style.Theme_Kiwami_SunlitTerracottaOLED else R.style.Theme_Kiwami_SunlitTerracotta
+        }
+
         enum class Theme(
             val theme: String,
             val label: String = theme.substring(0, 1) + theme.substring(1).lowercase()
