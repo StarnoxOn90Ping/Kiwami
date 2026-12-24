@@ -160,6 +160,13 @@
             android:paddingVertical="12dp"
             android:text="@string/title_font_preview" />
 
+        <Button
+            android:id="@+id/titleUseFontSize"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAllCaps="false" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

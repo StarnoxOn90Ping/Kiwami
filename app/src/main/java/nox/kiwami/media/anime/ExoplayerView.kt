@@ -129,11 +129,9 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
         nox.kiwami.settings.presets.TitleOptions(this, "anime", media.id.toString())
     }
 
-    private fun speedChoices() = if (PrefManager.getVal(PrefName.CursedSpeeds)) {
-            arrayOf(1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f, 5f, 10f, 25f, 50f)
-        } else {
-            arrayOf(0.25f, 0.33f, 0.5f, 0.66f, 0.75f, 1f, 1.15f, 1.25f, 1.33f, 1.5f, 1.66f, 1.75f, 2f)
-        }
+    private fun speedChoices() = nox.kiwami.settings.presets.speedChoices(
+        PrefManager.getVal(PrefName.CursedSpeeds)
+    )
 
     private fun defaultSpeed(speeds: Array<Float>) =
         speeds.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: 1f

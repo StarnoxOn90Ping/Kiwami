@@ -63,6 +63,8 @@ internal class ReaderSettingsPreview(
         install(container, binding.mediaOptions)
     }
 
+    fun refreshFont() = render()
+
     override fun render() {
         binding.mangaOptions.isVisible = !novels
         binding.novelOptions.isVisible = novels

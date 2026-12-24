@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.presets.chooseNovelFont
 import nox.kiwami.settings.reset.PageReset
 import nox.kiwami.settings.definition.SettingsPage
 import android.os.Bundle
@@ -378,6 +379,12 @@ class ReaderSettingsActivity : AppCompatActivity() {
 
         val target = mediaSearchTarget()
         val novels = savedInstanceState?.getBoolean("novelTab") ?: (target?.category == R.string.novels)
+        binding.novelOptions.addView(com.google.android.material.button.MaterialButton(this, null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            setText(R.string.preset_novel_font)
+            isAllCaps = false
+            setOnClickListener { chooseNovelFont { preview.refreshFont() } }
+        }, 0)
         preview = ReaderSettingsPreview(binding, novels)
         val resets = PageReset(this, SettingsPage.READER) {
             if (preview.novels) R.string.novels else R.string.manga

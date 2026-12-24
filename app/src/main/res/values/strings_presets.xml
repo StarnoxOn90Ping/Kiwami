@@ -16,4 +16,6 @@
     <string name="preset_error">Could not complete that action. Reopen Presets and try again.</string>
     <string name="preset_same">These settings already match.</string>
     <string name="preset_scope">Includes appearance, playback and reading preferences. Accounts, privacy controls and progress stay separate.</string>
+    <string name="preset_novel_font">Default novel font</string>
+    <string name="preset_bold">Bold</string>
 </resources>

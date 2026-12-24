@@ -546,7 +546,7 @@ class NovelReaderActivity : AppCompatActivity() {
             runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull()
         }
 
-        val titleId = intent.getStringExtra("novelTitleId") ?: "book_$bookId"
+        val titleId = intent.getStringExtra("novelTitleId") ?: "book_${pub.metadata.identifier ?: intent.data?.toString() ?: bookId}"
         baseSettings = CurrentNovelReaderSettings()
         baseFont = NovelTypography()
         typography = baseFont.copy()

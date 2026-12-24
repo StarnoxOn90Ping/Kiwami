@@ -81,7 +81,7 @@ internal class OptionsSheet(private val host: AppCompatActivity, title: String) 
 }
 
 internal class PresetSheets(private val host: AppCompatActivity) {
-    private fun text(id: Int, vararg args: Any) = host.getString(id, *args)
+    private fun text(id: Int, vararg args: Any) = if (args.isEmpty()) host.getString(id) else host.getString(id, *args)
     private fun message(id: Int) = Toast.makeText(host, id, Toast.LENGTH_LONG).show()
     private var items = emptyList<Preset>()
     private var busy = false
@@ -120,7 +120,7 @@ internal class PresetSheets(private val host: AppCompatActivity) {
                 preset.values[key]?.let { host.resetValue(key, it, emptyMap()) }
             }.joinToString(" · ")
             row.addView(TextView(host).apply {
-                text = preset.name + "\n" + summary
+                text = preset.name + "\n" + summary + " · " + preset.font.size + "%"
                 textSize = 16f
                 minimumHeight = 48.toPx
                 gravity = Gravity.CENTER_VERTICAL
@@ -170,8 +170,14 @@ internal class PresetSheets(private val host: AppCompatActivity) {
 
     private fun manage(preset: Preset, parent: OptionsSheet) {
         val menu = OptionsSheet(host, preset.name)
-        menu.action(R.string.apply) { menu.close(); review(preset, parent) }
-        menu.action(R.string.preset_rename) { menu.close(); name(preset, parent) }
+        menu.action(R.string.apply) {
+            menu.close()
+            review(preset, parent)
+        }
+        menu.action(R.string.preset_rename) {
+            menu.close()
+            name(preset, parent)
+        }
         fun confirm(delete: Boolean) {
             menu.close()
             val title = if (delete) R.string.preset_delete else R.string.preset_replace
@@ -192,12 +198,24 @@ internal class PresetSheets(private val host: AppCompatActivity) {
 
     private fun review(preset: Preset, parent: OptionsSheet) {
         val changes = preset.changes()
-        if (changes.isEmpty()) return message(R.string.preset_same)
+        if (changes.isEmpty() && preset.font == NovelFont()) return message(R.string.preset_same)
         val sheet = OptionsSheet(host, text(R.string.preset_apply, preset.name))
         val current = PresetStore.capture(preset.name)
-        changes.forEach { (key, value) ->
-            val before = host.resetValue(key, current.values.getValue(key), emptyMap())
-            val after = host.resetValue(key, value, emptyMap())
+        if (current.font != preset.font) {
+            sheet.label(text(R.string.preset_novel_font) + "\n" +
+                current.font.describe(host) + " → " + preset.font.describe(host))
+        }
+        fun describe(source: Preset, key: PrefName): String {
+            val value = source.values.getValue(key)
+            if (key == PrefName.DefaultSpeed) {
+                val speeds = speedChoices(source.values[PrefName.CursedSpeeds] == true)
+                return "${speeds.getOrNull(value as Int) ?: 1f}×"
+            }
+            return host.resetValue(key, value, emptyMap())
+        }
+        changes.forEach { (key, _) ->
+            val before = describe(current, key)
+            val after = describe(preset, key)
             sheet.label(text(PresetStore.title(key)) + "\n" + before + " → " + after)
         }
         sheet.label(text(R.string.preset_restart))

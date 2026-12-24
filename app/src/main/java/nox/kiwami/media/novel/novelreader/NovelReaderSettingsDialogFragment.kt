@@ -79,17 +79,7 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
-        val fontLabels = listOf(
-            "Default",
-            "Sans-Serif",
-            "Serif",
-            "Monospace",
-            "Poppins",
-            "OpenDyslexic",
-            "Cursive",
-            "AccessibleDfA",
-            "IA Writer Duospace"
-        )
+        val fontLabels = nox.kiwami.settings.presets.NovelFont.families
         binding.fontSelect.adapter =
             NoPaddingArrayAdapter(activity, R.layout.item_dropdown, fontLabels)
         val currentFont = activity.typography.family
@@ -123,6 +113,15 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
         val currentFontSize = activity.typography.size
         fun preview(size: Int) {
             binding.titleFontPreview.textSize = 16f * size / 100f
+        }
+        val appSize = nox.kiwami.settings.presets.NovelFont().size
+        binding.titleUseFontSize.text = getString(R.string.title_follow, "$appSize%")
+        binding.titleUseFontSize.setOnClickListener {
+            binding.fontSize.setText(appSize.toString())
+            activity.typography.size = appSize
+            preview(appSize)
+            activity.saveTitleOptions()
+            activity.applySettings()
         }
         preview(currentFontSize)
         binding.fontSize.setText(currentFontSize.toString())
