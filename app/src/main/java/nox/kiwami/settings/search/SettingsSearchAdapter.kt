@@ -3,9 +3,8 @@ package nox.kiwami.settings.search
 import android.content.Context
 import android.content.Intent
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
+import nox.kiwami.settings.SettingsCardStyle
 import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.databinding.ItemSettingsSearchResultBinding
 import nox.kiwami.setAnimation
@@ -40,27 +39,10 @@ class SettingsSearchAdapter(
 
         binding.searchResultTitle.text = item.title
 
-        if (!item.desc.isNullOrBlank()) {
-            binding.searchResultDesc.visibility = View.VISIBLE
-            binding.searchResultDesc.text = item.desc
-        } else {
-            binding.searchResultDesc.visibility = View.GONE
-        }
+        binding.searchResultBreadcrumbs.text = item.breadcrumbs.substringAfter(" > ", item.category)
+        SettingsCardStyle.card(binding.root, position == 0, position == results.lastIndex, 18)
 
-        if (item.breadcrumbs.isNotBlank()) {
-            binding.searchResultBreadcrumbs.visibility = View.VISIBLE
-            binding.searchResultBreadcrumbs.text = item.breadcrumbs
-        } else {
-            binding.searchResultBreadcrumbs.visibility = View.GONE
-        }
-
-        try {
-            binding.searchResultIcon.setImageDrawable(
-                ContextCompat.getDrawable(context, item.icon)
-            )
-        } catch (_: Exception) {}
-
-        binding.searchResultLayout.setOnClickListener {
+        binding.root.setOnClickListener {
             if (onItemClick != null) {
                 onItemClick.invoke(item)
             } else {
