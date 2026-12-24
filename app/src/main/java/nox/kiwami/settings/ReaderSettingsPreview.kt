@@ -77,6 +77,21 @@ internal class ReaderSettingsPreview(
                 setColor(accent)
             } else null
         }
+        val wide = if (novels) {
+            CurrentNovelReaderSettings().dualPageMode == CurrentNovelReaderSettings.DualPageModes.Force
+        } else {
+            val mode = CurrentReaderSettings().dualPageMode
+            mode == CurrentReaderSettings.DualPageModes.Force ||
+                (mode == CurrentReaderSettings.DualPageModes.Automatic &&
+                    resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        }
+        val pageWidth = minOf(224.toPx, (resources.displayMetrics.widthPixels - 32.toPx)
+            .coerceAtLeast(1) / if (wide) 2 else 1)
+        val params = layoutParams as LinearLayout.LayoutParams
+        params.gravity = Gravity.CENTER_HORIZONTAL
+        params.width = pageWidth * if (wide) 2 else 1
+        params.height = pageWidth * 3 / 2
+        layoutParams = params
         removeAllViews()
         if (novels) novel(CurrentNovelReaderSettings()) else manga(CurrentReaderSettings())
     }

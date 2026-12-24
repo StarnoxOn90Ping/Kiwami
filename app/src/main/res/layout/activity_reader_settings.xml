@@ -15,50 +15,31 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
-            <androidx.cardview.widget.CardView
-                android:layout_width="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginVertical="16dp"
+            android:gravity="center_vertical">
+
+            <ImageButton
+                android:id="@+id/readerSettingsBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings_back"
+                android:padding="12dp"
+                app:srcCompat="@drawable/ic_round_arrow_back_ios_new_24"
+                app:tint="?attr/colorOnSurface" />
+
+            <TextView
+                android:text="@string/media_reader_title"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="32dp"
-                app:cardBackgroundColor="@color/nav_bg_inv"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp">
-                <ImageButton
-                    android:id="@+id/readerSettingsBack"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:background="@color/nav_bg_inv"
-                    android:padding="16dp"
-                    app:srcCompat="@drawable/ic_round_arrow_back_ios_new_24"
-                    app:tint="?attr/colorOnBackground"
-                    tools:ignore="ContentDescription,SpeakableTextPresentCheck" />
-            </androidx.cardview.widget.CardView>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                tools:ignore="UseCompoundDrawables">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="16dp"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/poppins_bold"
-                    android:text="@string/media_reader_title"
-                    android:textSize="28sp" />
-                <ImageView
-                    android:id="@+id/settingsLogo"
-                    android:layout_width="96dp"
-                    android:layout_height="96dp"
-                    android:layout_gravity="center"
-                    android:layout_marginEnd="20dp"
-                    android:padding="24dp"
-                    app:srcCompat="@drawable/ic_round_reader_settings"
-                    tools:ignore="ContentDescription"
-                    android:visibility="gone" />
-            </LinearLayout>
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/poppins_bold"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="24sp" />
         </LinearLayout>
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -89,14 +70,14 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:alpha="0.58"
-                            android:fontFamily="@font/poppins_bold"
+                            android:alpha="0.78"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:text="@string/media_page_layout" />
                         <TextView
                             android:id="@+id/readerSettingsLayoutText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/poppins_bold"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:textColor="?attr/colorSecondary"
                             tools:ignore="TextContrastCheck"
                             tools:text="Continuous" />
@@ -168,14 +149,14 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:alpha="0.58"
-                            android:fontFamily="@font/poppins_bold"
+                            android:alpha="0.78"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:text="@string/media_reading_direction" />
                         <TextView
                             android:id="@+id/readerSettingsDirectionText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/poppins_bold"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:textColor="?attr/colorSecondary"
                             tools:ignore="TextContrastCheck"
                             tools:text="Top to Bottom" />
@@ -214,14 +195,14 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:alpha="0.58"
-                            android:fontFamily="@font/poppins_bold"
+                            android:alpha="0.78"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:text="@string/dual_page" />
                         <TextView
                             android:id="@+id/readerSettingsDualPageText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/poppins_bold"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:textColor="?attr/colorSecondary"
                             tools:ignore="TextContrastCheck"
                             tools:text="Force" />
@@ -279,9 +260,9 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="-8dp"
+                    android:layout_marginTop="0dp"
                     android:layout_marginBottom="8dp"
-                    android:alpha="0.58"
+                    android:alpha="0.78"
                     android:fontFamily="@font/poppins_family"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -293,7 +274,7 @@
                     android:layout_height="wrap_content"
                     android:checked="true"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -309,9 +290,9 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="-8dp"
+                    android:layout_marginTop="0dp"
                     android:layout_marginBottom="8dp"
-                    android:alpha="0.58"
+                    android:alpha="0.78"
                     android:fontFamily="@font/poppins_family"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -323,7 +304,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -341,7 +322,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -358,7 +339,7 @@
                     android:layout_height="wrap_content"
                     android:checked="true"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -375,7 +356,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -389,9 +370,9 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="-8dp"
+                    android:layout_marginTop="0dp"
                     android:layout_marginBottom="8dp"
-                    android:alpha="0.58"
+                    android:alpha="0.78"
                     android:fontFamily="@font/poppins_family"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -403,7 +384,7 @@
                     android:layout_height="wrap_content"
                     android:checked="true"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -420,7 +401,7 @@
                     android:layout_height="wrap_content"
                     android:checked="true"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -437,7 +418,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -454,7 +435,7 @@
                     android:layout_height="wrap_content"
                     android:checked="true"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -472,7 +453,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -489,7 +470,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -506,7 +487,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -520,9 +501,9 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="-8dp"
+                    android:layout_marginTop="0dp"
                     android:layout_marginBottom="8dp"
-                    android:alpha="0.58"
+                    android:alpha="0.78"
                     android:fontFamily="@font/poppins_family"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -534,7 +515,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -551,7 +532,7 @@
                 android:layout_height="wrap_content"
                 android:checked="true"
                 android:elegantTextHeight="true"
-                android:fontFamily="@font/poppins_bold"
+                android:fontFamily="@font/poppins_semi_bold"
                 android:minHeight="60dp"
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
@@ -570,7 +551,7 @@
                 android:layout_height="wrap_content"
                 android:checked="true"
                 android:elegantTextHeight="true"
-                android:fontFamily="@font/poppins_bold"
+                android:fontFamily="@font/poppins_semi_bold"
                 android:minHeight="60dp"
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
@@ -586,9 +567,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="-8dp"
+                android:layout_marginTop="0dp"
                 android:layout_marginBottom="8dp"
-                android:alpha="0.58"
+                android:alpha="0.78"
                 android:fontFamily="@font/poppins_family"
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
@@ -600,7 +581,7 @@
                 android:layout_height="wrap_content"
                 android:checked="false"
                 android:elegantTextHeight="true"
-                android:fontFamily="@font/poppins_bold"
+                android:fontFamily="@font/poppins_semi_bold"
                 android:minHeight="60dp"
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
@@ -616,9 +597,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="-8dp"
+                android:layout_marginTop="0dp"
                 android:layout_marginBottom="8dp"
-                android:alpha="0.58"
+                android:alpha="0.78"
                 android:fontFamily="@font/poppins_family"
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
@@ -630,7 +611,7 @@
                 android:layout_height="wrap_content"
                 android:checked="false"
                 android:elegantTextHeight="true"
-                android:fontFamily="@font/poppins_bold"
+                android:fontFamily="@font/poppins_semi_bold"
                 android:minHeight="60dp"
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
@@ -666,14 +647,14 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:alpha="0.58"
-                            android:fontFamily="@font/poppins_bold"
+                            android:alpha="0.78"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:text="@string/media_page_layout" />
                         <TextView
                             android:id="@+id/LNlayoutText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/poppins_bold"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:textColor="?attr/colorSecondary"
                             tools:ignore="TextContrastCheck"
                             tools:text="Continuous" />
@@ -729,14 +710,14 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:alpha="0.58"
-                            android:fontFamily="@font/poppins_bold"
+                            android:alpha="0.78"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:text="@string/dual_page" />
                         <TextView
                             android:id="@+id/LNdualPageText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/poppins_bold"
+                            android:fontFamily="@font/poppins_semi_bold"
                             android:textColor="?attr/colorSecondary"
                             tools:ignore="TextContrastCheck"
                             tools:text="Force" />
@@ -804,7 +785,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="@font/poppins_bold"
+                        android:fontFamily="@font/poppins_semi_bold"
                         android:id="@+id/resetLineHeight"
                         android:text="@string/novel_line_height" />
                     <androidx.cardview.widget.CardView
@@ -867,7 +848,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="@font/poppins_bold"
+                        android:fontFamily="@font/poppins_semi_bold"
                         android:id="@+id/resetMargin"
                         android:text="@string/novel_margin" />
                     <androidx.cardview.widget.CardView
@@ -930,7 +911,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="@font/poppins_bold"
+                        android:fontFamily="@font/poppins_semi_bold"
                         android:id="@+id/resetInlineSize"
                         android:text="@string/novel_inline_size" />
                     <androidx.cardview.widget.CardView
@@ -984,7 +965,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:alpha="0.58"
+                    android:alpha="0.78"
                     android:fontFamily="@font/poppins_family"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -1003,7 +984,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="@font/poppins_bold"
+                        android:fontFamily="@font/poppins_semi_bold"
                         android:id="@+id/resetBlockSize"
                         android:text="@string/novel_block_size" />
                     <androidx.cardview.widget.CardView
@@ -1057,7 +1038,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:alpha="0.58"
+                    android:alpha="0.78"
                     android:fontFamily="@font/poppins_family"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -1069,7 +1050,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -1087,7 +1068,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -1105,7 +1086,7 @@
                     android:layout_height="wrap_content"
                     android:checked="false"
                     android:elegantTextHeight="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -1124,7 +1105,7 @@
                     android:checked="false"
                     android:elegantTextHeight="true"
                     android:enabled="true"
-                    android:fontFamily="@font/poppins_bold"
+                    android:fontFamily="@font/poppins_semi_bold"
                     android:minHeight="60dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
@@ -1143,7 +1124,7 @@
                 android:layout_height="wrap_content"
                 android:checked="false"
                 android:elegantTextHeight="true"
-                android:fontFamily="@font/poppins_bold"
+                android:fontFamily="@font/poppins_semi_bold"
                 android:minHeight="60dp"
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"

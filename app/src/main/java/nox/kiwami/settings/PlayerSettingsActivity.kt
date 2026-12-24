@@ -93,7 +93,7 @@ class PlayerSettingsActivity :
         ThemeManager(this).applyTheme()
         binding = ActivityPlayerSettingsBinding.inflate(layoutInflater)
         fun refreshExternal() {
-            binding.externalPlayerChoice.text = getString(R.string.external_player) + "\n" + externalPlayerSummary(this)
+            binding.externalPlayerChoiceValue.text = externalPlayerSummary(this)
         }
         refreshExternal()
         binding.externalPlayerChoice.setOnClickListener { showExternalPlayerDialog(this) { refreshExternal() } }
@@ -141,11 +141,7 @@ class PlayerSettingsActivity :
         val cursedSpeeds = arrayOf(1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f, 5f, 10f, 25f, 50f)
         var curSpeedArr = if (PrefManager.getVal(PrefName.CursedSpeeds)) cursedSpeeds else speeds
         var speedsName = curSpeedArr.map { "${it}x" }.toTypedArray()
-        binding.playerSettingsSpeed.text =
-            getString(
-                R.string.default_playback_speed,
-                speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x",
-            )
+        binding.playerSettingsSpeedValue.text = speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x"
         binding.playerSettingsSpeed.setOnClickListener {
             customAlertDialog().apply {
                 setTitle(getString(R.string.default_speed))
@@ -154,8 +150,7 @@ class PlayerSettingsActivity :
                     PrefManager.getVal(PrefName.DefaultSpeed),
                 ) { i ->
                     PrefManager.setVal(PrefName.DefaultSpeed, i)
-                    binding.playerSettingsSpeed.text =
-                        getString(R.string.default_playback_speed, speedsName[i])
+                    binding.playerSettingsSpeedValue.text = speedsName[i]
                 }
                 show()
             }
@@ -169,11 +164,7 @@ class PlayerSettingsActivity :
             PrefManager.setVal(PrefName.DefaultSpeed, newDefaultSpeed)
             speedsName = curSpeedArr.map { "${it}x" }.toTypedArray()
             resetChoices[PrefName.DefaultSpeed] = speedsName
-            binding.playerSettingsSpeed.text =
-                getString(
-                    R.string.default_playback_speed,
-                    speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x",
-                )
+            binding.playerSettingsSpeedValue.text = speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x"
         }
 
         binding.playerSettingsTimeStamps.isChecked = PrefManager.getVal(PrefName.TimeStampsEnabled)
@@ -334,9 +325,7 @@ class PlayerSettingsActivity :
 
         val resizeModes = arrayOf("Original", "Zoom", "Stretch")
         fun showResizeMode(index: Int) {
-            binding.playerResizeMode.text = getString(
-                R.string.media_resize_value, resizeModes.getOrElse(index) { resizeModes.first() }
-            )
+            binding.playerResizeModeValue.text = resizeModes.getOrElse(index) { resizeModes.first() }
         }
         showResizeMode(PrefManager.getVal(PrefName.Resize))
         binding.playerResizeMode.setOnClickListener {
