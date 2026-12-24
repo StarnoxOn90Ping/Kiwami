@@ -124,6 +124,11 @@ object InterfaceDefinitions {
     )
 
     val all = listOf(
+        SettingDefinition(
+            id = "ui.presets", title = R.string.settings_presets,
+            desc = R.string.preset_description, icon = R.drawable.ic_settings_ui,
+            type = SettingType.ACTION, page = SettingsPage.UI
+        ),
         startup,
         uiSettings,
         immersiveMode,

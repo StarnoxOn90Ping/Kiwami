@@ -40,6 +40,20 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
 
         initActivity(this)
         AppearancePreview(this).insertInto(binding.uiSettingsContainer, 1)
+        val presets = nox.kiwami.settings.presets.PresetSheets(this)
+        val presetButton = com.google.android.material.button.MaterialButton(this, null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            setText(R.string.settings_presets)
+            isAllCaps = false
+            cornerRadius = 24.toPx
+            setOnClickListener { presets.open() }
+        }
+        binding.uiSettingsContainer.addView(presetButton, 2)
+        val highlight = nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY
+        if (intent.getStringExtra(highlight) == getString(R.string.settings_presets)) {
+            intent.removeExtra(highlight)
+            presetButton.post { presets.open() }
+        }
         binding.uiSettingsContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = statusBarHeight
             bottomMargin = navBarHeight

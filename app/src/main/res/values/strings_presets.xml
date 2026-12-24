@@ -1,0 +1,19 @@
+<resources>
+    <string name="settings_presets">Presets</string>
+    <string name="preset_description">Save and switch between settings profiles</string>
+    <string name="preset_local">Saved on this device</string>
+    <string name="preset_empty">No presets yet</string>
+    <string name="preset_save">Save current settings</string>
+    <string name="preset_name">Preset name</string>
+    <string name="preset_invalid">Enter a unique name</string>
+    <string name="preset_rename">Rename</string>
+    <string name="preset_more">Manage %1$s</string>
+    <string name="preset_update">Update with current settings</string>
+    <string name="preset_replace">Replace %1$s with your current settings?</string>
+    <string name="preset_delete">Delete %1$s?</string>
+    <string name="preset_apply">Apply %1$s?</string>
+    <string name="preset_restart">Kiwami will restart. Individual title settings will stay the same.</string>
+    <string name="preset_error">Could not complete that action. Reopen Presets and try again.</string>
+    <string name="preset_same">These settings already match.</string>
+    <string name="preset_scope">Includes appearance, playback and reading preferences. Accounts, privacy controls and progress stay separate.</string>
+</resources>
