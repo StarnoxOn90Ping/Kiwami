@@ -57,6 +57,24 @@ class AnilistSettingsActivity : AppCompatActivity() {
                 onBackPressedDispatcher.onBackPressed()
             }
 
+            SettingsCardStyle.card(customListsCard, true, true)
+            val inset = SettingsCardStyle.dp(customListsCard, 16)
+            customListsCard.setPadding(0, inset, 0, inset)
+            listOf(languageChoices, listChoices, timeChoice).forEach { group ->
+                group.children.forEachIndexed { index, row ->
+                    SettingsCardStyle.card(row, index == 0, index == group.childCount - 1, 16)
+                    val choice = (row as LinearLayout).getChildAt(1) as android.widget.AutoCompleteTextView
+                    choice.keyListener = null
+                    choice.threshold = 1
+                    choice.dropDownAnchor = group.id
+                    choice.setOnClickListener { choice.showDropDown() }
+                    row.setOnClickListener {
+                        choice.requestFocus()
+                        choice.showDropDown()
+                    }
+                }
+            }
+
             val currentTitleLang = Anilist.titleLanguage
             val titleFormat = UserTitleLanguage.entries.firstOrNull { it.name == currentTitleLang }
                 ?: UserTitleLanguage.ENGLISH

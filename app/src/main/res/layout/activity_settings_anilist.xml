@@ -40,236 +40,215 @@
                 android:textSize="24sp" />
         </LinearLayout>
 
-        <nox.kiwami.ui.Xpandable
+        <LinearLayout
+            android:id="@+id/languageChoices"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="12dp"
             android:orientation="vertical">
-
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginTop="8dp"
-                android:fontFamily="@font/poppins_bold"
+                android:layout_height="wrap_content"
+                android:minHeight="62dp"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="32dp"
-                android:text="@string/anime_manga"
-                android:textColor="?attr/colorSecondary"
-                app:drawableEndCompat="@drawable/ic_round_arrow_drop_down_24"
-                tools:ignore="TextContrastCheck" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:fontFamily="@font/poppins_bold"
-                android:text="@string/selected_title_language" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:layout_marginBottom="8dp"
-                app:boxCornerRadiusBottomEnd="8dp"
-                app:boxCornerRadiusBottomStart="8dp"
-                app:boxCornerRadiusTopEnd="8dp"
-                app:boxCornerRadiusTopStart="8dp"
-                app:hintAnimationEnabled="true"
-                app:startIconDrawable="@drawable/ic_round_dns_24">
-
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:foreground="?attr/selectableItemBackground"
+                android:focusable="true">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/selected_title_language"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorOnSurface" />
                 <AutoCompleteTextView
                     android:id="@+id/settingsAnilistTitleLanguage"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:maxWidth="152dp"
+                    android:minWidth="0dp"
+                    android:background="@null"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp"
+                    android:gravity="end|center_vertical"
+                    android:drawablePadding="6dp"
+                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
+                    app:drawableTint="?attr/colorPrimary" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="62dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:foreground="?attr/selectableItemBackground"
+                android:focusable="true">
+                <TextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="@font/poppins_bold"
-                    android:freezesText="false"
-                    android:inputType="none"
-                    android:padding="8dp"
-                    android:text="@string/placeholder"
-                    android:textAllCaps="true"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="14sp"
-                    tools:ignore="LabelFor,TextContrastCheck,DuplicateSpeakableTextCheck" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:fontFamily="@font/poppins_bold"
-                android:text="@string/selected_staff_language" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:layout_marginBottom="8dp"
-                app:boxCornerRadiusBottomEnd="8dp"
-                app:boxCornerRadiusBottomStart="8dp"
-                app:boxCornerRadiusTopEnd="8dp"
-                app:boxCornerRadiusTopStart="8dp"
-                app:hintAnimationEnabled="true"
-                app:startIconDrawable="@drawable/ic_round_dns_24">
-
+                    android:text="@string/selected_staff_language"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorOnSurface" />
                 <AutoCompleteTextView
                     android:id="@+id/settingsAnilistStaffLanguage"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:maxWidth="152dp"
+                    android:minWidth="0dp"
+                    android:background="@null"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp"
+                    android:gravity="end|center_vertical"
+                    android:drawablePadding="6dp"
+                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
+                    app:drawableTint="?attr/colorPrimary" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="62dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:foreground="?attr/selectableItemBackground"
+                android:focusable="true">
+                <TextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="@font/poppins_bold"
-                    android:freezesText="false"
-                    android:inputType="none"
-                    android:padding="8dp"
-                    android:text="@string/placeholder"
-                    android:textAllCaps="true"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="14sp"
-                    tools:ignore="LabelFor,TextContrastCheck,DuplicateSpeakableTextCheck" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:fontFamily="@font/poppins_bold"
-                android:text="@string/selected_merge_time" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:layout_marginBottom="8dp"
-                app:boxCornerRadiusBottomEnd="8dp"
-                app:boxCornerRadiusBottomStart="8dp"
-                app:boxCornerRadiusTopEnd="8dp"
-                app:boxCornerRadiusTopStart="8dp"
-                app:hintAnimationEnabled="true"
-                app:startIconDrawable="@drawable/ic_round_dns_24">
-
+                    android:text="@string/selected_merge_time"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorOnSurface" />
                 <AutoCompleteTextView
                     android:id="@+id/settingsAnilistActivityMergeTime"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/poppins_bold"
-                    android:freezesText="false"
-                    android:inputType="none"
-                    android:padding="8dp"
-                    android:text="@string/placeholder"
-                    android:textAllCaps="true"
-                    android:textColor="?android:attr/textColorSecondary"
+                    android:layout_marginStart="8dp"
+                    android:maxWidth="152dp"
+                    android:minWidth="0dp"
+                    android:background="@null"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorPrimary"
                     android:textSize="14sp"
-                    tools:ignore="LabelFor,TextContrastCheck,DuplicateSpeakableTextCheck" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:gravity="end|center_vertical"
+                    android:drawablePadding="6dp"
+                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
+                    app:drawableTint="?attr/colorPrimary" />
+            </LinearLayout>
 
-            <nox.kiwami.FadingEdgeRecyclerView
-                android:id="@+id/settingsRecyclerView1"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_marginBottom="14dp"
-                android:layout_marginHorizontal="32dp"
-                android:nestedScrollingEnabled="false"
-                android:requiresFadingEdge="vertical"
-                tools:itemCount="2"
-                tools:listitem="@layout/item_settings" />
-        </nox.kiwami.ui.Xpandable>
+        </LinearLayout>
 
-        <nox.kiwami.ui.Xpandable
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/settingsRecyclerView1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="12dp"
+            android:nestedScrollingEnabled="false" />
 
-        <TextView
+        <LinearLayout
+            android:id="@+id/listChoices"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:fontFamily="@font/poppins_bold"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="32dp"
-            android:text="@string/list_settings"
-            android:textColor="?attr/colorSecondary"
-            app:drawableEndCompat="@drawable/ic_round_arrow_drop_down_24"
-            tools:ignore="TextContrastCheck" />
-
-            <TextView
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="12dp"
+            android:orientation="vertical">
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:fontFamily="@font/poppins_bold"
-                android:text="@string/selected_score_format" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:layout_marginBottom="8dp"
-                app:boxCornerRadiusBottomEnd="8dp"
-                app:boxCornerRadiusBottomStart="8dp"
-                app:boxCornerRadiusTopEnd="8dp"
-                app:boxCornerRadiusTopStart="8dp"
-                app:hintAnimationEnabled="true"
-                app:startIconDrawable="@drawable/ic_round_dns_24">
-
+                android:minHeight="62dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:foreground="?attr/selectableItemBackground"
+                android:focusable="true">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/selected_score_format"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorOnSurface" />
                 <AutoCompleteTextView
                     android:id="@+id/settingsAnilistScoreFormat"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:maxWidth="152dp"
+                    android:minWidth="0dp"
+                    android:background="@null"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp"
+                    android:gravity="end|center_vertical"
+                    android:drawablePadding="6dp"
+                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
+                    app:drawableTint="?attr/colorPrimary" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="62dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:foreground="?attr/selectableItemBackground"
+                android:focusable="true">
+                <TextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="@font/poppins_bold"
-                    android:freezesText="false"
-                    android:inputType="none"
-                    android:padding="8dp"
-                    android:text="@string/placeholder"
-                    android:textAllCaps="true"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="14sp"
-                    tools:ignore="LabelFor,TextContrastCheck,DuplicateSpeakableTextCheck" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:fontFamily="@font/poppins_bold"
-                android:text="@string/selected_row_order" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
-                android:layout_marginBottom="8dp"
-                app:boxCornerRadiusBottomEnd="8dp"
-                app:boxCornerRadiusBottomStart="8dp"
-                app:boxCornerRadiusTopEnd="8dp"
-                app:boxCornerRadiusTopStart="8dp"
-                app:hintAnimationEnabled="true"
-                app:startIconDrawable="@drawable/ic_round_dns_24">
-
+                    android:text="@string/selected_row_order"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorOnSurface" />
                 <AutoCompleteTextView
                     android:id="@+id/settingsAnilistRowOrder"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/poppins_bold"
-                    android:freezesText="false"
-                    android:inputType="none"
-                    android:padding="8dp"
-                    android:text="@string/placeholder"
-                    android:textAllCaps="true"
-                    android:textColor="?android:attr/textColorSecondary"
+                    android:layout_marginStart="8dp"
+                    android:maxWidth="152dp"
+                    android:minWidth="0dp"
+                    android:background="@null"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorPrimary"
                     android:textSize="14sp"
-                    tools:ignore="LabelFor,TextContrastCheck,DuplicateSpeakableTextCheck" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:gravity="end|center_vertical"
+                    android:drawablePadding="6dp"
+                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
+                    app:drawableTint="?attr/colorPrimary" />
+            </LinearLayout>
 
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/customListsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="12dp"
+            android:orientation="vertical">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
+                android:layout_marginHorizontal="16dp"
                 android:fontFamily="@font/poppins_bold"
                 android:text="@string/custom_anime_list" />
 
@@ -277,7 +256,7 @@
                 android:id="@+id/animeCustomListsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
+                android:layout_marginHorizontal="16dp"
                 android:orientation="vertical" />
 
             <ImageButton
@@ -285,8 +264,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/custom_anime_list"
-                android:layout_marginHorizontal="36dp"
+                android:layout_marginHorizontal="16dp"
                 android:layout_marginVertical="12dp"
+                android:minHeight="48dp"
+                android:minWidth="48dp"
                 android:src="@drawable/ic_circle_add"
                 android:background="?android:attr/selectableItemBackground"
                 app:tint="?attr/colorPrimary"/>
@@ -295,7 +276,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
+                android:layout_marginHorizontal="16dp"
                 android:fontFamily="@font/poppins_bold"
                 android:text="@string/custom_manga_list" />
 
@@ -303,7 +284,7 @@
                 android:id="@+id/mangaCustomListsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
+                android:layout_marginHorizontal="16dp"
                 android:orientation="vertical" />
 
             <ImageButton
@@ -311,8 +292,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/custom_manga_list"
-                android:layout_marginHorizontal="36dp"
+                android:layout_marginHorizontal="16dp"
                 android:layout_marginVertical="12dp"
+                android:minHeight="48dp"
+                android:minWidth="48dp"
                 android:src="@drawable/ic_circle_add"
                 android:background="?android:attr/selectableItemBackground"
                 app:tint="?attr/colorPrimary"/>
@@ -321,69 +304,65 @@
                 android:id="@+id/SettingsAnilistCustomListSave"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="32dp"
+                android:layout_marginHorizontal="16dp"
                 android:layout_gravity="end"
                 android:fontFamily="@font/poppins_bold"
                 android:text="@string/save" />
 
-        </nox.kiwami.ui.Xpandable>
 
-        <TextView
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/timeChoice"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/poppins_bold"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="32dp"
-            android:paddingTop="20dp"
-            android:text="@string/other"
-            android:textColor="?attr/colorSecondary"
-            tools:ignore="TextContrastCheck" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:layout_marginHorizontal="32dp"
-            android:fontFamily="@font/poppins_bold"
-            android:text="@string/selected_time_zone" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="32dp"
-            android:layout_marginBottom="8dp"
-            app:boxCornerRadiusBottomEnd="8dp"
-            app:boxCornerRadiusBottomStart="8dp"
-            app:boxCornerRadiusTopEnd="8dp"
-            app:boxCornerRadiusTopStart="8dp"
-            app:hintAnimationEnabled="true"
-            app:startIconDrawable="@drawable/ic_round_dns_24">
-
-            <AutoCompleteTextView
-                android:id="@+id/settingsAnilistTimezone"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="12dp"
+            android:orientation="vertical">
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="@font/poppins_bold"
-                android:freezesText="false"
-                android:inputType="none"
-                android:padding="8dp"
-                android:text="@string/placeholder"
-                android:textAllCaps="true"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="14sp"
-                tools:ignore="LabelFor,TextContrastCheck,DuplicateSpeakableTextCheck" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:minHeight="62dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:foreground="?attr/selectableItemBackground"
+                android:focusable="true">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/selected_time_zone"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorOnSurface" />
+                <AutoCompleteTextView
+                    android:id="@+id/settingsAnilistTimezone"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:maxWidth="152dp"
+                    android:minWidth="0dp"
+                    android:background="@null"
+                    android:fontFamily="@font/poppins_semi_bold"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp"
+                    android:gravity="end|center_vertical"
+                    android:drawablePadding="6dp"
+                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
+                    app:drawableTint="?attr/colorPrimary" />
+            </LinearLayout>
 
-        <nox.kiwami.FadingEdgeRecyclerView
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/settingsRecyclerView2"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginHorizontal="32dp"
-            android:nestedScrollingEnabled="false"
-            android:requiresFadingEdge="vertical"
-            tools:itemCount="1"
-            tools:listitem="@layout/item_settings" />
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="12dp"
+            android:nestedScrollingEnabled="false" />
+
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
