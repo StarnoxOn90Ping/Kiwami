@@ -59,6 +59,19 @@
 
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/settingsVersion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alpha="0.75"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:text="@string/version_current"
+            android:textAlignment="center"
+            tools:ignore="TextContrastCheck" />
+
         <nox.kiwami.FadingEdgeRecyclerView
             android:id="@+id/settingsRecyclerView"
             android:layout_width="match_parent"
