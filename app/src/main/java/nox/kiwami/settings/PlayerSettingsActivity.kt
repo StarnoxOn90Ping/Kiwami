@@ -106,7 +106,7 @@ class PlayerSettingsActivity :
         binding.playerSettingsSpeed.text =
             getString(
                 R.string.default_playback_speed,
-                speedsName[PrefManager.getVal(PrefName.DefaultSpeed)],
+                speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x",
             )
         binding.playerSettingsSpeed.setOnClickListener {
             customAlertDialog().apply {
@@ -133,7 +133,7 @@ class PlayerSettingsActivity :
             binding.playerSettingsSpeed.text =
                 getString(
                     R.string.default_playback_speed,
-                    speedsName[PrefManager.getVal(PrefName.DefaultSpeed)],
+                    speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x",
                 )
         }
 
@@ -635,6 +635,9 @@ class PlayerSettingsActivity :
             },
         )
         updateSubPreview()
+        PlayerSettingsPreview(binding) {
+            speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x"
+        }.install(binding.playerSettingsContainer, binding.mediaOptions)
     }
 
     private fun showColorPicker(
