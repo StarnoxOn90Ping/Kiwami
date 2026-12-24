@@ -24,11 +24,17 @@ internal data class NovelTypography(
 internal class TitleOptions(private val host: Context, kind: String, id: String) {
     private val file = AtomicFile(File(host.filesDir,
         "title_options/${kind}_${UUID.nameUUIDFromBytes(id.toByteArray())}.json"))
+    private var readable = true
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pending: JSONObject? = null
+    private val commit = Runnable { flush() }
+
     private var saved = try {
         JSONObject(file.openRead().bufferedReader().use { it.readText() })
     } catch (_: java.io.FileNotFoundException) {
         null
     } catch (_: Exception) {
+        readable = false
         errorMessage()
         JSONObject()
     }
@@ -40,7 +46,25 @@ internal class TitleOptions(private val host: Context, kind: String, id: String)
 
     fun saveSpeed(value: Float?) = write(JSONObject().put("speed", value))
 
+    fun flush() {
+        handler.removeCallbacks(commit)
+        val data = pending ?: return
+        pending = null
+        write(data)
+    }
+
+    private fun queue(data: JSONObject) {
+        if (!readable || data.toString() == (pending ?: saved)?.toString()) return
+        pending = data
+        handler.removeCallbacks(commit)
+        if (data.length() == 0) flush() else handler.postDelayed(commit, 180L)
+    }
+
     private fun write(data: JSONObject): Boolean {
+        if (!readable) {
+            errorMessage()
+            return false
+        }
         if (data.toString() == saved?.toString()) return true
         return try {
             val stream = file.startWrite()
@@ -83,7 +107,7 @@ internal class TitleOptions(private val host: Context, kind: String, id: String)
         }
 
         fun finish() {
-            if (!loading) write(data)
+            if (!loading) queue(data)
         }
     }
 

@@ -551,6 +551,7 @@ class NovelReaderActivity : AppCompatActivity() {
         baseFont = NovelTypography()
         typography = baseFont.copy()
         defaultSettings = baseSettings.copy()
+        titleOptions?.flush()
         titleOptions = TitleOptions(this, "novel", titleId).also { options ->
             if (options.exists) {
                 options.novel(true, defaultSettings, baseSettings, typography, baseFont)
@@ -1655,7 +1656,13 @@ class NovelReaderActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        titleOptions?.flush()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        titleOptions?.flush()
         snippetTts?.stop()
         snippetTts?.shutdown()
         snippetTts = null

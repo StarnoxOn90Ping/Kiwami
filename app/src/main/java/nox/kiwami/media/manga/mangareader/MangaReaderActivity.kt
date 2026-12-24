@@ -201,6 +201,7 @@ class MangaReaderActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        titleOptions?.flush()
         super.onPause()
         if (autoScrollHelper.isRunning) {
             autoScrollHelper.stop()
@@ -220,6 +221,7 @@ class MangaReaderActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        titleOptions?.flush()
         webGpuReaderView?.destroy()
         webGpuReaderView = null
         autoScrollHelper.destroy()
@@ -358,6 +360,7 @@ class MangaReaderActivity : AppCompatActivity() {
             defaultSettings
         )
         baseSettings = defaultSettings.copy()
+        titleOptions?.flush()
         titleOptions = TitleOptions(this, "manga", media.id.toString()).also { options ->
             if (options.exists) {
                 options.manga(true, defaultSettings, baseSettings)
