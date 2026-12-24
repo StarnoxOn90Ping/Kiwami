@@ -13,7 +13,7 @@ import nox.kiwami.R
 import nox.kiwami.databinding.ActivityUserInterfaceSettingsBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
-import nox.kiwami.restartApp
+import androidx.core.view.children
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.statusBarHeight
@@ -41,16 +41,26 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         initActivity(this)
-        AppearancePreview(this).insertInto(binding.uiSettingsContainer, 1)
+        val homePreview = HomeSettingsPreview(this)
+        homePreview.insertInto(binding.uiSettingsContainer)
         val presets = nox.kiwami.settings.presets.PresetSheets(this)
-        val presetButton = com.google.android.material.button.MaterialButton(this, null,
-            com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(R.string.settings_presets)
-            isAllCaps = false
-            cornerRadius = 24.toPx
-            setOnClickListener { presets.open() }
+        val presetButton = binding.presetRow
+        presetButton.setOnClickListener { presets.open() }
+        val options = binding.uiOptions
+        SettingsCardStyle.card(options, true, true)
+        options.clipToOutline = true
+        val rows = options.children.toList()
+        for (row in rows.drop(1).asReversed()) {
+            if (row is android.widget.Button || row is LinearLayout || row === binding.startupTab ||
+                row === binding.resetAnimationSpeed) {
+                val divider = View(this)
+                divider.setBackgroundColor(SettingsCardStyle.surfaceColor(divider))
+                options.addView(divider, options.indexOfChild(row),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.toPx).apply {
+                        setMargins(16.toPx, 0, 16.toPx, 0)
+                    })
+            }
         }
-        binding.uiSettingsContainer.addView(presetButton, 2)
         val highlight = nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY
         if (intent.getStringExtra(highlight) == getString(R.string.settings_presets)) {
             intent.removeExtra(highlight)
@@ -262,7 +272,8 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
                 setPosButton(R.string.ok) {
                     PrefManager.setVal(PrefName.HomeLayout, currentVisibility)
                     PrefManager.setVal(PrefName.HomeLayoutOrder, displayList.drop(fixedIndices.size))
-                    restartApp()
+                    homePreview.render()
+                    PrefManager.setCustomVal("reload", true)
                 }
                 setNegButton(R.string.cancel, null)
                 show()
@@ -272,7 +283,8 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         binding.uiSettingsSmallView.isChecked = PrefManager.getVal(PrefName.SmallView)
         binding.uiSettingsSmallView.setOnCheckedChangeListener { _, isChecked ->
             PrefManager.setVal(PrefName.SmallView, isChecked)
-            restartApp()
+            homePreview.render()
+            PrefManager.setCustomVal("reload", true)
         }
 
         binding.uiSettingsAiringDot.setOnClickListener {
@@ -298,24 +310,24 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         binding.uiSettingsClearLogo.isChecked = PrefManager.getVal(PrefName.CarouselClearLogo)
         binding.uiSettingsClearLogo.setOnCheckedChangeListener { _, isChecked ->
             PrefManager.setVal(PrefName.CarouselClearLogo, isChecked)
-            restartApp()
+            PrefManager.setCustomVal("reload", true)
         }
 
         binding.uiSettingsImmersive.isChecked = PrefManager.getVal(PrefName.ImmersiveMode)
         binding.uiSettingsImmersive.setOnCheckedChangeListener { _, isChecked ->
             PrefManager.setVal(PrefName.ImmersiveMode, isChecked)
-            restartApp()
+            PrefManager.setCustomVal("reload", true)
         }
         binding.uiSettingsBannerAnimation.isChecked = PrefManager.getVal(PrefName.BannerAnimations)
         binding.uiSettingsBannerAnimation.setOnCheckedChangeListener { _, isChecked ->
             PrefManager.setVal(PrefName.BannerAnimations, isChecked)
-            restartApp()
+            PrefManager.setCustomVal("reload", true)
         }
 
         binding.uiSettingsLayoutAnimation.isChecked = PrefManager.getVal(PrefName.LayoutAnimations)
         binding.uiSettingsLayoutAnimation.setOnCheckedChangeListener { _, isChecked ->
             PrefManager.setVal(PrefName.LayoutAnimations, isChecked)
-            restartApp()
+            PrefManager.setCustomVal("reload", true)
         }
 
         binding.uiSettingsWatchedShimmer.isChecked = PrefManager.getVal(PrefName.WatchedShimmer)
@@ -345,7 +357,7 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             mapReverse[PrefManager.getVal(PrefName.AnimationSpeed)] ?: 1f
         binding.uiSettingsAnimationSpeed.addOnChangeListener { _, value, _ ->
             PrefManager.setVal(PrefName.AnimationSpeed, map[value] ?: 1f)
-            restartApp()
+            PrefManager.setCustomVal("reload", true)
         }
     }
 
@@ -370,7 +382,7 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             setPosButton(R.string.ok) {
                 if (selected != current) {
                     PrefManager.setVal(key, selected)
-                    restartApp()
+                    PrefManager.setCustomVal("reload", true)
                 }
             }
             setNegButton(R.string.cancel, null)
