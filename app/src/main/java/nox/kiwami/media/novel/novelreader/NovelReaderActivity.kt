@@ -103,6 +103,51 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.properties.Delegates
 
+internal fun novelReaderThemes() = arrayListOf(
+    NovelReaderTheme(
+        name = "Default",
+        lightFg = AndroidColor.parseColor("#000000"),
+        lightBg = AndroidColor.parseColor("#FFFFFF"),
+        darkFg = AndroidColor.parseColor("#FFFFFF"),
+        darkBg = AndroidColor.parseColor("#121212")
+    ),
+    NovelReaderTheme(
+        name = "Forest",
+        lightFg = AndroidColor.parseColor("#000000"),
+        lightBg = AndroidColor.parseColor("#E7F6E7"),
+        darkFg = AndroidColor.parseColor("#FFFFFF"),
+        darkBg = AndroidColor.parseColor("#084D08")
+    ),
+    NovelReaderTheme(
+        name = "Ocean",
+        lightFg = AndroidColor.parseColor("#000000"),
+        lightBg = AndroidColor.parseColor("#E4F0F9"),
+        darkFg = AndroidColor.parseColor("#FFFFFF"),
+        darkBg = AndroidColor.parseColor("#0A2E3E")
+    ),
+    NovelReaderTheme(
+        name = "Sunset",
+        lightFg = AndroidColor.parseColor("#000000"),
+        lightBg = AndroidColor.parseColor("#FDEDE6"),
+        darkFg = AndroidColor.parseColor("#FFFFFF"),
+        darkBg = AndroidColor.parseColor("#441517")
+    ),
+    NovelReaderTheme(
+        name = "Desert",
+        lightFg = AndroidColor.parseColor("#000000"),
+        lightBg = AndroidColor.parseColor("#FDF5E6"),
+        darkFg = AndroidColor.parseColor("#FFFFFF"),
+        darkBg = AndroidColor.parseColor("#523B19")
+    ),
+    NovelReaderTheme(
+        name = "Galaxy",
+        lightFg = AndroidColor.parseColor("#000000"),
+        lightBg = AndroidColor.parseColor("#F2F2F2"),
+        darkFg = AndroidColor.parseColor("#FFFFFF"),
+        darkBg = AndroidColor.parseColor("#000000")
+    )
+)
+
 data class NovelReaderTheme(
     val name: String,
     val lightFg: Int,
@@ -149,50 +194,7 @@ class NovelReaderActivity : AppCompatActivity() {
     private var lastObservedWebView: WebView? = null
     private var applySettingsJob: Job? = null
 
-    val themes = arrayListOf(
-        NovelReaderTheme(
-            name = "Default",
-            lightFg = AndroidColor.parseColor("#000000"),
-            lightBg = AndroidColor.parseColor("#FFFFFF"),
-            darkFg = AndroidColor.parseColor("#FFFFFF"),
-            darkBg = AndroidColor.parseColor("#121212")
-        ),
-        NovelReaderTheme(
-            name = "Forest",
-            lightFg = AndroidColor.parseColor("#000000"),
-            lightBg = AndroidColor.parseColor("#E7F6E7"),
-            darkFg = AndroidColor.parseColor("#FFFFFF"),
-            darkBg = AndroidColor.parseColor("#084D08")
-        ),
-        NovelReaderTheme(
-            name = "Ocean",
-            lightFg = AndroidColor.parseColor("#000000"),
-            lightBg = AndroidColor.parseColor("#E4F0F9"),
-            darkFg = AndroidColor.parseColor("#FFFFFF"),
-            darkBg = AndroidColor.parseColor("#0A2E3E")
-        ),
-        NovelReaderTheme(
-            name = "Sunset",
-            lightFg = AndroidColor.parseColor("#000000"),
-            lightBg = AndroidColor.parseColor("#FDEDE6"),
-            darkFg = AndroidColor.parseColor("#FFFFFF"),
-            darkBg = AndroidColor.parseColor("#441517")
-        ),
-        NovelReaderTheme(
-            name = "Desert",
-            lightFg = AndroidColor.parseColor("#000000"),
-            lightBg = AndroidColor.parseColor("#FDF5E6"),
-            darkFg = AndroidColor.parseColor("#FFFFFF"),
-            darkBg = AndroidColor.parseColor("#523B19")
-        ),
-        NovelReaderTheme(
-            name = "Galaxy",
-            lightFg = AndroidColor.parseColor("#000000"),
-            lightBg = AndroidColor.parseColor("#F2F2F2"),
-            darkFg = AndroidColor.parseColor("#FFFFFF"),
-            darkBg = AndroidColor.parseColor("#000000")
-        )
-    )
+    val themes = novelReaderThemes()
 
     var defaultSettings = CurrentNovelReaderSettings()
 

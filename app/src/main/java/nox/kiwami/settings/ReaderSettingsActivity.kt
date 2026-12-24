@@ -18,6 +18,13 @@ class ReaderSettingsActivity : AppCompatActivity() {
     lateinit var binding: ActivityReaderSettingsBinding
     private var defaultSettings = CurrentReaderSettings()
     private var defaultSettingsLN = CurrentNovelReaderSettings()
+    private lateinit var preview: ReaderSettingsPreview
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("novelTab", preview.novels)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -311,9 +318,9 @@ class ReaderSettingsActivity : AppCompatActivity() {
         }
         binding.LNincrementMaxBlockSize.setOnClickListener {
             val value = binding.LNmaxBlockSize.text.toString().toIntOrNull() ?: 720
-            defaultSettingsLN.maxInlineSize = value + 10
-            binding.LNmaxBlockSize.setText(defaultSettingsLN.maxInlineSize.toString())
-            PrefManager.setVal(PrefName.MaxBlockSize, defaultSettingsLN.maxInlineSize)
+            defaultSettingsLN.maxBlockSize = value + 10
+            binding.LNmaxBlockSize.setText(defaultSettingsLN.maxBlockSize.toString())
+            PrefManager.setVal(PrefName.MaxBlockSize, defaultSettingsLN.maxBlockSize)
         }
 
         binding.LNdecrementMaxBlockSize.setOnClickListener {
@@ -367,5 +374,7 @@ class ReaderSettingsActivity : AppCompatActivity() {
             if (isChecked) snackString(getString(R.string.very_bold))
         }
 
+
+        preview = ReaderSettingsPreview(binding, savedInstanceState?.getBoolean("novelTab") ?: false)
     }
 }
