@@ -44,6 +44,7 @@ class AnilistSettingsActivity : AppCompatActivity() {
         val context = this
         binding = ActivitySettingsAnilistBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        focusMediaSetting(binding.root, mediaSearchTarget())
 
         anilistMutations = AnilistMutations()
 

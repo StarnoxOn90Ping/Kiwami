@@ -171,11 +171,6 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
                 show()
             }
         }
-        if (intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY) == getString(R.string.startUpTab)) {
-            binding.startupTab.alpha = 0.3f
-            binding.startupTab.animate().alpha(1f).setDuration(600).start()
-        }
-
         binding.uiSettingsHomeLayout.setOnClickListener {
             val currentVisibility = PrefManager.getVal<List<Boolean>>(PrefName.HomeLayout).toMutableList()
             var currentOrder = PrefManager.getVal<List<Int>>(PrefName.HomeLayoutOrder).toMutableList()

@@ -70,6 +70,16 @@ object ThemeDefinitions {
     )
 
     val all = listOf(
+        SettingDefinition(
+            id = "theme.palette", title = R.string.theme, key = PrefName.Theme,
+            icon = R.drawable.ic_settings_theme, type = SettingType.CHOICE, page = SettingsPage.THEME,
+            focusView = R.id.themeSwitcher
+        ),
+        SettingDefinition(
+            id = "theme.mode", title = R.string.defaults_mode, key = PrefName.DarkMode,
+            icon = R.drawable.ic_settings_theme, type = SettingType.CHOICE, page = SettingsPage.THEME,
+            focusView = R.id.settingsUiAuto
+        ),
         oledThemeVariant,
         useSystemFont,
         useMaterialYou,

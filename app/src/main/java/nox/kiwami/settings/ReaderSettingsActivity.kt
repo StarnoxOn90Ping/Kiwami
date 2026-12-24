@@ -381,6 +381,7 @@ class ReaderSettingsActivity : AppCompatActivity() {
         val novels = savedInstanceState?.getBoolean("novelTab") ?: (target?.category == R.string.novels)
         binding.novelOptions.addView(com.google.android.material.button.MaterialButton(this, null,
             com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            id = R.id.novelFontChoice
             setText(R.string.preset_novel_font)
             isAllCaps = false
             setOnClickListener { chooseNovelFont { preview.refreshFont() } }

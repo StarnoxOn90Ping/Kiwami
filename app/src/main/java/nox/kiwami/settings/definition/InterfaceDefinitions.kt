@@ -17,6 +17,7 @@ object InterfaceDefinitions {
 
     val immersiveMode = SettingDefinition(
         id = "ui.immersive_mode",
+        focusView = R.id.uiSettingsImmersive,
         key = PrefName.ImmersiveMode,
         title = R.string.immersive_mode,
         desc = R.string.immersive_mode_info,
@@ -27,6 +28,7 @@ object InterfaceDefinitions {
 
     val homeLayoutShow = SettingDefinition(
         id = "ui.home_layout_show",
+        focusView = R.id.uiSettingsHomeLayout,
         key = PrefName.HomeLayout,
         title = R.string.home_layout_show,
         desc = R.string.home_layout_show,
@@ -37,6 +39,7 @@ object InterfaceDefinitions {
 
     val smallView = SettingDefinition(
         id = "ui.small_view",
+        focusView = R.id.uiSettingsSmallView,
         key = PrefName.SmallView,
         title = R.string.small_view,
         desc = R.string.small_view,
@@ -47,6 +50,7 @@ object InterfaceDefinitions {
 
     val airingDotPosition = SettingDefinition(
         id = "ui.airing_dot_position",
+        focusView = R.id.uiSettingsAiringDot,
         key = PrefName.AiringDotPosition,
         title = R.string.airing_dot_position,
         desc = R.string.airing_dot_position,
@@ -57,6 +61,7 @@ object InterfaceDefinitions {
 
     val episodeNumbersStyle = SettingDefinition(
         id = "ui.episode_numbers_style",
+        focusView = R.id.uiSettingsEpisodeNumbers,
         key = PrefName.EpisodeNumbersStyle,
         title = R.string.episode_numbers_style,
         desc = R.string.episode_numbers_style,
@@ -67,6 +72,7 @@ object InterfaceDefinitions {
 
     val carouselClearlogo = SettingDefinition(
         id = "ui.carousel_clearlogo",
+        focusView = R.id.uiSettingsClearLogo,
         key = PrefName.CarouselClearLogo,
         title = R.string.carousel_clearlogo,
         desc = R.string.carousel_clearlogo_desc,
@@ -77,6 +83,7 @@ object InterfaceDefinitions {
 
     val bannerAnimations = SettingDefinition(
         id = "ui.banner_animations",
+        focusView = R.id.uiSettingsBannerAnimation,
         key = PrefName.BannerAnimations,
         title = R.string.banner_animations,
         desc = R.string.banner_animations,
@@ -87,6 +94,7 @@ object InterfaceDefinitions {
 
     val layoutAnimations = SettingDefinition(
         id = "ui.layout_animations",
+        focusView = R.id.uiSettingsLayoutAnimation,
         key = PrefName.LayoutAnimations,
         title = R.string.layout_animations,
         desc = R.string.layout_animations,
@@ -97,6 +105,7 @@ object InterfaceDefinitions {
 
     val watchedShimmer = SettingDefinition(
         id = "ui.watched_shimmer",
+        focusView = R.id.uiSettingsWatchedShimmer,
         key = PrefName.WatchedShimmer,
         title = R.string.watched_shimmer,
         desc = R.string.watched_shimmer_desc,
@@ -111,10 +120,21 @@ object InterfaceDefinitions {
         icon = R.drawable.ic_round_home_24,
         type = SettingType.CHOICE,
         page = SettingsPage.UI,
+        focusView = R.id.startupTab,
         key = PrefName.DefaultStartUpTab
     )
 
     val all = listOf(
+        SettingDefinition(
+            id = "ui.animation_speed", title = R.string.animation_speed, key = PrefName.AnimationSpeed,
+            icon = R.drawable.ic_settings_ui, type = SettingType.SLIDER, page = SettingsPage.UI,
+            focusView = R.id.uiSettingsAnimationSpeed
+        ),
+        SettingDefinition(
+            id = "ui.trending", title = R.string.trending_scroller, key = PrefName.TrendingScroller,
+            icon = R.drawable.ic_settings_ui, type = SettingType.SWITCH, page = SettingsPage.UI,
+            focusView = R.id.uiSettingsTrendingScroller
+        ),
         SettingDefinition(
             id = "ui.image_sources", title = R.string.image_sources_enabled,
             key = PrefName.ImageSourcesEnabled, type = SettingType.SWITCH, page = SettingsPage.UI,

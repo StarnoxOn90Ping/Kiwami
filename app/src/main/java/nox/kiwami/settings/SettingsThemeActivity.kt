@@ -118,6 +118,7 @@ class SettingsThemeActivity : AppCompatActivity(), SimpleDialog.OnDialogResultLi
                 }
             }
 
+            focusMediaSetting(binding.root, mediaSearchTarget())
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
             val resets = PageReset(context, SettingsPage.THEME, listOf(
                 ResetOption(PrefName.Theme, getString(R.string.theme)),

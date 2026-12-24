@@ -21,4 +21,8 @@
     <string name="index_installer">Extension Installer</string>
     <string name="index_day_start">Streak day start</string>
     <string name="index_threshold">Streak episode watch threshold</string>
+    <item type="id" name="novelFontChoice" />
+    <string name="search_theme_modes">Light, dark, system</string>
+    <string name="search_storage_alias">Storage, downloads, backup</string>
+    <string name="search_presets_alias">Profiles, saved settings</string>
 </resources>

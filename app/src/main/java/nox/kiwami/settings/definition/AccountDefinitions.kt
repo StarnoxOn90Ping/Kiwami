@@ -101,7 +101,22 @@ object AccountDefinitions {
         isAvailable = { MalConfig.isConfigured && MalAuth.isLoggedIn }
     )
 
+    private fun profile(title: Int, view: Int) = SettingDefinition(
+        id = "anilist.$view", title = title, icon = anilistSettings.icon, type = SettingType.ACTION,
+        page = SettingsPage.ACCOUNTS, target = AnilistSettingsActivity::class.java,
+        path = SettingsPage.ACCOUNTS.path + R.string.anilist_settings, focusView = view,
+        isAvailable = anilistSettings.isAvailable
+    )
+
     val all = listOf(
+        profile(R.string.selected_title_language, R.id.settingsAnilistTitleLanguage),
+        profile(R.string.selected_staff_language, R.id.settingsAnilistStaffLanguage),
+        profile(R.string.selected_merge_time, R.id.settingsAnilistActivityMergeTime),
+        profile(R.string.selected_score_format, R.id.settingsAnilistScoreFormat),
+        profile(R.string.selected_row_order, R.id.settingsAnilistRowOrder),
+        profile(R.string.selected_time_zone, R.id.settingsAnilistTimezone),
+        profile(R.string.custom_anime_list, R.id.addAnimeListButton),
+        profile(R.string.custom_manga_list, R.id.addMangaListButton),
         anilistSettings,
         malSettings,
         transferSettings,

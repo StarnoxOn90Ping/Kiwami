@@ -28,6 +28,12 @@ object ReaderDefinitions {
     }
 
     val all = listOf(
+        SettingDefinition(
+            id = "reader.novel_font", title = R.string.preset_novel_font, type = SettingType.ACTION,
+            page = SettingsPage.READER, icon = R.drawable.ic_round_reader_settings,
+            category = R.string.novels, path = SettingsPage.READER.path + R.string.novels,
+            focusView = R.id.novelFontChoice, isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) }
+        ),
         control(PrefName.ShowSource, R.string.source_info, R.id.readerSettingsSourceName, SettingType.SWITCH, R.string.manga),
         control(PrefName.ShowSystemBars, R.string.show_system_bars, R.id.readerSettingsSystemBars, SettingType.SWITCH),
         control(PrefName.AutoDetectWebtoon, R.string.auto_detect_webtoon, R.id.readerSettingsAutoWebToon, SettingType.SWITCH, R.string.manga),

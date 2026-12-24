@@ -35,6 +35,10 @@ object SettingsRegistry {
             isVisible = isAvailable(),
             network = page == SettingsPage.NETWORK || id == "addons.network",
             aliases = when (id) {
+                "theme.mode" -> listOf(R.string.search_theme_modes)
+                "ui.presets" -> listOf(R.string.search_presets_alias)
+                "quick_load.storage_limit", "quick_load.storage_used" -> listOf(R.string.quick_load)
+                DataDefinitions.clearCache.id -> listOf(R.string.search_storage_alias)
                 DataDefinitions.purgeDownloads.id -> listOf(
                     R.string.purge_downloads,
                     R.string.purge_anime_downloads,
@@ -81,7 +85,7 @@ object SettingsRegistry {
                             wordMatches++
                         }
                     }
-                    if (wordMatches > 0) {
+                    if (wordMatches == queryWords.size) {
                         score += wordMatches * 10
                     }
                 }
