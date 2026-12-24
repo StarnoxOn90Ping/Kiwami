@@ -50,7 +50,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1.2"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
@@ -81,7 +81,7 @@
             <ImageView
                 android:id="@+id/aboutMark"
                 android:layout_width="0dp"
-                android:layout_height="158dp"
+                android:layout_height="198dp"
                 android:layout_weight="1"
                 android:paddingVertical="6dp"
                 android:importantForAccessibility="no" />

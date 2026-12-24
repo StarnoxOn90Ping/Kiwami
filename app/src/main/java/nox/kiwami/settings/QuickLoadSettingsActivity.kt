@@ -31,6 +31,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsQuickLoadBinding
 
     private var usage = ""
+    private var usageJob: kotlinx.coroutines.Job? = null
     private var masterItem: Settings? = null
     private var suppressMasterSwitch = false
     private val subItems = ArrayList<Settings>()
@@ -50,7 +51,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
             onBackPressedDispatcher.onBackPressed()
         }
 
-        usage = buildUsage()
+        usage = getString(R.string.loading)
         setupRecyclerView()
         refreshUsage()
     }
@@ -69,11 +70,14 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
     }
 
     private fun refreshUsage() {
-        lifecycleScope.launch(Dispatchers.IO) {
+        usageJob?.cancel()
+        usageJob = lifecycleScope.launch(Dispatchers.IO) {
             val text = buildUsage()
             withContext(Dispatchers.Main) {
-                usage = text
-                binding.quickLoadRecyclerView.adapter?.notifyDataSetChanged()
+                if (text != usage) {
+                    usage = text
+                    binding.quickLoadRecyclerView.adapter?.notifyItemChanged(1, text)
+                }
             }
         }
     }
@@ -138,8 +142,8 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
                             PrefManager.setVal(PrefName.SmartCacheEnabled, true)
                             SmartCache.onEnabled()
                             toast("Quick Load is on. The image cache size fully applies after restarting the app.")
-                            usage = buildUsage()
                             refreshList()
+                            refreshUsage()
                         }
                         setNegButton("Cancel") {
                             suppressMasterSwitch = true
@@ -150,14 +154,14 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
                     }
                 } else if (!suppressMasterSwitch) {
                     PrefManager.setVal(PrefName.SmartCacheEnabled, false)
+                    usageJob?.cancel()
                     usage = "Deleting…"
                     refreshList()
                     lifecycleScope.launch(Dispatchers.IO) {
                         SmartCache.clearAll(context)
                         withContext(Dispatchers.Main) {
                             toast("Quick Load is off and its saved data was deleted")
-                            usage = buildUsage()
-                            binding.quickLoadRecyclerView.adapter?.notifyDataSetChanged()
+                            refreshUsage()
                         }
                     }
                 }
@@ -169,7 +173,10 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
             name = getString(R.string.index_storage_used),
             desc = "",
             icon = R.drawable.ic_round_folder_24,
-            attach = { b -> b.settingsDesc.text = usage },
+            attach = { b ->
+                b.settingsDesc.minLines = if (SmartCache.isEnabled()) 3 else 1
+                b.settingsDesc.text = usage
+            },
             onClick = {}
         )
 
@@ -315,7 +322,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
             )).withDefaults(
                 PageReset(this@QuickLoadSettingsActivity, SettingsPage.QUICK_LOAD, options)
             )
-            setHasFixedSize(true)
+            itemAnimator = null
         }
     }
 }

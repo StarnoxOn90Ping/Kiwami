@@ -18,8 +18,7 @@ class SettingsAdapter(
     private val settings: ArrayList<Settings>,
     var highlightKey: String? = null,
     private val grouped: Boolean = true,
-    private val detail: Boolean = true,
-    private val compact: Boolean = false
+    private val detail: Boolean = true
 ) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var reset: PageReset? = null
@@ -59,25 +58,20 @@ class SettingsAdapter(
     private fun dp(view: View, value: Int): Int = SettingsCardStyle.dp(view, value)
 
     private fun isRow(index: Int): Boolean =
-        index in settings.indices && settings[index].isVisible && settings[index].type < 3 &&
-            (!compact || settings[index].type == 1)
+        index in settings.indices && settings[index].isVisible && settings[index].type < 3
 
     private fun applyCard(card: View, position: Int) {
-        if (compact && settings[position].type == 2) {
-            card.minimumHeight = dp(card, 64)
-            return
-        }
         val top = !isRow(position - 1)
         val bottom = !isRow(position + 1)
         SettingsCardStyle.card(card, top, bottom, if (detail) 18 else 66)
-        card.minimumHeight = dp(card, if (compact) 54 else if (detail) 84 else 60)
+        card.minimumHeight = dp(card, if (detail) 62 else 60)
     }
 
     private fun applyTile(icon: View, layoutRoot: View) {
         if (detail) {
             icon.visibility = View.GONE
             val x = dp(icon, 18)
-            val y = dp(icon, if (compact) 6 else 16)
+            val y = dp(icon, 12)
             layoutRoot.setPadding(x, y, x, y)
             return
         }
@@ -176,7 +170,7 @@ class SettingsAdapter(
 
             1 -> {
                 val b = (holder as SettingsViewHolder).binding
-                setAnimation(b.root.context, b.root)
+                if (!detail) setAnimation(b.root.context, b.root)
 
                 if (highlightKey != null && settings.name.equals(highlightKey, ignoreCase = true)) {
                     b.root.alpha = 0.3f
@@ -211,12 +205,6 @@ class SettingsAdapter(
                     b.settingsIconRight.layoutParams =
                         LinearLayout.LayoutParams(dp(b.root, 20), dp(b.root, 20))
                 }
-                if (compact) {
-                    b.settingsDesc.visibility = View.GONE
-                    val column = b.settingsTitle.parent as LinearLayout
-                    column.minimumHeight = 0
-                    b.settingsTitle.textSize = 16f
-                }
                 b.settingsIconRight.visibility =
                     if (settings.isActivity || (detail && settings.onClick != null)) View.VISIBLE else View.GONE
                 b.attachView.visibility = if (settings.attach != null) View.VISIBLE else View.GONE
@@ -226,7 +214,7 @@ class SettingsAdapter(
             2 -> {
                 val switchHolder = holder as SettingsSwitchViewHolder
                 val b = switchHolder.binding
-                setAnimation(b.root.context, b.root)
+                if (!detail) setAnimation(b.root.context, b.root)
 
                 if (highlightKey != null && settings.name.equals(highlightKey, ignoreCase = true)) {
                     b.root.alpha = 0.3f
@@ -246,9 +234,9 @@ class SettingsAdapter(
                     applyTile(b.settingsIcon, b.settingsLayout)
                     applyRowText(switchHolder.label, b.settingsDesc)
                 }
-                if (compact) {
-                    switchHolder.label.textSize = 16f
-                    b.settingsDesc.visibility = if (settings.attachToSwitch == null) View.GONE else View.VISIBLE
+                if (detail) {
+                    b.settingsDesc.visibility = if (settings.desc.isBlank() && settings.attachToSwitch == null)
+                        View.GONE else View.VISIBLE
                 }
                 b.settingsButton.setOnCheckedChangeListener(null)
                 b.settingsButton.isChecked = settings.isChecked

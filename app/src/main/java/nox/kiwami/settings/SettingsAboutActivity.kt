@@ -1,6 +1,5 @@
 package nox.kiwami.settings
 
-import nox.kiwami.settings.reset.PageReset
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
@@ -74,7 +73,7 @@ class SettingsAboutActivity : AppCompatActivity() {
             shader = LinearGradient(
                 if (rtl) edge else 0f, 0f, if (rtl) 0f else edge, 0f,
                 ColorUtils.setAlphaComponent(primary, 20),
-                ColorUtils.setAlphaComponent(primary, 104),
+                ColorUtils.setAlphaComponent(primary, 158),
                 Shader.TileMode.CLAMP
             )
             xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
@@ -86,13 +85,14 @@ class SettingsAboutActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         if (!ValueAnimator.areAnimatorsEnabled()) return
-        val shift = SettingsCardStyle.dp(binding.aboutMark, 4).toFloat()
+        val shift = SettingsCardStyle.dp(binding.aboutMark, 7).toFloat()
         markMotion = ObjectAnimator.ofPropertyValuesHolder(
             binding.aboutMark,
             PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, 0f, -shift),
-            PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0.76f)
+            PropertyValuesHolder.ofFloat(View.ROTATION, 0f, -2f),
+            PropertyValuesHolder.ofFloat(View.ALPHA, 0.82f, 1f)
         ).apply {
-            duration = 4000L
+            duration = 3000L
             repeatMode = ValueAnimator.REVERSE
             repeatCount = ValueAnimator.INFINITE
             start()
@@ -102,6 +102,7 @@ class SettingsAboutActivity : AppCompatActivity() {
     override fun onStop() {
         markMotion?.cancel()
         markMotion = null
+        binding.aboutMark.rotation = 0f
         binding.aboutMark.translationY = 0f
         binding.aboutMark.alpha = 1f
         super.onStop()
@@ -305,9 +306,8 @@ class SettingsAboutActivity : AppCompatActivity() {
                         }
                     }
                 },
-                highlightKey = highlightKey,
-                compact = true
-            ).withDefaults(PageReset(context, SettingsPage.ABOUT))
+                highlightKey = highlightKey
+            )
             binding.settingsRecyclerView.layoutManager =
                 LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
         }
