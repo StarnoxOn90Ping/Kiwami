@@ -1,5 +1,8 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
+import nox.kiwami.settings.reset.ResetOption
+import nox.kiwami.settings.definition.SettingsPage
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -40,6 +43,31 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         binding.uiSettingsContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = statusBarHeight
             bottomMargin = navBarHeight
+        }
+
+        val resets = PageReset(this, SettingsPage.UI, listOf(
+            ResetOption(PrefName.ShowNotificationRedDot, getString(R.string.hide_notification_dot)),
+            ResetOption(PrefName.HomeLayoutOrder, getString(R.string.defaults_order)),
+            ResetOption(PrefName.AnimationSpeed, getString(R.string.animation_speed)),
+            ResetOption(PrefName.TrendingScroller, getString(R.string.trending_scroller)),
+            ResetOption(PrefName.HideSpoilerTags, getString(R.string.hide_spoiler_tags))
+        ))
+        with(binding) {
+            resets.bind(startupTab, PrefName.DefaultStartUpTab)
+            resets.bind(uiSettingsHomeLayout, PrefName.HomeLayout)
+            resets.bind(uiSettingsSmallView, PrefName.SmallView)
+            resets.bind(uiSettingsAiringDot, PrefName.AiringDotPosition)
+            resets.bind(uiSettingsEpisodeNumbers, PrefName.EpisodeNumbersStyle)
+            resets.bind(uiSettingsClearLogo, PrefName.CarouselClearLogo)
+            resets.bind(uiSettingsImmersive, PrefName.ImmersiveMode)
+            resets.bind(uiSettingsHideRedDot, PrefName.ShowNotificationRedDot)
+            resets.bind(uiSettingsBannerAnimation, PrefName.BannerAnimations)
+            resets.bind(uiSettingsLayoutAnimation, PrefName.LayoutAnimations)
+            resets.bind(uiSettingsWatchedShimmer, PrefName.WatchedShimmer)
+            resets.bind(uiSettingsTrendingScroller, PrefName.TrendingScroller)
+            resets.bind(uiSettingsHideSpoilerTags, PrefName.HideSpoilerTags)
+            resets.bind(resetAnimationSpeed, PrefName.AnimationSpeed)
+            uiSettingsContainer.addView(resets.footer())
         }
 
         binding.uiSettingsBack.setOnClickListener {

@@ -1,5 +1,7 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.ResetOption
+import nox.kiwami.settings.reset.PageReset
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
@@ -117,6 +119,14 @@ class SettingsThemeActivity : AppCompatActivity(), SimpleDialog.OnDialogResultLi
             }
 
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
+            val resets = PageReset(context, SettingsPage.THEME, listOf(
+                ResetOption(PrefName.Theme, getString(R.string.theme)),
+                ResetOption(PrefName.DarkMode, getString(R.string.defaults_mode))
+            ))
+            resets.bind(themeSwitcher, PrefName.Theme)
+            listOf(settingsUiLight, settingsUiDark, settingsUiAuto).forEach {
+                resets.bind(it, PrefName.DarkMode)
+            }
             settingsRecyclerView.apply {
                 adapter = SettingsAdapter(
                     SettingRows.build(context, SettingsPage.THEME) {
@@ -150,7 +160,7 @@ class SettingsThemeActivity : AppCompatActivity(), SimpleDialog.OnDialogResultLi
                         }
                     },
                     highlightKey = highlightKey
-                )
+                ).withDefaults(resets)
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
                 setHasFixedSize(true)
             }

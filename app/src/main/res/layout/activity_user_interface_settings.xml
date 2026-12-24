@@ -406,6 +406,7 @@
                 android:fontFamily="@font/poppins_bold"
                 android:paddingStart="32dp"
                 android:paddingEnd="32dp"
+                android:id="@+id/resetAnimationSpeed"
                 android:text="@string/animation_speed"
                 app:drawableStartCompat="@drawable/ic_round_slow_motion_video_24"
                 app:drawableTint="?attr/colorPrimary" />
