@@ -166,7 +166,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
 
         val usageItem = Settings(
             type = 1,
-            name = "Storage used",
+            name = getString(R.string.index_storage_used),
             desc = "",
             icon = R.drawable.ic_round_folder_24,
             attach = { b -> b.settingsDesc.text = usage },
@@ -175,7 +175,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
 
         val limitItem = Settings(
             type = 1,
-            name = "Storage limit",
+            name = getString(R.string.index_storage_limit),
             resetKey = PrefName.SmartCacheLimitMb,
             desc = "",
             icon = R.drawable.ic_round_folder_24,
@@ -218,7 +218,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
         )
 
         val mediaSwitch = toggle(
-            "Media details",
+            getString(R.string.index_media_details),
             "Save details pages you open",
             R.drawable.ic_round_info_24,
             PrefName.QuickLoadMedia
@@ -227,7 +227,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
         }
 
         val imagesSwitch = toggle(
-            "Images",
+            getString(R.string.index_images),
             "Save covers and banners",
             R.drawable.ic_round_image_search_24,
             PrefName.QuickLoadImages
@@ -240,7 +240,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
         }
 
         val keepLibrary = toggle(
-            "Keep my library images",
+            getString(R.string.index_keep_my_library_images),
             "Never re-download covers and banners of your lists",
             R.drawable.ic_round_image_search_24,
             PrefName.QuickLoadKeepLibraryImages
@@ -253,7 +253,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
         }
 
         val wifiOnly = toggle(
-            "Pin images on Wi-Fi only",
+            getString(R.string.index_pin_images_on_wi_fi_only),
             "Skip saving library images on mobile data",
             R.drawable.ic_round_folder_24,
             PrefName.QuickLoadPinOnWifiOnly
@@ -261,7 +261,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
 
         val clearMedia = Settings(
             type = 1,
-            name = "Clear media details",
+            name = getString(R.string.index_clear_media_details),
             desc = "Delete saved details pages",
             icon = R.drawable.ic_round_delete_24,
             onClick = { inBackground({ SmartCache.clearMedia() }, "Media details cleared") }
@@ -269,7 +269,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
 
         val clearImages = Settings(
             type = 1,
-            name = "Clear images",
+            name = getString(R.string.index_clear_images),
             desc = "Delete saved covers and banners",
             icon = R.drawable.ic_round_delete_24,
             onClick = {
@@ -279,7 +279,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
 
         val clearAll = Settings(
             type = 1,
-            name = "Clear all",
+            name = getString(R.string.index_clear_all),
             desc = "Delete everything Quick Load has saved",
             icon = R.drawable.ic_round_delete_24,
             onClick = {
@@ -310,7 +310,9 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
         binding.quickLoadRecyclerView.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
             val options = list.mapNotNull { row -> row.resetKey?.let { ResetOption(it, row.name) } }
-            adapter = SettingsAdapter(list).withDefaults(
+            adapter = SettingsAdapter(list, this@QuickLoadSettingsActivity.intent.getStringExtra(
+                nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY
+            )).withDefaults(
                 PageReset(this@QuickLoadSettingsActivity, SettingsPage.QUICK_LOAD, options)
             )
             setHasFixedSize(true)

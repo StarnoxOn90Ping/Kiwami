@@ -12,6 +12,7 @@ import nox.kiwami.settings.saving.PrefName
 object AccountDefinitions {
     val discordSettings = SettingDefinition(
         id = "accounts.discord_settings",
+        target = nox.kiwami.settings.DiscordSettingsActivity::class.java,
         title = R.string.discord_settings,
         desc = R.string.discord_settings_desc,
         icon = R.drawable.ic_discord,

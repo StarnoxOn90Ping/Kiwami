@@ -84,6 +84,7 @@ class StreakSettingsActivity : AppCompatActivity() {
         binding.streakStages.text = getString(R.string.streak_stages_text)
 
         setupDebug()
+        focusMediaSetting(binding.root, mediaSearchTarget())
     }
 
     private fun bindSwitch(view: CompoundButton, pref: PrefName) {

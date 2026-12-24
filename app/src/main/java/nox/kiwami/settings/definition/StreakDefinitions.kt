@@ -48,10 +48,23 @@ object StreakDefinitions {
         page = SettingsPage.STREAK
     )
 
+    private fun option(key: PrefName, title: Int, view: Int) = SettingDefinition(
+        id = "streak.${key.name}", key = key, title = title,
+        type = if (key.data.type == Boolean::class) SettingType.SWITCH else SettingType.SLIDER,
+        page = SettingsPage.STREAK, icon = R.drawable.ic_streak_fire_24, focusView = view
+    )
+
     val all = listOf(
         streakSettings,
-        streakButtonFire,
-        streakDebug,
-        streakGrace
+        option(PrefName.StreakShow, R.string.streak_show, R.id.streakShow),
+        option(PrefName.StreakFireAnimated, R.string.streak_animated, R.id.streakAnimated),
+        streakButtonFire.copy(focusView = R.id.streakButtonFire),
+        option(PrefName.StreakSparks, R.string.streak_sparks, R.id.streakSparks),
+        option(PrefName.StreakLines, R.string.streak_lines, R.id.streakLines),
+        option(PrefName.StreakHaptics, R.string.streak_haptics, R.id.streakHaptics),
+        streakGrace.copy(focusView = R.id.streakGrace),
+        option(PrefName.StreakDayStart, R.string.index_day_start, R.id.streakDayStart),
+        option(PrefName.StreakThreshold, R.string.index_threshold, R.id.streakThreshold),
+        streakDebug.copy(focusView = R.id.streakDebug)
     )
 }

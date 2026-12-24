@@ -1,0 +1,24 @@
+<resources>
+    <string name="index_storage_used">Storage used</string>
+    <string name="index_storage_limit">Storage limit</string>
+    <string name="index_media_details">Media details</string>
+    <string name="index_images">Images</string>
+    <string name="index_keep_my_library_images">Keep my library images</string>
+    <string name="index_pin_images_on_wi_fi_only">Pin images on Wi-Fi only</string>
+    <string name="index_clear_media_details">Clear media details</string>
+    <string name="index_clear_images">Clear images</string>
+    <string name="index_clear_all">Clear all</string>
+    <string name="index_sync_queue">Sync queue</string>
+    <string name="index_link_strictness">Link strictness</string>
+    <string name="index_re_check_unsettled_links">Re-check unsettled links</string>
+    <string name="index_check_links_when_opening_a_title">Check links when opening a title</string>
+    <string name="index_show_link_bar">Show link bar</string>
+    <string name="index_sync_on_wi_fi_only">Sync on Wi-Fi only</string>
+    <string name="index_sync_now">Sync now</string>
+    <string name="index_retry_failed">Retry failed</string>
+    <string name="index_clear_queue">Clear queue</string>
+    <string name="index_reset_all_links">Reset all links</string>
+    <string name="index_installer">Extension Installer</string>
+    <string name="index_day_start">Streak day start</string>
+    <string name="index_threshold">Streak episode watch threshold</string>
+</resources>

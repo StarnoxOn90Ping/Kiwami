@@ -52,5 +52,16 @@ object ExtensionDefinitions {
         mangaAddRepository,
         proxy,
         nsfwExtention
-    )
+    ) + listOf(
+        "novel_repository" to R.string.novel_add_repository,
+        "test" to R.string.extension_test,
+        "installer" to R.string.index_installer,
+        "skip_icons" to R.string.skip_loading_extension_icons
+    ).map { (id, title) ->
+        SettingDefinition(
+            id = "extensions.$id", title = title, icon = R.drawable.ic_settings_ui,
+            type = SettingType.ACTION, page = SettingsPage.EXTENSIONS,
+            isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) }
+        )
+    }
 }

@@ -118,7 +118,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         val queueItem = Settings(
             type = 1,
-            name = "Sync queue",
+            name = getString(R.string.index_sync_queue),
             desc = "",
             icon = R.drawable.ic_round_info_24,
             attach = { b -> b.settingsDesc.text = queueSummary },
@@ -136,7 +136,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
 
         val strictness = Settings(
             type = 1,
-            name = "Link strictness",
+            name = getString(R.string.index_link_strictness),
             resetKey = PrefName.MalLinkStrictness,
             desc = "",
             icon = R.drawable.ic_round_tune_24,
@@ -146,7 +146,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
             },
             onClick = {
                 customAlertDialog().apply {
-                    setTitle("Link strictness")
+                    setTitle(getString(R.string.index_link_strictness))
                     setMessage(
                         "How sure the app must be about a match before it sends updates. " +
                             "Green links are confirmed matches, yellow ones are likely but unconfirmed. " +
@@ -166,7 +166,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
 
         val recheck = Settings(
             type = 1,
-            name = "Re-check unsettled links",
+            name = getString(R.string.index_re_check_unsettled_links),
             resetKey = PrefName.MalRecheckDays,
             desc = "",
             icon = R.drawable.ic_round_history_24,
@@ -178,7 +178,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
             onClick = {
                 val current = PrefManager.getVal<Int>(PrefName.MalRecheckDays)
                 customAlertDialog().apply {
-                    setTitle("Re-check unsettled links")
+                    setTitle(getString(R.string.index_re_check_unsettled_links))
                     setMessage("How often titles without a confirmed match are looked up again.")
                     singleChoiceItems(
                         recheckDays.map { daysLabel(it) }.toTypedArray(),
@@ -193,20 +193,20 @@ class LinkingSettingsActivity : AppCompatActivity() {
         )
 
         val autoCheck = toggle(
-            "Check links when opening a title",
+            getString(R.string.index_check_links_when_opening_a_title),
             "Look up the MyAnimeList entry for titles that have no recent check",
             R.drawable.ic_round_search_24,
             PrefName.MalAutoCheck
         )
         val showLight = toggle(
-            "Show link bar",
+            getString(R.string.index_show_link_bar),
             "Show the link status bar on media pages so you can see whether a title is matched",
             R.drawable.ic_round_remove_red_eye_24,
             PrefName.MalShowLight
         )
 
         val wifiOnly = toggle(
-            "Sync on Wi-Fi only",
+            getString(R.string.index_sync_on_wi_fi_only),
             "Wait for an unmetered connection before sending updates",
             R.drawable.ic_round_sync_24,
             PrefName.MalWifiOnly
@@ -214,21 +214,21 @@ class LinkingSettingsActivity : AppCompatActivity() {
 
         val syncNow = Settings(
             type = 1,
-            name = "Sync now",
+            name = getString(R.string.index_sync_now),
             desc = "Re-check waiting titles and run the queue",
             icon = R.drawable.ic_round_sync_24,
             onClick = { inBackground("Sync started") { LinkActions.syncNow() } }
         )
         val retryFailed = Settings(
             type = 1,
-            name = "Retry failed",
+            name = getString(R.string.index_retry_failed),
             desc = "Give failed updates another try",
             icon = R.drawable.ic_round_refresh_24,
             onClick = { inBackground("Retrying failed updates") { LinkActions.retryFailed() } }
         )
         val clearQueue = Settings(
             type = 1,
-            name = "Clear queue",
+            name = getString(R.string.index_clear_queue),
             desc = "Drop every update that hasn't been sent yet",
             icon = R.drawable.ic_round_delete_24,
             onClick = {
@@ -241,7 +241,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
         )
         val resetLinks = Settings(
             type = 1,
-            name = "Reset all links",
+            name = getString(R.string.index_reset_all_links),
             desc = "Delete every MyAnimeList link, including ones you set",
             icon = R.drawable.ic_round_delete_24,
             onClick = {
@@ -261,7 +261,9 @@ class LinkingSettingsActivity : AppCompatActivity() {
         binding.linkingSettingsRecyclerView.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
             val options = list.mapNotNull { row -> row.resetKey?.let { ResetOption(it, row.name) } }
-            adapter = SettingsAdapter(list).withDefaults(
+            adapter = SettingsAdapter(list, this@LinkingSettingsActivity.intent.getStringExtra(
+                nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY
+            )).withDefaults(
                 PageReset(this@LinkingSettingsActivity, SettingsPage.LINKING, options)
             )
             setHasFixedSize(true)

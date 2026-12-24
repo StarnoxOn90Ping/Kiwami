@@ -228,12 +228,12 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                     ),
                     Settings(
                         type = 1,
-                        name = "Extension Installer",
+                        name = getString(R.string.index_installer),
                         desc = extensionInstaller.get().titleResId,
                         icon = R.drawable.ic_round_new_releases_24,
                         onClick = {
                             context.customAlertDialog().apply {
-                                setTitle("Extension Installer")
+                                setTitle(getString(R.string.index_installer))
                                 val entries = extensionInstaller.entries
                                 val options = entries.map { it.titleResId }.toTypedArray()
                                 val currentIndex = entries.indexOf(extensionInstaller.get())
