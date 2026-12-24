@@ -77,7 +77,10 @@
                     android:textSize="14sp"
                     android:gravity="end|center_vertical"
                     android:drawablePadding="6dp"
-                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    android:inputType="none"
+                    android:cursorVisible="false"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
                     app:drawableTint="?attr/colorPrimary" />
             </LinearLayout>
@@ -111,7 +114,10 @@
                     android:textSize="14sp"
                     android:gravity="end|center_vertical"
                     android:drawablePadding="6dp"
-                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    android:inputType="none"
+                    android:cursorVisible="false"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
                     app:drawableTint="?attr/colorPrimary" />
             </LinearLayout>
@@ -145,7 +151,10 @@
                     android:textSize="14sp"
                     android:gravity="end|center_vertical"
                     android:drawablePadding="6dp"
-                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    android:inputType="none"
+                    android:cursorVisible="false"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
                     app:drawableTint="?attr/colorPrimary" />
             </LinearLayout>
@@ -197,7 +206,10 @@
                     android:textSize="14sp"
                     android:gravity="end|center_vertical"
                     android:drawablePadding="6dp"
-                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    android:inputType="none"
+                    android:cursorVisible="false"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
                     app:drawableTint="?attr/colorPrimary" />
             </LinearLayout>
@@ -231,7 +243,10 @@
                     android:textSize="14sp"
                     android:gravity="end|center_vertical"
                     android:drawablePadding="6dp"
-                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    android:inputType="none"
+                    android:cursorVisible="false"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
                     app:drawableTint="?attr/colorPrimary" />
             </LinearLayout>
@@ -349,7 +364,10 @@
                     android:textSize="14sp"
                     android:gravity="end|center_vertical"
                     android:drawablePadding="6dp"
-                    android:inputType="none" android:cursorVisible="false" android:singleLine="true" android:ellipsize="end" android:dropDownWidth="match_parent"
+                    android:inputType="none"
+                    android:cursorVisible="false"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     app:drawableEndCompat="@drawable/ic_round_arrow_forward_ios_24"
                     app:drawableTint="?attr/colorPrimary" />
             </LinearLayout>

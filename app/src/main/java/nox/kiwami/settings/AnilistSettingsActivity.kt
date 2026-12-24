@@ -66,11 +66,16 @@ class AnilistSettingsActivity : AppCompatActivity() {
                     val choice = (row as LinearLayout).getChildAt(1) as android.widget.AutoCompleteTextView
                     choice.keyListener = null
                     choice.threshold = 1
-                    choice.dropDownAnchor = group.id
-                    choice.setOnClickListener { choice.showDropDown() }
+                    if (row.id == android.view.View.NO_ID) row.id = android.view.View.generateViewId()
+                    choice.dropDownAnchor = row.id
+                    choice.dropDownWidth = android.widget.ListPopupWindow.WRAP_CONTENT
+                    choice.setOnClickListener {
+                        choice.dropDownWidth = row.width
+                        choice.showDropDown()
+                    }
                     row.setOnClickListener {
                         choice.requestFocus()
-                        choice.showDropDown()
+                        choice.performClick()
                     }
                 }
             }

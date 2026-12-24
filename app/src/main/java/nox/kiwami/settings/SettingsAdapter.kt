@@ -64,14 +64,19 @@ class SettingsAdapter(
         val top = !isRow(position - 1)
         val bottom = !isRow(position + 1)
         SettingsCardStyle.card(card, top, bottom, if (detail) 18 else 66)
-        card.minimumHeight = dp(card, if (detail) 62 else 60)
+        val plainSwitch = settings[position].type == 2 && settings[position].desc.isBlank()
+        card.minimumHeight = dp(card, when {
+            !detail -> 60
+            plainSwitch -> 62
+            else -> 84
+        })
     }
 
     private fun applyTile(icon: View, layoutRoot: View) {
         if (detail) {
             icon.visibility = View.GONE
             val x = dp(icon, 18)
-            val y = dp(icon, 12)
+            val y = dp(icon, 16)
             layoutRoot.setPadding(x, y, x, y)
             return
         }
@@ -235,8 +240,13 @@ class SettingsAdapter(
                     applyRowText(switchHolder.label, b.settingsDesc)
                 }
                 if (detail) {
-                    b.settingsDesc.visibility = if (settings.desc.isBlank() && settings.attachToSwitch == null)
-                        View.GONE else View.VISIBLE
+                    val plain = settings.desc.isBlank() && settings.attachToSwitch == null
+                    b.settingsDesc.visibility = if (plain) View.GONE else View.VISIBLE
+                    if (plain) {
+                        val x = dp(b.root, 18)
+                        val y = dp(b.root, 7)
+                        b.settingsLayout.setPadding(x, y, x, y)
+                    }
                 }
                 b.settingsButton.setOnCheckedChangeListener(null)
                 b.settingsButton.isChecked = settings.isChecked
