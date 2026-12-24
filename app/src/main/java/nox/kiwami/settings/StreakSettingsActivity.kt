@@ -81,7 +81,23 @@ class StreakSettingsActivity : AppCompatActivity() {
             }
         }
 
-        binding.streakStages.text = getString(R.string.streak_stages_text)
+        with(binding) {
+            val switches = listOf(streakShow, streakAnimated, streakButtonFire, streakSparks,
+                streakLines, streakHaptics, streakGrace)
+            switches.forEachIndexed { index, row ->
+                SettingsCardStyle.card(row, index == 0, index == switches.lastIndex, 16)
+            }
+            SettingsCardStyle.card(streakStages, true, false)
+            SettingsCardStyle.card(streakDebug, false, true, 16)
+            streakStages.setOnClickListener {
+                customAlertDialog().apply {
+                    setTitle(R.string.streak_sec_stages)
+                    setMessage(R.string.streak_stages_text)
+                    setPosButton(R.string.close, null)
+                    show()
+                }
+            }
+        }
 
         setupDebug()
         focusMediaSetting(binding.root, mediaSearchTarget())
