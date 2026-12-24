@@ -10,6 +10,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
 import nox.kiwami.R
 import nox.kiwami.settings.saving.PrefManager
@@ -22,6 +23,7 @@ internal class HomeSettingsPreview(context: Context) : LinearLayout(context) {
     val primary = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
     private var tab = 0
     private var offset = 0
+    private var tint = primary
     private val covers = listOf(R.drawable.preview_amber_carriage, R.drawable.onb_tile_02,
         R.drawable.preview_amber_manga, R.drawable.onb_tile_04, R.drawable.onb_tile_09)
 
@@ -56,7 +58,7 @@ internal class HomeSettingsPreview(context: Context) : LinearLayout(context) {
     }
 
     private fun art(res: Int) = ImageView(context).apply {
-        setImageResource(res)
+        Glide.with(context).load(res).centerCrop().dontAnimate().into(this)
         scaleType = ImageView.ScaleType.CENTER_CROP
         background = shape(surface)
         clipToOutline = true
@@ -73,7 +75,7 @@ internal class HomeSettingsPreview(context: Context) : LinearLayout(context) {
     private fun select(index: Int) {
         tab = index
         offset = 0
-        render()
+        render(tint)
     }
 
     fun showPalette(source: Context) {
@@ -83,6 +85,7 @@ internal class HomeSettingsPreview(context: Context) : LinearLayout(context) {
     }
 
     fun render(accent: Int = primary) {
+        tint = accent
         removeAllViews()
         val base = ColorUtils.blendARGB(surface, ink, 0.08f)
         background = shape(base, 20)

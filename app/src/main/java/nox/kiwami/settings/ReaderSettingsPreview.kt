@@ -77,14 +77,11 @@ internal class ReaderSettingsPreview(
                 setColor(accent)
             } else null
         }
-        val wide = if (novels) {
-            CurrentNovelReaderSettings().dualPageMode == CurrentNovelReaderSettings.DualPageModes.Force
-        } else {
-            val mode = CurrentReaderSettings().dualPageMode
-            mode == CurrentReaderSettings.DualPageModes.Force ||
-                (mode == CurrentReaderSettings.DualPageModes.Automatic &&
-                    resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
-        }
+        removeAllViews()
+        if (novels) novel(CurrentNovelReaderSettings()) else manga(CurrentReaderSettings())
+    }
+
+    private fun sizePages(wide: Boolean) {
         val pageWidth = minOf(224.toPx, (resources.displayMetrics.widthPixels - 32.toPx)
             .coerceAtLeast(1) / if (wide) 2 else 1)
         val params = layoutParams as LinearLayout.LayoutParams
@@ -92,8 +89,6 @@ internal class ReaderSettingsPreview(
         params.width = pageWidth * if (wide) 2 else 1
         params.height = pageWidth * 3 / 2
         layoutParams = params
-        removeAllViews()
-        if (novels) novel(CurrentNovelReaderSettings()) else manga(CurrentReaderSettings())
     }
 
     private fun counter(label: Int, color: Int) = TextView(context).apply {
@@ -112,6 +107,7 @@ internal class ReaderSettingsPreview(
                 resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             CurrentReaderSettings.DualPageModes.Force -> true
         }
+        sizePages(dual)
         val direction = settings.direction
         val vertical = direction == CurrentReaderSettings.Directions.TOP_TO_BOTTOM ||
             direction == CurrentReaderSettings.Directions.BOTTOM_TO_TOP
@@ -174,6 +170,7 @@ internal class ReaderSettingsPreview(
             gravity = Gravity.CENTER_HORIZONTAL
         }
         val columns = if (settings.dualPageMode == CurrentReaderSettings.DualPageModes.Force) 2 else 1
+        sizePages(columns == 2)
         val passage = context.getString(R.string.preview_novel_passage)
         val scrolled = settings.layout == CurrentNovelReaderSettings.Layouts.SCROLLED
         val margin = when {
