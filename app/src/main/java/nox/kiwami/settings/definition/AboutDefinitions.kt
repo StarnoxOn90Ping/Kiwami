@@ -29,7 +29,7 @@ object AboutDefinitions {
 
     val checkAppUpdates = SettingDefinition(
         id = "about.check_app_updates",
-        title = R.string.check_app_updates,
+        title = R.string.about_automatic_updates,
         desc = R.string.check_app_updates_desc,
         icon = R.drawable.ic_download_24,
         type = SettingType.SWITCH,
@@ -86,13 +86,13 @@ object AboutDefinitions {
     )
 
     val all = listOf(
-        faq,
-        changelog,
-        checkAppUpdates,
         checkForUpdates,
-        logToFile,
+        checkAppUpdates,
+        changelog,
+        faq,
         devs,
+        privacyPolicy,
         disclaimer,
-        privacyPolicy
+        logToFile
     )
 }

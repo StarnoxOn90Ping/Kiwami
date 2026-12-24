@@ -1,6 +1,20 @@
 package nox.kiwami.settings
 
 import nox.kiwami.settings.reset.PageReset
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.Shader
+import androidx.core.graphics.ColorUtils
+import com.google.android.material.color.MaterialColors
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -43,6 +57,56 @@ import kotlinx.coroutines.launch
 
 class SettingsAboutActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsAboutBinding
+    private var markMotion: ObjectAnimator? = null
+
+    private fun showMark() {
+        val mark = binding.aboutMark
+        val primary = MaterialColors.getColor(mark, androidx.appcompat.R.attr.colorPrimary)
+        val icon = BitmapFactory.decodeResource(resources, R.drawable.kiwami_icon_mono) ?: return
+        val image = Bitmap.createBitmap(420, 420, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(image)
+        val inset = icon.width / 6
+        val crop = Rect(inset, inset, icon.width - inset, icon.height - inset)
+        canvas.drawBitmap(icon, crop, Rect(0, 0, image.width, image.height), Paint(Paint.FILTER_BITMAP_FLAG))
+        val rtl = mark.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val edge = image.width.toFloat()
+        val tint = Paint().apply {
+            shader = LinearGradient(
+                if (rtl) edge else 0f, 0f, if (rtl) 0f else edge, 0f,
+                ColorUtils.setAlphaComponent(primary, 20),
+                ColorUtils.setAlphaComponent(primary, 104),
+                Shader.TileMode.CLAMP
+            )
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        }
+        canvas.drawPaint(tint)
+        mark.setImageBitmap(image)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        val shift = SettingsCardStyle.dp(binding.aboutMark, 4).toFloat()
+        markMotion = ObjectAnimator.ofPropertyValuesHolder(
+            binding.aboutMark,
+            PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, 0f, -shift),
+            PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0.76f)
+        ).apply {
+            duration = 4000L
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    override fun onStop() {
+        markMotion?.cancel()
+        markMotion = null
+        binding.aboutMark.translationY = 0f
+        binding.aboutMark.alpha = 1f
+        super.onStop()
+    }
+
     private fun checkIfOutdated() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -137,6 +201,17 @@ class SettingsAboutActivity : AppCompatActivity() {
             aboutSettingsBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
+            showMark()
+            updateNow.visibility = if (AboutDefinitions.checkForUpdates.isAvailable()) View.VISIBLE else View.GONE
+            updateNow.setOnClickListener {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    AppUpdater.check(this@SettingsAboutActivity, true)
+                }
+            }
+            if (highlightKey == updateNow.text.toString()) {
+                updateNow.alpha = 0.3f
+                updateNow.animate().alpha(1f).setDuration(600).start()
+            }
             settingsRecyclerView.adapter = SettingsAdapter(
                 SettingRows.build(context, SettingsPage.ABOUT) {
                     onClick(AboutDefinitions.faq) {
@@ -145,16 +220,12 @@ class SettingsAboutActivity : AppCompatActivity() {
                     onClick(AboutDefinitions.changelog) {
                         startActivity(Intent(context, ChangelogActivity::class.java))
                     }
-                    onClick(AboutDefinitions.checkForUpdates) {
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            AppUpdater.check(this@SettingsAboutActivity, true)
-                        }
-                    }
                     onSwitch(AboutDefinitions.logToFile) {
                         Logger.clearLog()
                         restartApp()
                     }
                     attachToSwitch(AboutDefinitions.logToFile) {
+                        it.settingsExtraIcon.contentDescription = getString(R.string.share)
                         it.settingsExtraIcon.visibility = View.VISIBLE
                         it.settingsExtraIcon.setImageResource(R.drawable.ic_round_share_24)
                         it.settingsExtraIcon.setOnClickListener {
@@ -234,7 +305,8 @@ class SettingsAboutActivity : AppCompatActivity() {
                         }
                     }
                 },
-                highlightKey = highlightKey
+                highlightKey = highlightKey,
+                compact = true
             ).withDefaults(PageReset(context, SettingsPage.ABOUT))
             binding.settingsRecyclerView.layoutManager =
                 LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
