@@ -109,9 +109,11 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                     spacer(),
                     pageRow(R.string.ui_settings, R.string.settings_short_ui, R.drawable.ic_settings_ui, UserInterfaceSettingsActivity::class.java),
                     spacer(),
-                    pageRow(R.string.anime, R.string.settings_short_anime, R.drawable.ic_settings_anime, SettingsAnimeActivity::class.java),
-                    pageRow(R.string.manga, R.string.settings_short_manga, R.drawable.ic_settings_manga, SettingsMangaActivity::class.java),
-                    pageRow(R.string.reader_settings, R.string.settings_short_reader, R.drawable.ic_round_reader_settings, ReaderSettingsActivity::class.java),
+                    pageRow(R.string.settings_watching, R.string.settings_short_anime, R.drawable.ic_settings_anime, SettingsAnimeActivity::class.java),
+                    pageRow(R.string.settings_reading, R.string.settings_short_manga, R.drawable.ic_settings_manga, SettingsMangaActivity::class.java),
+                    pageRow(R.string.reader_settings, R.string.media_reader_summary, R.drawable.ic_round_reader_settings, ReaderSettingsActivity::class.java).copy(
+                        isVisible = PrefManager.getVal(PrefName.ExtensionsEnabled)
+                    ),
                     spacer(),
                     pageRow(R.string.quick_load, R.string.settings_short_quick_load, R.drawable.ic_settings_quickload, QuickLoadSettingsActivity::class.java),
                     pageRow(R.string.settings_privacy_title, R.string.settings_privacy_desc, R.drawable.ic_round_lock_24, SettingsPrivacyActivity::class.java),
@@ -120,7 +122,7 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                     pageRow(R.string.addons, R.string.settings_short_addons, R.drawable.ic_settings_addons, SettingsAddonActivity::class.java),
                     pageRow(R.string.streak_settings, R.string.settings_short_streaks, R.drawable.ic_settings_streak, StreakSettingsActivity::class.java),
                     pageRow(R.string.about, R.string.settings_short_about, R.drawable.ic_settings_about, SettingsAboutActivity::class.java)
-                ),
+                ).apply { removeAll { !it.isVisible } },
                 grouped = true
             )
 

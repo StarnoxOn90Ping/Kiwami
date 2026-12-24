@@ -1,11 +1,13 @@
 package nox.kiwami.settings.definition
 
 import nox.kiwami.R
+import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.PlayerSettingsActivity
 import nox.kiwami.settings.saving.PrefName
 
 object AnimeDefinitions {
     val playerSettings = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "anime.player_settings",
         title = R.string.player_settings,
         desc = R.string.player_settings_desc,
@@ -16,6 +18,7 @@ object AnimeDefinitions {
     )
 
     val externalPlayer = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "anime.external_player",
         title = R.string.external_player,
         desc = R.string.external_player_desc,
@@ -25,6 +28,7 @@ object AnimeDefinitions {
     )
 
     val defaultAnimeExtension = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "anime.default_anime_extension",
         title = R.string.default_anime_extension,
         icon = R.drawable.ic_extension,
@@ -34,6 +38,7 @@ object AnimeDefinitions {
     )
 
     val autoSelectServer = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "anime.auto_select_server_title",
         title = R.string.auto_select_server_title,
         desc = R.string.auto_select_server_desc,
@@ -44,6 +49,7 @@ object AnimeDefinitions {
     )
 
     val preferDub = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "anime.prefer_dub",
         title = R.string.prefer_dub,
         desc = R.string.prefer_dub_desc,
@@ -75,11 +81,11 @@ object AnimeDefinitions {
 
     val all = listOf(
         playerSettings,
-        externalPlayer,
         defaultAnimeExtension,
         autoSelectServer,
         preferDub,
+        includeList,
         showYt,
-        includeList
+        externalPlayer
     )
 }

@@ -92,29 +92,29 @@ enum class SettingsPage(
     ),
     ANIME(
         SettingsAnimeActivity::class.java,
-        R.string.anime,
-        listOf(R.string.anime),
-        R.string.anime,
+        R.string.settings_watching,
+        listOf(R.string.settings_watching),
+        R.string.settings_watching,
         SettingsGroup.WATCHING
     ),
     PLAYER(
         PlayerSettingsActivity::class.java,
         R.string.player_settings,
-        listOf(R.string.anime, R.string.player_settings),
+        listOf(R.string.settings_watching, R.string.player_settings),
         R.string.player_settings,
         SettingsGroup.WATCHING
     ),
     MANGA(
         SettingsMangaActivity::class.java,
-        R.string.manga,
-        listOf(R.string.manga),
-        R.string.manga,
+        R.string.settings_reading,
+        listOf(R.string.settings_reading),
+        R.string.settings_reading,
         SettingsGroup.READING
     ),
     READER(
         ReaderSettingsActivity::class.java,
         R.string.reader_settings,
-        listOf(R.string.manga, R.string.reader_settings),
+        listOf(R.string.settings_reading, R.string.reader_settings),
         R.string.reader_settings,
         SettingsGroup.READING
     ),

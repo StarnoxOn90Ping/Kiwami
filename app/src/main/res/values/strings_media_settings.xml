@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_watching">Watching</string>
+    <string name="settings_reading">Reading</string>
+    <string name="media_player_title">Player</string>
+    <string name="media_reader_title">Reader</string>
+    <string name="media_reader_summary">Manga and novel controls</string>
+</resources>

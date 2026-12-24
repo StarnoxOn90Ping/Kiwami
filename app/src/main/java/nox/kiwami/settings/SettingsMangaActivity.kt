@@ -76,8 +76,10 @@ class SettingsMangaActivity : AppCompatActivity() {
                         }
                     }
                     onSwitch(MangaDefinitions.includeList) { restartApp() }
-                },
-                highlightKey = highlightKey
+                }.apply { removeAll { !it.isVisible } },
+                highlightKey = highlightKey,
+                grouped = true,
+                detail = true
             )
             settingsRecyclerView.apply {
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)

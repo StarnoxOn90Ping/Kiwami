@@ -44,7 +44,7 @@
                 android:layout_margin="32dp"
                 android:layout_weight="1"
                 android:fontFamily="@font/poppins_bold"
-                android:text="@string/manga"
+                android:text="@string/settings_reading"
                 android:textSize="28sp" />
 
             <ImageView

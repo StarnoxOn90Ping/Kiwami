@@ -1,14 +1,16 @@
 package nox.kiwami.settings.definition
 
 import nox.kiwami.R
+import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.ReaderSettingsActivity
 import nox.kiwami.settings.saving.PrefName
 
 object MangaDefinitions {
     val readerSettings = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "manga.reader_settings",
         title = R.string.reader_settings,
-        desc = R.string.reader_settings_desc,
+        desc = R.string.media_reader_summary,
         icon = R.drawable.ic_round_reader_settings,
         type = SettingType.LINK,
         page = SettingsPage.MANGA,
@@ -16,6 +18,7 @@ object MangaDefinitions {
     )
 
     val defaultMangaExtension = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "manga.default_manga_extension",
         title = R.string.default_manga_extension,
         icon = R.drawable.ic_extension,
