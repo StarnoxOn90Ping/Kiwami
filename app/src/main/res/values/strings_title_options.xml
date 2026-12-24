@@ -1,0 +1,8 @@
+<resources>
+    <string name="title_options_error">Could not access settings for this title.</string>
+    <string name="title_only">Only for %1$s</string>
+    <string name="title_follow">Use app setting (%1$s)</string>
+    <string name="title_restore">Use app settings for this title</string>
+    <string name="title_restore_confirm">Remove custom settings for this title?</string>
+    <string name="title_font_preview">The trees were silver in the early light.</string>
+</resources>
