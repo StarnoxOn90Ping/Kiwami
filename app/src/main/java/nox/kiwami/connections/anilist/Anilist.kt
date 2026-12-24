@@ -122,7 +122,7 @@ object Anilist {
             force = true,
             useToken = false
         )
-        return res != null || !anilistDisabledSignal
+        return res != null
     }
 
     val sortBy = listOf(
@@ -464,7 +464,6 @@ object Anilist {
                 }
 
                 anilistDisabledSignal = false
-                onDown = null
                 json.parsed()
             } else null
         } catch (e: Exception) {

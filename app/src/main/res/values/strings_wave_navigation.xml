@@ -1,0 +1,4 @@
+<resources>
+    <string name="wave_online">Back online</string>
+    <string name="wave_retry">Offline. Tap to reconnect.</string>
+</resources>

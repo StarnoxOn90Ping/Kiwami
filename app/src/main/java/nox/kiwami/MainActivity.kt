@@ -4,7 +4,6 @@ import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,7 +22,6 @@ import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnAttach
 import androidx.core.view.updateLayoutParams
-import androidx.core.view.updateMargins
 import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -41,8 +39,6 @@ import nox.kiwami.home.HomeFragment
 import nox.kiwami.home.LoginFragment
 import nox.kiwami.home.MangaFragment
 import nox.kiwami.home.NavFade
-import nox.kiwami.home.NavGlow
-import nox.kiwami.home.OledNavStyle
 import nox.kiwami.home.OfflinePill
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.notifications.TaskScheduler
@@ -62,7 +58,6 @@ import nox.kiwami.settings.saving.SharedPreferenceBooleanLiveData
 import nox.kiwami.settings.saving.internal.PreferenceKeystore
 import nox.kiwami.settings.saving.internal.PreferencePackager
 import nox.kiwami.themes.ThemeManager
-import nox.kiwami.util.ThemeSurface
 import nox.kiwami.util.Logger
 import nox.kiwami.util.customAlertDialog
 import com.google.android.material.snackbar.BaseTransientBottomBar
@@ -75,7 +70,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import nl.joery.animatedbottombar.AnimatedBottomBar
 import tachiyomi.core.util.lang.launchIO
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -87,9 +81,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var incognitoLiveData: SharedPreferenceBooleanLiveData
     private val scope = lifecycleScope
     private var load = false
-    private var sideButtons: nox.kiwami.home.HomeSideButtons? = null
-    private var offlinePill: OfflinePill? = null
-
     private var offlineMode = false
 
 
@@ -144,12 +135,6 @@ class MainActivity : AppCompatActivity() {
             handleViewIntent(intent)
         }
 
-        val bottomNavBar = findViewById<AnimatedBottomBar>(R.id.navbar)
-        bottomNavBar.background = ContextCompat.getDrawable(this, R.drawable.bottom_nav_gray)
-        if (ThemeSurface.isOled(this)) {
-            OledNavStyle.pill(bottomNavBar)
-            NavGlow.wrap(bottomNavBar, GradientDrawable.RECTANGLE, 40f)
-        }
         NavFade.apply(binding.navbarFade)
 
         val offset = try {
@@ -252,81 +237,49 @@ class MainActivity : AppCompatActivity() {
                     }
             }
             window.navigationBarColor = ContextCompat.getColor(this, android.R.color.transparent)
-            selectedOption = if (intent.getBooleanExtra("goToHome", false)) {
-                1
-            } else if (fragment != null) {
-                when (fragment) {
-                    AnimeFragment::class.java.name -> 0
-                    HomeFragment::class.java.name -> 1
-                    MangaFragment::class.java.name -> 2
-                    else -> 1
-                }
-            } else {
-                PrefManager.getVal(PrefName.DefaultStartUpTab)
+            val restored = savedInstanceState?.getInt("mainPage", -1)?.takeIf { it in 0..2 }
+            selectedOption = restored ?: when {
+                intent.getBooleanExtra("goToHome", false) -> 1
+                fragment == AnimeFragment::class.java.name -> 0
+                fragment == MangaFragment::class.java.name -> 2
+                fragment != null -> 1
+                else -> PrefManager.getVal<Int>(PrefName.DefaultStartUpTab).coerceIn(0, 2)
             }
-            offlineMode = !isOnline(this) || anilistDown
-            if (offlineMode) selectedOption = 1
+            offlineMode = !isOnline(this) || Anilist.anilistDisabledSignal
             // The token used to be loaded only by loadMain() on a background thread, so the pager
             // could build Home before it was set and fall back to the Login page. Read it right now.
             Anilist.getSavedToken()
             val navbar = binding.includedNavbar.navbar
-            if (offlineMode) {
-                navbar.visibility = View.GONE
-                offlinePill = OfflinePill(this, binding.includedNavbar).also { pill ->
-                    pill.verifyReachable = {
-                        val reachable = withContext(Dispatchers.IO) { Anilist.isReachable() }
-                        anilistDown = !reachable
-                        reachable
-                    }
-                    pill.show()
-                }
-            } else {
-                bottomBar = navbar
-                navbar.visibility = View.VISIBLE
-            }
-            sideButtons = nox.kiwami.home.HomeSideButtons(this, binding.includedNavbar).also {
-                it.attach()
-                it.reveal()
-            }
+            navbar.initialize(selectedOption, offlineMode)
+            bottomBar = navbar
+            applyNavMargin(resources.configuration)
+            nox.kiwami.home.HomeSideButtons(this, binding.includedNavbar).attach()
             binding.mainProgressBar.visibility = View.GONE
             val mainViewPager = binding.viewpager
             mainViewPager.isUserInputEnabled = false
-            mainViewPager.adapter =
-                ViewPagerAdapter(supportFragmentManager, lifecycle, offlineMode)
+            val pages = ViewPagerAdapter(supportFragmentManager, lifecycle, offlineMode)
+            mainViewPager.adapter = pages
             mainViewPager.setPageTransformer(ZoomOutPageTransformer())
-            if (!offlineMode) {
-                navbar.selectTabAt(selectedOption)
-                navbar.setOnTabSelectListener(object :
-                    AnimatedBottomBar.OnTabSelectListener {
-                    override fun onTabSelected(
-                        lastIndex: Int,
-                        lastTab: AnimatedBottomBar.Tab?,
-                        newIndex: Int,
-                        newTab: AnimatedBottomBar.Tab
-                    ) {
-                        navbar.animate().translationZ(12f).setDuration(200).start()
-                        selectedOption = newIndex
-                        mainViewPager.setCurrentItem(newIndex, false)
-                    }
-                })
+            navbar.onTabSelected = { index ->
+                selectedOption = index
+                mainViewPager.setCurrentItem(index, false)
             }
             mainViewPager.setCurrentItem(if (offlineMode) 0 else selectedOption, false)
+            OfflinePill(this, binding.includedNavbar, offlineMode) { disconnected ->
+                offlineMode = disconnected
+                pages.setDisconnected(disconnected)
+                mainViewPager.setCurrentItem(if (disconnected) 0 else selectedOption, false)
+                if (!disconnected) {
+                    val home: AnilistHomeViewModel by viewModels()
+                    lifecycleScope.launch(Dispatchers.IO) { home.loadMain(this@MainActivity) }
+                    Refresh.activity[1]?.postValue(true)
+                }
+            }.attach()
             binding.includedNavbar.navbarContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = navBarHeight
             }
             binding.navbarFade.updateLayoutParams {
                 height = 180.toPx + navBarHeight
-            }
-            if (!offlineMode) {
-                Anilist.onDown = {
-                    Anilist.onDown = null
-                    runOnUiThread {
-                        if (!isFinishing && !isDestroyed) {
-                            anilistDown = true
-                            recreate()
-                        }
-                    }
-                }
             }
         }
 
@@ -450,15 +403,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val margin = if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) 8 else 32
-        val params: ViewGroup.MarginLayoutParams =
-            binding.includedNavbar.navbar.layoutParams as ViewGroup.MarginLayoutParams
-        params.updateMargins(bottom = margin.toPx)
-        sideButtons?.syncBottomMargin(margin.toPx)
-        binding.includedNavbar.offlinePill.let { pill ->
-            pill.layoutParams = (pill.layoutParams as ViewGroup.MarginLayoutParams)
-                .apply { updateMargins(bottom = margin.toPx) }
+        applyNavMargin(newConfig)
+    }
+
+    private fun applyNavMargin(config: Configuration) {
+        val margin = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) 8 else 32
+        binding.includedNavbar.navbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            bottomMargin = margin.toPx
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("mainPage", selectedOption)
+        super.onSaveInstanceState(outState)
     }
 
     private fun handleViewIntent(intent: Intent) {
@@ -575,13 +532,17 @@ class MainActivity : AppCompatActivity() {
     private class ViewPagerAdapter(
         fragmentManager: FragmentManager,
         lifecycle: Lifecycle,
-        private val offline: Boolean
+        private var offline: Boolean
     ) : FragmentStateAdapter(fragmentManager, lifecycle) {
+
+        fun setDisconnected(value: Boolean) {
+            if (value == offline) return
+            offline = value
+            notifyDataSetChanged()
+        }
 
         override fun getItemCount(): Int = if (offline) 1 else 3
 
-        // Offline and online pages get different ids. Otherwise, after recreate() on reconnect,
-        // FragmentStateAdapter restores the old offline Home fragment into page 0 (Anime).
         override fun getItemId(position: Int): Long =
             if (offline) OFFLINE_ITEM_ID else position.toLong()
 
@@ -614,6 +575,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.getBooleanExtra("goToHome", false)) {
             selectedOption = 1
             if (offlineMode) {
+                binding.includedNavbar.navbar.initialize(1, true)
                 binding.viewpager.setCurrentItem(0, false)
             } else {
                 binding.includedNavbar.navbar.selectTabAt(1)
@@ -694,14 +656,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        Anilist.onDown = null
-        offlinePill?.release()
-        offlinePill = null
         if (::binding.isInitialized) {
             binding.viewpager.adapter = null
         }
         clearBottomBar()
     }
 }
-
-private var anilistDown = false

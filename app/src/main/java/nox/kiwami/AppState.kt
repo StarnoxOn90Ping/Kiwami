@@ -3,15 +3,15 @@ package nox.kiwami
 import android.app.Activity
 import android.content.Context
 import androidx.lifecycle.MutableLiveData
-import nl.joery.animatedbottombar.AnimatedBottomBar
+import nox.kiwami.home.WaveNavigation
 
 var statusBarHeight = 0
 var navBarHeight = 0
 
-private var _bottomBarRef: java.lang.ref.WeakReference<AnimatedBottomBar>? = null
-val bottomBarOrNull: AnimatedBottomBar?
+private var _bottomBarRef: java.lang.ref.WeakReference<WaveNavigation>? = null
+val bottomBarOrNull: WaveNavigation?
     get() = _bottomBarRef?.get()
-var bottomBar: AnimatedBottomBar
+var bottomBar: WaveNavigation
     get() = _bottomBarRef?.get() ?: throw IllegalStateException("bottomBar is not attached or has been destroyed")
     set(value) {
         _bottomBarRef = java.lang.ref.WeakReference(value)
