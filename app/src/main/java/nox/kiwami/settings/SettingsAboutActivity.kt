@@ -5,6 +5,10 @@ import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.ComposeShader
+import android.graphics.Matrix
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -79,7 +83,28 @@ class SettingsAboutActivity : AppCompatActivity() {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
         }
         canvas.drawPaint(tint)
-        mark.setImageBitmap(image)
+        val gleam = LinearGradient(
+            -edge * 0.25f, 0f, edge * 0.25f, edge * 0.14f,
+            intArrayOf(ColorUtils.setAlphaComponent(primary, 0), primary,
+                ColorUtils.setAlphaComponent(primary, 0)), null, Shader.TileMode.CLAMP
+        )
+        val transform = Matrix()
+        val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = ComposeShader(BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP),
+                gleam, PorterDuff.Mode.SRC_IN)
+        }
+        mark.setImageDrawable(object : BitmapDrawable(resources, image) {
+            override fun draw(canvas: Canvas) {
+                super.draw(canvas)
+                val fraction = level / 10000f
+                val x = if (rtl) 1f - fraction else fraction
+                transform.setTranslate(edge * (x * 2f - 0.6f), 0f)
+                gleam.setLocalMatrix(transform)
+                canvas.drawRect(bounds, highlightPaint)
+            }
+
+            override fun onLevelChange(level: Int): Boolean = true
+        })
     }
 
     override fun onStart() {
@@ -92,6 +117,9 @@ class SettingsAboutActivity : AppCompatActivity() {
             PropertyValuesHolder.ofFloat(View.ROTATION, 0f, -2f),
             PropertyValuesHolder.ofFloat(View.ALPHA, 0.82f, 1f)
         ).apply {
+            addUpdateListener {
+                binding.aboutMark.setImageLevel((it.animatedFraction * 10000).toInt())
+            }
             duration = 3000L
             repeatMode = ValueAnimator.REVERSE
             repeatCount = ValueAnimator.INFINITE
@@ -102,6 +130,7 @@ class SettingsAboutActivity : AppCompatActivity() {
     override fun onStop() {
         markMotion?.cancel()
         markMotion = null
+        binding.aboutMark.setImageLevel(0)
         binding.aboutMark.rotation = 0f
         binding.aboutMark.translationY = 0f
         binding.aboutMark.alpha = 1f
