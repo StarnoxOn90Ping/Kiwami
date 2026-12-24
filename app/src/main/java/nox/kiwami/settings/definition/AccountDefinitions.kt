@@ -48,7 +48,7 @@ object AccountDefinitions {
         desc = R.string.transfer_settings_desc,
         icon = R.drawable.swap_horizontal_circle_24,
         type = SettingType.LINK,
-        page = SettingsPage.ACCOUNTS,
+        page = SettingsPage.LINKING,
         target = TransferSettingsActivity::class.java,
         isAvailable = { MalConfig.isConfigured && MalAuth.isLoggedIn }
     )

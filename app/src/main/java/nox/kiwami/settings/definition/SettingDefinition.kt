@@ -163,8 +163,8 @@ enum class SettingsPage(
     TRANSFER(
         TransferSettingsActivity::class.java,
         R.string.transfer_settings,
-        listOf(R.string.accounts, R.string.transfer_settings),
-        R.string.accounts,
+        listOf(R.string.linking_settings, R.string.transfer_settings),
+        R.string.linking_settings,
         SettingsGroup.LIBRARY
     ),
     LINKING(

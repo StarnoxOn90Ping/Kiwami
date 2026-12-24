@@ -119,7 +119,6 @@ object NotificationDefinitions {
     )
 
     val all = listOf(
-        hideNotificationDot,
         viewSubscriptions,
         importLists,
         importStatuses,
@@ -129,6 +128,7 @@ object NotificationDefinitions {
         filters,
         anilistChecks,
         commentNotificationCheckingTime,
+        hideNotificationDot,
         alarm
     )
 }

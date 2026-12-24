@@ -257,9 +257,6 @@ class SettingsAccountActivity : AppCompatActivity() {
             onClick(AccountDefinitions.malSettings) {
                 startActivity(Intent(context, MalSettingsActivity::class.java))
             }
-            onClick(AccountDefinitions.transferSettings) {
-                startActivity(Intent(context, TransferSettingsActivity::class.java))
-            }
             onClick(AccountDefinitions.discordSettings) {
                 startActivity(Intent(context, DiscordSettingsActivity::class.java))
             }

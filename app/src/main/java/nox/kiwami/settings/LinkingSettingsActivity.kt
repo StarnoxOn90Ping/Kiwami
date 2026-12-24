@@ -294,6 +294,15 @@ class LinkingSettingsActivity : AppCompatActivity() {
             queueItem, linkCenter, strictness, recheck, autoCheck, showLight, wifiOnly,
             syncNow, retryFailed, clearQueue, resetLinks
         )
+        val transfer = AccountDefinitions.transferSettings
+        if (transfer.isAvailable()) {
+            list.add(list.indexOf(syncNow), Settings(
+                type = 1, name = getString(transfer.title),
+                desc = getString(R.string.transfer_settings_desc), icon = transfer.icon,
+                onClick = { startActivity(Intent(this, TransferSettingsActivity::class.java)) },
+                isActivity = true
+            ))
+        }
         if (AccountDefinitions.malSettings.isAvailable()) {
             list.add(2, fields)
             list.add(list.indexOf(clearQueue), keepHistory)
