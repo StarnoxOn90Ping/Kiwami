@@ -59,6 +59,7 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             bottomMargin = navBarHeight
         }
 
+        focusMediaSetting(binding.root, mediaSearchTarget())
         val resets = PageReset(this, SettingsPage.UI, listOf(
             ResetOption(PrefName.HomeLayoutOrder, getString(R.string.defaults_order)),
             ResetOption(PrefName.AnimationSpeed, getString(R.string.animation_speed)),
@@ -69,6 +70,62 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             resets.bind(uiSettingsHomeLayout, PrefName.HomeLayout)
             resets.bind(uiSettingsSmallView, PrefName.SmallView)
             resets.bind(uiSettingsAiringDot, PrefName.AiringDotPosition)
+            layoutAnimeChoice.visibility = if (PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)) View.VISIBLE else View.GONE
+            listOf(settingsEpList, settingsEpCompact, settingsEpGrid).forEach {
+                resets.bind(it, PrefName.AnimeDefaultView)
+            }
+            var previousEp: View = when (PrefManager.getVal<Int>(PrefName.AnimeDefaultView)) {
+                0 -> settingsEpList
+                1 -> settingsEpGrid
+                2 -> settingsEpCompact
+                else -> settingsEpList
+            }
+            previousEp.alpha = 1f
+            fun uiEp(mode: Int, current: View) {
+                previousEp.alpha = 0.33f
+                previousEp = current
+                current.alpha = 1f
+                PrefManager.setVal(PrefName.AnimeDefaultView, mode)
+            }
+
+            settingsEpList.setOnClickListener {
+                uiEp(0, it)
+            }
+
+            settingsEpGrid.setOnClickListener {
+                uiEp(1, it)
+            }
+
+            settingsEpCompact.setOnClickListener {
+                uiEp(2, it)
+            }
+
+            layoutMangaChoice.visibility = if (PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)) View.VISIBLE else View.GONE
+            listOf(settingsChpList, settingsChpCompact).forEach {
+                resets.bind(it, PrefName.MangaDefaultView)
+            }
+            var previousChp: View = when (PrefManager.getVal<Int>(PrefName.MangaDefaultView)) {
+                0 -> settingsChpList
+                1 -> settingsChpCompact
+                else -> settingsChpList
+            }
+            previousChp.alpha = 1f
+            fun uiChp(mode: Int, current: View) {
+                previousChp.alpha = 0.33f
+                previousChp = current
+                current.alpha = 1f
+                PrefManager.setVal(PrefName.MangaDefaultView, mode)
+            }
+
+            settingsChpList.setOnClickListener {
+                uiChp(0, it)
+            }
+
+            settingsChpCompact.setOnClickListener {
+                uiChp(1, it)
+            }
+
+
             resets.bind(uiSettingsEpisodeNumbers, PrefName.EpisodeNumbersStyle)
             resets.bind(uiSettingsClearLogo, PrefName.CarouselClearLogo)
             resets.bind(uiSettingsImmersive, PrefName.ImmersiveMode)

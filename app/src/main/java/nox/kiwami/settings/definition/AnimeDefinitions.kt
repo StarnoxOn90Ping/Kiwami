@@ -25,7 +25,8 @@ object AnimeDefinitions {
         desc = R.string.external_player_desc,
         icon = R.drawable.ic_open_24,
         type = SettingType.ACTION,
-        page = SettingsPage.ANIME
+        focusView = R.id.externalPlayerChoice,
+        page = SettingsPage.PLAYER
     )
 
     val defaultAnimeExtension = SettingDefinition(
@@ -61,6 +62,7 @@ object AnimeDefinitions {
     )
 
     val showYt = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "anime.show_yt",
         title = R.string.show_yt,
         desc = R.string.show_yt_desc,
@@ -71,12 +73,13 @@ object AnimeDefinitions {
     )
 
     val defaultView = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "anime.default_view",
         key = PrefName.AnimeDefaultView,
         title = R.string.default_ep_view,
         icon = R.drawable.ic_settings_anime,
         type = SettingType.CHOICE,
-        page = SettingsPage.ANIME,
+        page = SettingsPage.UI,
         focusView = R.id.settingsEpList
     )
 

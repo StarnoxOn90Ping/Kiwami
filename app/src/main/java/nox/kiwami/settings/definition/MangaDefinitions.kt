@@ -28,12 +28,13 @@ object MangaDefinitions {
     )
 
     val defaultView = SettingDefinition(
+        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "manga.default_view",
         key = PrefName.MangaDefaultView,
         title = R.string.default_chp_view,
         icon = R.drawable.ic_settings_manga,
         type = SettingType.CHOICE,
-        page = SettingsPage.MANGA,
+        page = SettingsPage.UI,
         focusView = R.id.settingsChpList
     )
 

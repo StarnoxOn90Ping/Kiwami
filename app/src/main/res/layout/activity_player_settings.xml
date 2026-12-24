@@ -68,6 +68,16 @@
             android:layout_marginHorizontal="16dp"
             android:id="@+id/mediaOptions">
             <Button
+                android:id="@+id/externalPlayerChoice"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="64dp"
+                android:paddingHorizontal="18dp"
+                android:fontFamily="@font/poppins_bold"
+                android:textAlignment="viewStart"
+                android:textColor="?attr/colorOnSurface" />
+            <Button
                 android:id="@+id/playerSettingsSpeed"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"

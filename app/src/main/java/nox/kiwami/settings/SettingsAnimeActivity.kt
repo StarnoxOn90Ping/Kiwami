@@ -12,10 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.R
 import nox.kiwami.databinding.ActivitySettingsAnimeBinding
 import nox.kiwami.initActivity
-import nox.kiwami.media.anime.ExternalPlayer
-import nox.kiwami.media.anime.ExternalPlayerLauncher
 import nox.kiwami.navBarHeight
-import nox.kiwami.restartApp
 import nox.kiwami.settings.definition.AnimeDefinitions
 import nox.kiwami.settings.definition.SettingRows
 import nox.kiwami.settings.definition.SettingsPage
@@ -28,33 +25,6 @@ import nox.kiwami.util.customAlertDialog
 
 class SettingsAnimeActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsAnimeBinding
-    private fun externalPlayerSummary(context: Context): String {
-        val player = ExternalPlayerLauncher.selected()
-        return context.getString(
-            R.string.external_player_summary,
-            player?.displayName ?: context.getString(R.string.external_player_off)
-        )
-    }
-
-    private fun showExternalPlayerDialog(context: Context, onChanged: () -> Unit) {
-        val players = ExternalPlayer.entries
-        val names = (listOf(context.getString(R.string.external_player_off)) +
-                players.map { it.displayName }).toTypedArray()
-        val current = ExternalPlayerLauncher.selected()
-        context.customAlertDialog().apply {
-            setTitle(R.string.external_player)
-            singleChoiceItems(names, (current?.let { players.indexOf(it) + 1 }) ?: 0) { index ->
-                val chosen = players.getOrNull(index - 1)
-                PrefManager.setVal(PrefName.ExternalPlayer, chosen?.id ?: ExternalPlayer.OFF)
-                if (chosen != null && !ExternalPlayerLauncher.isInstalled(context, chosen)) {
-                    toast(context.getString(R.string.external_player_not_installed, chosen.displayName))
-                }
-                onChanged()
-            }
-            show()
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeManager(this).applyTheme()
@@ -72,21 +42,10 @@ class SettingsAnimeActivity : AppCompatActivity() {
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
             focusMediaSetting(binding.root, mediaSearchTarget())
             val resets = PageReset(context, SettingsPage.ANIME)
-            listOf(settingsEpList, settingsEpCompact, settingsEpGrid).forEach {
-                resets.bind(it, PrefName.AnimeDefaultView)
-            }
             settingsRecyclerView.adapter = SettingsAdapter(
                 SettingRows.build(context, SettingsPage.ANIME) {
                     onClick(AnimeDefinitions.playerSettings) {
                         startActivity(Intent(context, PlayerSettingsActivity::class.java))
-                    }
-                    description(AnimeDefinitions.externalPlayer) {
-                        externalPlayerSummary(context)
-                    }
-                    onClick(AnimeDefinitions.externalPlayer) { item ->
-                        showExternalPlayerDialog(context) {
-                            item.settingsDesc.text = externalPlayerSummary(context)
-                        }
                     }
                     description(AnimeDefinitions.defaultAnimeExtension) {
                         DefaultSourceDialog.summary(context, true)
@@ -106,31 +65,6 @@ class SettingsAnimeActivity : AppCompatActivity() {
                 setHasFixedSize(true)
             }
 
-            var previousEp: View = when (PrefManager.getVal<Int>(PrefName.AnimeDefaultView)) {
-                0 -> settingsEpList
-                1 -> settingsEpGrid
-                2 -> settingsEpCompact
-                else -> settingsEpList
-            }
-            previousEp.alpha = 1f
-            fun uiEp(mode: Int, current: View) {
-                previousEp.alpha = 0.33f
-                previousEp = current
-                current.alpha = 1f
-                PrefManager.setVal(PrefName.AnimeDefaultView, mode)
-            }
-
-            settingsEpList.setOnClickListener {
-                uiEp(0, it)
-            }
-
-            settingsEpGrid.setOnClickListener {
-                uiEp(1, it)
-            }
-
-            settingsEpCompact.setOnClickListener {
-                uiEp(2, it)
-            }
 
         }
     }

@@ -12,7 +12,6 @@ import nox.kiwami.R
 import nox.kiwami.databinding.ActivitySettingsMangaBinding
 import nox.kiwami.initActivity
 import nox.kiwami.navBarHeight
-import nox.kiwami.restartApp
 import nox.kiwami.settings.definition.MangaDefinitions
 import nox.kiwami.settings.definition.SettingRows
 import nox.kiwami.settings.definition.SettingsPage
@@ -41,33 +40,9 @@ class SettingsMangaActivity : AppCompatActivity() {
                 onBackPressedDispatcher.onBackPressed()
             }
 
-            var previousChp: View = when (PrefManager.getVal<Int>(PrefName.MangaDefaultView)) {
-                0 -> settingsChpList
-                1 -> settingsChpCompact
-                else -> settingsChpList
-            }
-            previousChp.alpha = 1f
-            fun uiChp(mode: Int, current: View) {
-                previousChp.alpha = 0.33f
-                previousChp = current
-                current.alpha = 1f
-                PrefManager.setVal(PrefName.MangaDefaultView, mode)
-            }
-
-            settingsChpList.setOnClickListener {
-                uiChp(0, it)
-            }
-
-            settingsChpCompact.setOnClickListener {
-                uiChp(1, it)
-            }
-
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
             focusMediaSetting(binding.root, mediaSearchTarget())
             val resets = PageReset(context, SettingsPage.MANGA)
-            listOf(settingsChpList, settingsChpCompact).forEach {
-                resets.bind(it, PrefName.MangaDefaultView)
-            }
             settingsRecyclerView.adapter = SettingsAdapter(
                 SettingRows.build(context, SettingsPage.MANGA) {
                     onClick(MangaDefinitions.readerSettings) {

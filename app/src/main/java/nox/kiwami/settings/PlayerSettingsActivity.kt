@@ -2,6 +2,9 @@ package nox.kiwami.settings
 
 import nox.kiwami.settings.reset.PageReset
 import nox.kiwami.settings.definition.SettingsPage
+import android.content.Context
+import nox.kiwami.media.anime.ExternalPlayer
+import nox.kiwami.media.anime.ExternalPlayerLauncher
 import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
@@ -57,11 +60,43 @@ class PlayerSettingsActivity :
                 Resources.getSystem().displayMetrics,
             )
 
+    private fun externalPlayerSummary(context: Context): String {
+        val player = ExternalPlayerLauncher.selected()
+        return context.getString(
+            R.string.external_player_summary,
+            player?.displayName ?: context.getString(R.string.external_player_off)
+        )
+    }
+
+    private fun showExternalPlayerDialog(context: Context, onChanged: () -> Unit) {
+        val players = ExternalPlayer.entries
+        val names = (listOf(context.getString(R.string.external_player_off)) +
+                players.map { it.displayName }).toTypedArray()
+        val current = ExternalPlayerLauncher.selected()
+        context.customAlertDialog().apply {
+            setTitle(R.string.external_player)
+            singleChoiceItems(names, (current?.let { players.indexOf(it) + 1 }) ?: 0) { index ->
+                val chosen = players.getOrNull(index - 1)
+                PrefManager.setVal(PrefName.ExternalPlayer, chosen?.id ?: ExternalPlayer.OFF)
+                if (chosen != null && !ExternalPlayerLauncher.isInstalled(context, chosen)) {
+                    toast(context.getString(R.string.external_player_not_installed, chosen.displayName))
+                }
+                onChanged()
+            }
+            show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         ThemeManager(this).applyTheme()
         binding = ActivityPlayerSettingsBinding.inflate(layoutInflater)
+        fun refreshExternal() {
+            binding.externalPlayerChoice.text = getString(R.string.external_player) + "\n" + externalPlayerSummary(this)
+        }
+        refreshExternal()
+        binding.externalPlayerChoice.setOnClickListener { showExternalPlayerDialog(this) { refreshExternal() } }
         setContentView(binding.root)
 
         initActivity(this)
