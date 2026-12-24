@@ -11,7 +11,7 @@
         android:layout_marginTop="10dp"
         android:alpha="0.3"
         android:background="@drawable/bg_comment_pill"
-        android:backgroundTint="#808080" />
+        android:backgroundTint="?attr/colorOnSurface" />
 
     <TextView
         android:id="@+id/sourceSettingsTitle"

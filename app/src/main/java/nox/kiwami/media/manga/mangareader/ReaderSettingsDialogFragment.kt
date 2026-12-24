@@ -41,7 +41,7 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = BottomSheetCurrentReaderSettingsBinding.inflate(inflater, container, false)
+        _binding = BottomSheetCurrentReaderSettingsBinding.inflate(inflater.cloneInContext(requireActivity()), container, false)
         return binding.root
     }
 

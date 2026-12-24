@@ -27,7 +27,7 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = BottomSheetCurrentNovelReaderSettingsBinding.inflate(inflater, container, false)
+        _binding = BottomSheetCurrentNovelReaderSettingsBinding.inflate(inflater.cloneInContext(requireActivity()), container, false)
         return binding.root
     }
 

@@ -155,7 +155,13 @@ class SettingsThemeActivity : AppCompatActivity(), SimpleDialog.OnDialogResultLi
                             CustomColorDialog().title(R.string.custom_theme)
                                 .colorPreset(originalColor)
                                 .colors(context, SimpleColorDialog.MATERIAL_COLOR_PALLET)
-                                .allowCustom(true).showOutline(0x46000000).gridNumColumn(5)
+                                .allowCustom(true).showOutline(
+                                    androidx.core.graphics.ColorUtils.setAlphaComponent(
+                                        com.google.android.material.color.MaterialColors.getColor(
+                                            binding.root, com.google.android.material.R.attr.colorOnSurface
+                                        ), 70
+                                    )
+                                ).gridNumColumn(5)
                                 .choiceMode(SimpleColorDialog.SINGLE_CHOICE).neg()
                                 .show(context, tag)
                         }
