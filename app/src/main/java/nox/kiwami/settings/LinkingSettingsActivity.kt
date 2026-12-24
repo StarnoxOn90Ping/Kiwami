@@ -1,5 +1,8 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
+import nox.kiwami.settings.definition.SettingsPage
+import nox.kiwami.settings.reset.ResetOption
 import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
@@ -95,6 +98,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
         name = name,
         desc = desc,
         icon = icon,
+        resetKey = pref,
         isChecked = PrefManager.getVal(pref),
         switch = { isChecked, _ -> PrefManager.setVal(pref, isChecked) }
     )
@@ -133,6 +137,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
         val strictness = Settings(
             type = 1,
             name = "Link strictness",
+            resetKey = PrefName.MalLinkStrictness,
             desc = "",
             icon = R.drawable.ic_round_tune_24,
             attach = { b ->
@@ -162,6 +167,7 @@ class LinkingSettingsActivity : AppCompatActivity() {
         val recheck = Settings(
             type = 1,
             name = "Re-check unsettled links",
+            resetKey = PrefName.MalRecheckDays,
             desc = "",
             icon = R.drawable.ic_round_history_24,
             attach = { b ->
@@ -254,7 +260,10 @@ class LinkingSettingsActivity : AppCompatActivity() {
 
         binding.linkingSettingsRecyclerView.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
-            adapter = SettingsAdapter(list)
+            val options = list.mapNotNull { row -> row.resetKey?.let { ResetOption(it, row.name) } }
+            adapter = SettingsAdapter(list).withDefaults(
+                PageReset(this@LinkingSettingsActivity, SettingsPage.LINKING, options)
+            )
             setHasFixedSize(true)
         }
     }

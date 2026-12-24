@@ -1,5 +1,8 @@
 package nox.kiwami.settings
 
+import nox.kiwami.settings.reset.PageReset
+import nox.kiwami.settings.definition.SettingsPage
+import nox.kiwami.settings.reset.ResetOption
 import android.os.Bundle
 import android.text.format.Formatter
 import android.view.ViewGroup
@@ -103,21 +106,13 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
         name = name,
         desc = desc,
         icon = icon,
+        resetKey = pref,
         isChecked = PrefManager.getVal(pref),
         switch = { isChecked, _ ->
             PrefManager.setVal(pref, isChecked)
             onChange(isChecked)
         }
     )
-
-    private fun resetDefaults() {
-        PrefManager.setVal(PrefName.QuickLoadMedia, true)
-        PrefManager.setVal(PrefName.QuickLoadImages, true)
-        PrefManager.setVal(PrefName.QuickLoadKeepLibraryImages, true)
-        PrefManager.setVal(PrefName.QuickLoadPinOnWifiOnly, false)
-        PrefManager.setVal(PrefName.SmartCacheLimitMb, 500)
-        SmartCache.onLimitChanged()
-    }
 
     private fun setupRecyclerView() {
         val context = this
@@ -181,6 +176,7 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
         val limitItem = Settings(
             type = 1,
             name = "Storage limit",
+            resetKey = PrefName.SmartCacheLimitMb,
             desc = "",
             icon = R.drawable.ic_round_folder_24,
             attach = { b ->
@@ -299,29 +295,10 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
             }
         )
 
-        val reset = Settings(
-            type = 1,
-            name = "Reset to defaults",
-            desc = "Restore the default Quick Load options",
-            icon = R.drawable.ic_round_history_24,
-            onClick = {
-                context.customAlertDialog().apply {
-                    setTitle("Reset Quick Load options?")
-                    setMessage("Your saved content is kept. Only the options go back to their defaults.")
-                    setPosButton("Reset") {
-                        resetDefaults()
-                        recreate()
-                    }
-                    setNegButton("Cancel")
-                    show()
-                }
-            }
-        )
-
         subItems.addAll(
             listOf(
                 limitItem, mediaSwitch, imagesSwitch, keepLibrary,
-                wifiOnly, clearMedia, clearImages, clearAll, reset
+                wifiOnly, clearMedia, clearImages, clearAll
             )
         )
         val on = SmartCache.isEnabled()
@@ -332,7 +309,10 @@ class QuickLoadSettingsActivity : AppCompatActivity() {
 
         binding.quickLoadRecyclerView.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
-            adapter = SettingsAdapter(list)
+            val options = list.mapNotNull { row -> row.resetKey?.let { ResetOption(it, row.name) } }
+            adapter = SettingsAdapter(list).withDefaults(
+                PageReset(this@QuickLoadSettingsActivity, SettingsPage.QUICK_LOAD, options)
+            )
             setHasFixedSize(true)
         }
     }
