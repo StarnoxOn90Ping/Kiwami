@@ -117,10 +117,11 @@ internal class PresetSheets(private val host: AppCompatActivity) {
                 SettingsCardStyle.card(this, index == 0, index == items.lastIndex, 16)
             }
             val summary = listOf(PrefName.Theme, PrefName.DarkMode, PrefName.LayoutNovel).mapNotNull { key ->
-                preset.values[key]?.let { host.resetValue(key, it, emptyMap()) }
+                preset.values[key]?.takeIf { PresetStore.available(key) }?.let { host.resetValue(key, it, emptyMap()) }
             }.joinToString(" · ")
             row.addView(TextView(host).apply {
-                text = preset.name + "\n" + summary + " · " + preset.font.size + "%"
+                text = preset.name + "\n" + summary +
+                    preset.font?.takeIf { PresetStore.mediaEnabled() }?.let { " · ${it.size}%" }.orEmpty()
                 textSize = 16f
                 minimumHeight = 48.toPx
                 gravity = Gravity.CENTER_VERTICAL
@@ -185,7 +186,7 @@ internal class PresetSheets(private val host: AppCompatActivity) {
             sheet.action(if (delete) R.string.delete else R.string.save, true) {
                 sheet.close()
                 save(parent, if (delete) items - preset else items.map {
-                    if (it == preset) PresetStore.capture(it.name) else it
+                    if (it == preset) it.updated() else it
                 })
             }
             sheet.action(R.string.cancel) { sheet.close() }
@@ -198,12 +199,13 @@ internal class PresetSheets(private val host: AppCompatActivity) {
 
     private fun review(preset: Preset, parent: OptionsSheet) {
         val changes = preset.changes()
-        if (changes.isEmpty() && preset.font == NovelFont()) return message(R.string.preset_same)
+        val font = preset.font?.takeIf { PresetStore.mediaEnabled() && it != NovelFont() }
+        if (changes.isEmpty() && font == null) return message(R.string.preset_same)
         val sheet = OptionsSheet(host, text(R.string.preset_apply, preset.name))
         val current = PresetStore.capture(preset.name)
-        if (current.font != preset.font) {
+        if (current.font != null && font != null) {
             sheet.label(text(R.string.preset_novel_font) + "\n" +
-                current.font.describe(host) + " → " + preset.font.describe(host))
+                current.font.describe(host) + " → " + font.describe(host))
         }
         fun describe(source: Preset, key: PrefName): String {
             val value = source.values.getValue(key)

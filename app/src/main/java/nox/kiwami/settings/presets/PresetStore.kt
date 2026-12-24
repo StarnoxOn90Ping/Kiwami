@@ -10,8 +10,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-internal data class Preset(val name: String, val values: Map<PrefName, Any>, val font: NovelFont = NovelFont()) {
-    fun changes() = values.filter { (key, value) -> PrefManager.getVal<Any>(key) != value }
+internal data class Preset(val name: String, val values: Map<PrefName, Any>, val font: NovelFont?) {
+    fun changes() = values.filter { (key, value) ->
+        PresetStore.available(key) && PrefManager.getVal<Any>(key) != value
+    }
+
+    fun updated(): Preset {
+        val next = PresetStore.capture(name)
+        return copy(values = values + next.values, font = next.font ?: font)
+    }
 
     fun applyChanges() {
         val changes = changes()
@@ -19,7 +26,7 @@ internal data class Preset(val name: String, val values: Map<PrefName, Any>, val
         val previous = changes.keys.associateWith { PrefManager.getVal<Any>(it) }
         try {
             changes.forEach { (key, value) -> PrefManager.setVal(key, value) }
-            if (font != oldFont) font.save()
+            if (font != null && PresetStore.mediaEnabled() && font != oldFont) font.save()
         } catch (failure: Exception) {
             oldFont.save()
             previous.forEach { (key, value) -> PrefManager.setVal(key, value) }
@@ -36,7 +43,7 @@ internal object PresetStore {
             PrefName.ImmersiveMode, PrefName.SmallView, PrefName.AiringDotPosition,
             PrefName.EpisodeNumbersStyle, PrefName.CarouselClearLogo, PrefName.BannerAnimations,
             PrefName.LayoutAnimations, PrefName.WatchedShimmer, PrefName.AutoPlay,
-            PrefName.DefaultSpeed, PrefName.CursedSpeeds,
+            PrefName.DefaultSpeed, PrefName.CursedSpeeds, PrefName.AlwaysContinue,
             PrefName.AutoSkipOPED, PrefName.AutoSkipRecap, PrefName.AutoSkipFiller,
             PrefName.FocusPause, PrefName.Gestures, PrefName.DoubleTap, PrefName.FastForward,
             PrefName.SeekTime, PrefName.SkipTime, PrefName.Subtitles, PrefName.FontSize,
@@ -62,7 +69,17 @@ internal object PresetStore {
     }
 
     fun title(key: PrefName) = titles.getValue(key)
-    fun capture(name: String) = Preset(name, titles.keys.associateWith { PrefManager.getVal<Any>(it) })
+    private val controls by lazy {
+        SettingDefinitions.all.filter { it.key != null }.associateBy { it.key }
+    }
+
+    fun mediaEnabled() = PrefManager.getVal<Boolean>(PrefName.ExtensionsEnabled)
+    fun available(key: PrefName) = controls[key]?.isAvailable?.invoke() != false
+
+    fun capture(name: String) = Preset(
+        name, titles.keys.filter(::available).associateWith { PrefManager.getVal<Any>(it) },
+        if (mediaEnabled()) NovelFont() else null
+    )
 
     private fun file(context: Context) = AtomicFile(File(context.filesDir, "settings_presets.json"))
 
@@ -83,12 +100,19 @@ internal object PresetStore {
                 when (key.data.default) {
                     is Boolean -> data.getBoolean(key.name)
                     is Int -> data.getInt(key.name)
-                    is Float -> data.getDouble(key.name).toFloat()
+                    is Float -> data.getDouble(key.name).toFloat().also { require(it.isFinite()) }
                     is String -> data.getString(key.name)
                     else -> error(key.name)
                 }
             }
-            Preset(entry.getString("name"), values, NovelFont(entry.getJSONObject("font")))
+            val speed = values[PrefName.DefaultSpeed] as? Int
+            if (speed != null) {
+                val extended = values[PrefName.CursedSpeeds] as? Boolean ?: error("Missing speed mode")
+                require(speed in speedChoices(extended).indices)
+            }
+            val font = entry.optJSONObject("font")?.let { NovelFont(it) }
+            require(font == null || font.size in 50..300)
+            Preset(entry.getString("name"), values, font)
         }
     }
 
@@ -99,7 +123,7 @@ internal object PresetStore {
         after.forEach { preset ->
             val data = JSONObject()
             preset.values.forEach { (key, value) -> data.put(key.name, value) }
-            array.put(JSONObject().put("name", preset.name).put("values", data).put("font", preset.font.json()))
+            array.put(JSONObject().put("name", preset.name).put("values", data).put("font", preset.font?.json()))
         }
         val file = file(context)
         val stream = file.startWrite()
