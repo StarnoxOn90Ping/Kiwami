@@ -184,7 +184,7 @@ internal class PageReset(
             page == SettingsPage.READER && changes.first().section == 0 -> R.string.defaults_shared
             page == SettingsPage.QUICK_LOAD -> R.string.defaults_keep
             page in listOf(SettingsPage.UI, SettingsPage.THEME, SettingsPage.PRIVACY,
-                SettingsPage.ADDONS, SettingsPage.ANIME, SettingsPage.MANGA) -> R.string.defaults_notice
+                SettingsPage.ADDONS, SettingsPage.NETWORK, SettingsPage.ANIME, SettingsPage.MANGA) -> R.string.defaults_notice
             else -> null
         }
         activity.showResetSheet(title, comparisons, single, note?.let { activity.getString(it) }) {

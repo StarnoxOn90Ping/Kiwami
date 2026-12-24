@@ -23,7 +23,7 @@ fun AppCompatActivity.detailAdapter(
 ): SettingsAdapter {
     val resets = when (page) {
         SettingsPage.PRIVACY, SettingsPage.LIBRARY, SettingsPage.DATA,
-        SettingsPage.ADDONS, SettingsPage.NOTIFICATIONS -> PageReset(this, page, choices = choices)
+        SettingsPage.ADDONS, SettingsPage.NETWORK, SettingsPage.NOTIFICATIONS -> PageReset(this, page, choices = choices)
         else -> null
     }
     val rows = SettingRows.build(this, page) {

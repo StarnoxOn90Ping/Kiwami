@@ -11,5 +11,6 @@ data class SearchableSetting(
     val targetActivity: Class<out Activity>,
     val highlightKey: String? = null,
     val isVisible: Boolean = true,
+    val network: Boolean = false,
     val aliases: List<String> = emptyList()
 )

@@ -79,6 +79,7 @@ class SettingsSearchAdapter(
     private fun launchSetting(context: Context, item: SearchableSetting) {
         val intent = Intent(context, item.targetActivity).apply {
             putExtra(EXTRA_HIGHLIGHT_KEY, item.highlightKey)
+            if (item.network) putExtra(nox.kiwami.settings.SettingsAddonActivity.NETWORK, true)
         }
         context.startActivity(intent)
     }

@@ -16,7 +16,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.R
 import nox.kiwami.copyToClipboard
 import nox.kiwami.databinding.ActivitySettingsExtensionsBinding
-import nox.kiwami.databinding.DialogUserAgentBinding
 import nox.kiwami.databinding.ItemRepositoryBinding
 import nox.kiwami.initActivity
 import nox.kiwami.media.MediaType
@@ -186,53 +185,6 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                                 Intent(context, ParserTestActivity::class.java),
                                 null
                             )
-                        }
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.user_agent),
-                        desc = getString(R.string.user_agent_desc),
-                        icon = R.drawable.ic_round_smartphone_24,
-                        onClick = {
-                            val dialogView = DialogUserAgentBinding.inflate(layoutInflater)
-                            val editText = dialogView.userAgentTextBox
-                            editText.setText(PrefManager.getVal<String>(PrefName.DefaultUserAgent))
-                            context.customAlertDialog().apply {
-                                setTitle(R.string.user_agent)
-                                setCustomView(dialogView.root)
-                                setPosButton(R.string.ok) {
-                                    PrefManager.setVal(
-                                        PrefName.DefaultUserAgent,
-                                        editText.text.toString()
-                                    )
-                                }
-                                setNeutralButton(R.string.reset) {
-                                    PrefManager.removeVal(PrefName.DefaultUserAgent)
-                                    editText.setText("")
-                                }
-                                setNegButton(R.string.cancel)
-                            }.show()
-                        }
-                    ),
-                    Settings(
-                        type = 2,
-                        name = getString(R.string.proxy),
-                        resetKey = PrefName.EnableSocks5Proxy,
-                        desc = getString(R.string.proxy_desc),
-                        icon = R.drawable.swap_horizontal_circle_24,
-                        isChecked = PrefManager.getVal(PrefName.EnableSocks5Proxy),
-                        switch = { isChecked, _ ->
-                            PrefManager.setVal(PrefName.EnableSocks5Proxy, isChecked)
-                            restartApp()
-                        }
-                    ),
-                    Settings(
-                        type = 1,
-                        name = getString(R.string.proxy_setup),
-                        desc = getString(R.string.proxy_setup_desc),
-                        icon = R.drawable.lan_24,
-                        onClick = {
-                            ProxyDialogFragment().show(supportFragmentManager, "dialog")
                         }
                     ),
                     Settings(

@@ -33,6 +33,7 @@ object SettingsRegistry {
             targetActivity = target,
             highlightKey = if (focusView == 0) resolvedTitle else id,
             isVisible = isAvailable(),
+            network = page == SettingsPage.NETWORK || id == "addons.network",
             aliases = when (id) {
                 DataDefinitions.purgeDownloads.id -> listOf(
                     R.string.purge_downloads,

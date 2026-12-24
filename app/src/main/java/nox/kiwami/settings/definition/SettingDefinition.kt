@@ -125,6 +125,13 @@ enum class SettingsPage(
         R.string.addons,
         SettingsGroup.ADDONS
     ),
+    NETWORK(
+        SettingsAddonActivity::class.java,
+        R.string.settings_network_title,
+        listOf(R.string.addons, R.string.settings_network_title),
+        R.string.settings_network_title,
+        SettingsGroup.ADDONS
+    ),
     EXTENSIONS(
         SettingsExtensionsActivity::class.java,
         R.string.extensions,

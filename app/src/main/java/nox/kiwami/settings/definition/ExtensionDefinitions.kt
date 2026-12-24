@@ -32,8 +32,7 @@ object ExtensionDefinitions {
         desc = R.string.proxy_desc,
         icon = R.drawable.swap_horizontal_circle_24,
         type = SettingType.SWITCH,
-        page = SettingsPage.EXTENSIONS,
-        isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) }
+        page = SettingsPage.NETWORK
     )
 
     val nsfwExtention = SettingDefinition(
@@ -62,7 +61,6 @@ object ExtensionDefinitions {
         searchSourceList,
         animeAddRepository,
         mangaAddRepository,
-        proxy,
         nsfwExtention
     ) + listOf(
         "novel_repository" to R.string.novel_add_repository,

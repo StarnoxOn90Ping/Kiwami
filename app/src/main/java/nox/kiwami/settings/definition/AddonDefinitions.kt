@@ -49,9 +49,23 @@ object AddonDefinitions {
         title = R.string.settings_dns_provider,
         icon = R.drawable.ic_round_dns_24,
         type = SettingType.CHOICE,
-        page = SettingsPage.ADDONS,
+        page = SettingsPage.NETWORK,
         key = PrefName.DohProvider,
         desc = R.string.selected_dns
+    )
+
+    val network = SettingDefinition(
+        id = "addons.network", title = R.string.settings_network_title,
+        desc = R.string.settings_network_desc, icon = R.drawable.ic_round_dns_24,
+        type = SettingType.LINK, page = SettingsPage.ADDONS
+    )
+    val setup = SettingDefinition(
+        id = "network.setup", title = R.string.proxy_setup, desc = R.string.proxy_setup_desc,
+        icon = R.drawable.lan_24, type = SettingType.ACTION, page = SettingsPage.NETWORK
+    )
+    val agent = SettingDefinition(
+        id = "network.agent", title = R.string.user_agent, desc = R.string.user_agent_desc,
+        icon = R.drawable.ic_round_smartphone_24, type = SettingType.ACTION, page = SettingsPage.NETWORK
     )
 
     val all = listOf(
@@ -59,6 +73,6 @@ object AddonDefinitions {
         extensions,
         manage,
         addonsDownloader,
-        dns
+        network, dns, ExtensionDefinitions.proxy, setup, agent
     )
 }
