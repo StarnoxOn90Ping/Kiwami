@@ -102,7 +102,8 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
                     pageRow(R.string.streak_settings, R.string.settings_short_streaks, R.drawable.ic_settings_streak, StreakSettingsActivity::class.java),
                     pageRow(R.string.about, R.string.settings_short_about, R.drawable.ic_settings_about, SettingsAboutActivity::class.java)
                 ).apply { removeAll { !it.isVisible } },
-                grouped = true
+                grouped = true,
+                detail = false
             )
 
             var mainAdapter = pages()

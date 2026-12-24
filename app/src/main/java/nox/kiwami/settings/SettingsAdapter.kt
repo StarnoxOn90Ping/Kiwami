@@ -17,8 +17,8 @@ import nox.kiwami.setAnimation
 class SettingsAdapter(
     private val settings: ArrayList<Settings>,
     var highlightKey: String? = null,
-    private val grouped: Boolean = false,
-    private val detail: Boolean = false
+    private val grouped: Boolean = true,
+    private val detail: Boolean = true
 ) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var reset: PageReset? = null
@@ -58,7 +58,7 @@ class SettingsAdapter(
     private fun dp(view: View, value: Int): Int = SettingsCardStyle.dp(view, value)
 
     private fun isRow(index: Int): Boolean =
-        index in settings.indices && settings[index].type < 3
+        index in settings.indices && settings[index].isVisible && settings[index].type < 3
 
     private fun applyCard(card: View, position: Int) {
         val top = !isRow(position - 1)
@@ -264,6 +264,7 @@ class SettingsAdapter(
                         if (b.settingsButton.isEnabled) b.settingsButton.performClick()
                     }
                 }
+                b.settingsExtraIcon.visibility = View.GONE
                 settings.attachToSwitch?.invoke(b)
                 if (detail) switchHolder.label.isEnabled = b.settingsButton.isEnabled
             }
