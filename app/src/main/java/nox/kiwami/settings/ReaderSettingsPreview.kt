@@ -140,18 +140,18 @@ internal class ReaderSettingsPreview(
 
     private fun novel(settings: CurrentNovelReaderSettings) {
         val theme = themes.firstOrNull { it.name.equals(settings.currentThemeName, true) } ?: themes.first()
-        val foreground = when {
+        val textInk = when {
             settings.useOledTheme -> themes.first().darkFg
             settings.useDarkTheme -> theme.darkFg
             else -> theme.lightFg
         }
-        val backgroundColor = when {
+        val paperColor = when {
             settings.useOledTheme -> context.getColor(R.color.bg_black)
             settings.useDarkTheme -> theme.darkBg
             else -> theme.lightBg
         }
         val paper = LinearLayout(context).apply {
-            setBackgroundColor(backgroundColor)
+            setBackgroundColor(paperColor)
             gravity = Gravity.CENTER_HORIZONTAL
         }
         val columns = if (settings.dualPageMode == CurrentReaderSettings.DualPageModes.Force) 2 else 1
@@ -166,7 +166,7 @@ internal class ReaderSettingsPreview(
         repeat(columns) { column ->
             val page = TextView(context).apply {
                 text = if (columns == 1) passage else passage.split("\n\n").getOrNull(column).orEmpty()
-                setTextColor(foreground)
+                setTextColor(textInk)
                 textSize = 16f * (PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_SIZE_PX, 100) / 100f)
                     .coerceIn(0.5f, 3f)
                 val face = when (PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_FAMILY, "Default")) {
@@ -193,9 +193,9 @@ internal class ReaderSettingsPreview(
         } else paper
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(backgroundColor)
+            setBackgroundColor(paperColor)
             addView(viewport, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(counter(if (scrolled) R.string.preview_novel_scroll else R.string.preview_novel_progress, foreground))
+            addView(counter(if (scrolled) R.string.preview_novel_scroll else R.string.preview_novel_progress, textInk))
             addView(android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
                 progress = 20
                 progressTintList = android.content.res.ColorStateList.valueOf(accent)

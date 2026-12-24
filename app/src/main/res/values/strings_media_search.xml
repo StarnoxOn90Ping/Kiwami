@@ -1,0 +1,10 @@
+<resources>
+    <string name="media_page_layout">Page layout</string>
+    <string name="media_reading_direction">Reading direction</string>
+    <string name="media_online_subs">Online subtitles</string>
+    <string name="media_sub_providers">Subtitle providers</string>
+    <string name="media_sub_languages">Online languages (Wyzie only)</string>
+    <string name="media_sub_language">Preferred subtitle language</string>
+    <string name="media_playback_speed">Default playback speed</string>
+    <string name="media_resize_value">Resize mode · %1$s</string>
+</resources>

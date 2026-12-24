@@ -21,6 +21,7 @@ object AnimeDefinitions {
         isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "anime.external_player",
         title = R.string.external_player,
+        key = PrefName.ExternalPlayer,
         desc = R.string.external_player_desc,
         icon = R.drawable.ic_open_24,
         type = SettingType.ACTION,
@@ -79,7 +80,18 @@ object AnimeDefinitions {
         key = PrefName.IncludeAnimeList
     )
 
+    val defaultView = SettingDefinition(
+        id = "anime.default_view",
+        key = PrefName.AnimeDefaultView,
+        title = R.string.default_ep_view,
+        icon = R.drawable.ic_settings_anime,
+        type = SettingType.CHOICE,
+        page = SettingsPage.ANIME,
+        focusView = R.id.settingsEpList
+    )
+
     val all = listOf(
+        defaultView,
         playerSettings,
         defaultAnimeExtension,
         autoSelectServer,

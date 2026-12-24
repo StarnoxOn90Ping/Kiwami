@@ -5,6 +5,7 @@ import android.content.Context
 import nox.kiwami.R
 import nox.kiwami.settings.definition.SettingDefinition
 import nox.kiwami.settings.definition.SettingDefinitions
+import nox.kiwami.settings.definition.SettingsPage
 
 object SettingsRegistry {
 
@@ -30,7 +31,7 @@ object SettingsRegistry {
                 context.getString(it)
             },
             targetActivity = target,
-            highlightKey = resolvedTitle,
+            highlightKey = if (focusView == 0) resolvedTitle else id,
             isVisible = isAvailable(),
             aliases = when (id) {
                 DataDefinitions.purgeDownloads.id -> listOf(
@@ -41,7 +42,11 @@ object SettingsRegistry {
                 )
                 DataDefinitions.changeDownloadDirectory.id -> listOf(R.string.change_download_location)
                 DataDefinitions.selective.id -> listOf(R.string.backup_restore)
-                else -> emptyList()
+                else -> when (page) {
+                    SettingsPage.ANIME, SettingsPage.PLAYER -> listOf(R.string.anime)
+                    SettingsPage.MANGA -> listOf(R.string.manga)
+                    else -> emptyList()
+                }
             }.map { context.getString(it) }
         )
     }
@@ -57,6 +62,7 @@ object SettingsRegistry {
             val desc = setting.desc?.lowercase() ?: ""
             val category = setting.category.lowercase()
 
+            val path = setting.breadcrumbs.substringAfter(" > ", "").lowercase()
             var score = 0
             when {
                 title == trimmed -> score += 100
@@ -65,11 +71,12 @@ object SettingsRegistry {
                 title.contains(trimmed) -> score += 50
                 desc.contains(trimmed) -> score += 25
                 category.contains(trimmed) -> score += 15
+                path.contains(trimmed) -> score += 10
                 else -> {
                     val queryWords = trimmed.split(" ").filter { it.isNotBlank() }
                     var wordMatches = 0
                     for (word in queryWords) {
-                        if (title.contains(word) || desc.contains(word) || category.contains(word)) {
+                        if (title.contains(word) || desc.contains(word) || category.contains(word) || path.contains(word)) {
                             wordMatches++
                         }
                     }

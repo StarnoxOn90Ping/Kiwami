@@ -294,6 +294,12 @@ class PlayerSettingsActivity :
         }
 
         val resizeModes = arrayOf("Original", "Zoom", "Stretch")
+        fun showResizeMode(index: Int) {
+            binding.playerResizeMode.text = getString(
+                R.string.media_resize_value, resizeModes.getOrElse(index) { resizeModes.first() }
+            )
+        }
+        showResizeMode(PrefManager.getVal(PrefName.Resize))
         binding.playerResizeMode.setOnClickListener {
             customAlertDialog().apply {
                 setTitle(getString(R.string.default_resize_mode))
@@ -302,6 +308,7 @@ class PlayerSettingsActivity :
                     PrefManager.getVal<Int>(PrefName.Resize),
                 ) { count ->
                     PrefManager.setVal(PrefName.Resize, count)
+                    showResizeMode(count)
                 }
                 show()
             }
@@ -469,7 +476,7 @@ class PlayerSettingsActivity :
             )
         binding.videoSubLanguage.setOnClickListener {
             customAlertDialog().apply {
-                setTitle(getString(R.string.subtitle_langauge))
+                setTitle(getString(R.string.media_sub_language))
                 singleChoiceItems(
                     subLanguages,
                     PrefManager.getVal(PrefName.SubLanguage),
@@ -638,6 +645,7 @@ class PlayerSettingsActivity :
         PlayerSettingsPreview(binding) {
             speedsName.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: "1x"
         }.install(binding.playerSettingsContainer, binding.mediaOptions)
+        if (savedInstanceState == null) focusMediaSetting(binding.root, mediaSearchTarget())
     }
 
     private fun showColorPicker(

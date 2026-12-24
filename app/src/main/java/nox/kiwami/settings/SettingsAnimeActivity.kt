@@ -69,6 +69,7 @@ class SettingsAnimeActivity : AppCompatActivity() {
             }
             animeSettingsBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
             val highlightKey = intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY)
+            focusMediaSetting(binding.root, mediaSearchTarget())
             settingsRecyclerView.adapter = SettingsAdapter(
                 SettingRows.build(context, SettingsPage.ANIME) {
                     onClick(AnimeDefinitions.playerSettings) {

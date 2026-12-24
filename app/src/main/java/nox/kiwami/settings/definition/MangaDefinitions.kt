@@ -21,6 +21,7 @@ object MangaDefinitions {
         isAvailable = { PrefManager.getVal(PrefName.ExtensionsEnabled) },
         id = "manga.default_manga_extension",
         title = R.string.default_manga_extension,
+        key = PrefName.DefaultMangaSource,
         icon = R.drawable.ic_extension,
         type = SettingType.ACTION,
         page = SettingsPage.MANGA
@@ -36,7 +37,18 @@ object MangaDefinitions {
         key = PrefName.IncludeMangaList
     )
 
+    val defaultView = SettingDefinition(
+        id = "manga.default_view",
+        key = PrefName.MangaDefaultView,
+        title = R.string.default_chp_view,
+        icon = R.drawable.ic_settings_manga,
+        type = SettingType.CHOICE,
+        page = SettingsPage.MANGA,
+        focusView = R.id.settingsChpList
+    )
+
     val all = listOf(
+        defaultView,
         readerSettings,
         defaultMangaExtension,
         includeList

@@ -374,7 +374,9 @@ class ReaderSettingsActivity : AppCompatActivity() {
             if (isChecked) snackString(getString(R.string.very_bold))
         }
 
-
-        preview = ReaderSettingsPreview(binding, savedInstanceState?.getBoolean("novelTab") ?: false)
+        val target = mediaSearchTarget()
+        val novels = savedInstanceState?.getBoolean("novelTab") ?: (target?.category == R.string.novels)
+        preview = ReaderSettingsPreview(binding, novels)
+        if (savedInstanceState == null) focusMediaSetting(binding.root, target)
     }
 }

@@ -205,6 +205,7 @@ data class SettingDefinition(
     @StringRes val category: Int = page.category,
     val path: List<Int> = page.path,
     val target: Class<out Activity> = page.activity,
+    @androidx.annotation.IdRes val focusView: Int = 0,
     val isAvailable: () -> Boolean = { true }
 ) {
     val defaultValue: Any?
