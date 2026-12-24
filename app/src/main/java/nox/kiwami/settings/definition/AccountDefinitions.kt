@@ -34,7 +34,7 @@ object AccountDefinitions {
     val malSettings = SettingDefinition(
         id = "accounts.mal_settings",
         title = R.string.mal_settings,
-        desc = R.string.mal_settings_desc,
+        desc = R.string.sync_field_summary,
         icon = R.drawable.ic_mal_m,
         type = SettingType.LINK,
         page = SettingsPage.ACCOUNTS,

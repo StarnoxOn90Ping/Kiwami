@@ -116,6 +116,19 @@ object InterfaceDefinitions {
 
     val all = listOf(
         SettingDefinition(
+            id = "ui.image_sources", title = R.string.image_sources_enabled,
+            key = PrefName.ImageSourcesEnabled, type = SettingType.SWITCH, page = SettingsPage.UI,
+            icon = R.drawable.ic_round_image_24, focusView = R.id.imageSourcesEnabled
+        ),
+        SettingDefinition(
+            id = "ui.covers", title = R.string.image_priority_cover, type = SettingType.ACTION,
+            icon = R.drawable.ic_round_image_24, page = SettingsPage.UI, focusView = R.id.coverOrder
+        ),
+        SettingDefinition(
+            id = "ui.banners", title = R.string.image_priority_banner, type = SettingType.ACTION,
+            icon = R.drawable.ic_round_image_24, page = SettingsPage.UI, focusView = R.id.bannerOrder
+        ),
+        SettingDefinition(
             id = "ui.presets", title = R.string.settings_presets,
             desc = R.string.preset_description, icon = R.drawable.ic_settings_ui,
             type = SettingType.ACTION, page = SettingsPage.UI

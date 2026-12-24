@@ -4,6 +4,8 @@ import nox.kiwami.settings.reset.PageReset
 import nox.kiwami.settings.reset.ResetOption
 import nox.kiwami.settings.definition.SettingsPage
 import android.os.Bundle
+import nox.kiwami.media.images.CustomMediaImages
+import nox.kiwami.media.images.ImagePrioritySheet
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updateLayoutParams
@@ -66,6 +68,17 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
             ResetOption(PrefName.TrendingScroller, getString(R.string.trending_scroller)),
         ))
         with(binding) {
+            imageSourcesEnabled.isChecked = PrefManager.getVal(PrefName.ImageSourcesEnabled)
+            imageSourcesEnabled.setOnCheckedChangeListener { _, checked ->
+                PrefManager.setVal(PrefName.ImageSourcesEnabled, checked)
+            }
+            resets.bind(imageSourcesEnabled, PrefName.ImageSourcesEnabled)
+            coverOrder.setOnClickListener {
+                ImagePrioritySheet.newInstance(CustomMediaImages.Kind.COVER).show(supportFragmentManager, "image_priority")
+            }
+            bannerOrder.setOnClickListener {
+                ImagePrioritySheet.newInstance(CustomMediaImages.Kind.BANNER).show(supportFragmentManager, "image_priority")
+            }
             resets.bind(startupTab, PrefName.DefaultStartUpTab)
             resets.bind(uiSettingsHomeLayout, PrefName.HomeLayout)
             resets.bind(uiSettingsSmallView, PrefName.SmallView)

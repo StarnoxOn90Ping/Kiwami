@@ -189,9 +189,16 @@ object DataDefinitions {
         desc = R.string.settings_selective_desc
     )
 
+    val clearFetchedImages = SettingDefinition(
+        id = "data.clear_fetched_images", title = R.string.fetched_images_clear,
+        desc = R.string.fetched_images_desc, icon = R.drawable.ic_round_delete_24,
+        type = SettingType.ACTION, page = SettingsPage.DATA
+    )
+
     val all = listOf(
         downloadStorage,
         clearCache,
+        clearFetchedImages,
         downloadManagerSelect,
         parallel,
         downloadWifiOnly,

@@ -144,6 +144,44 @@
                 android:layout_marginEnd="16dp"
                 android:background="?android:attr/listDivider" />
 
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/imageSourcesEnabled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="60dp"
+                android:paddingHorizontal="24dp"
+                android:fontFamily="@font/poppins_bold"
+                android:text="@string/image_sources_enabled"
+                android:textAllCaps="false"
+                android:textColor="?attr/colorOnSurface"
+                android:textAlignment="viewStart" />
+
+            <Button
+                style="@style/Widget.Material3.Button.TextButton"
+                android:id="@+id/coverOrder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="60dp"
+                android:paddingHorizontal="24dp"
+                android:fontFamily="@font/poppins_bold"
+                android:text="@string/image_priority_cover"
+                android:textAllCaps="false"
+                android:textColor="?attr/colorOnSurface"
+                android:textAlignment="viewStart" />
+
+            <Button
+                style="@style/Widget.Material3.Button.TextButton"
+                android:id="@+id/bannerOrder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="60dp"
+                android:paddingHorizontal="24dp"
+                android:fontFamily="@font/poppins_bold"
+                android:text="@string/image_priority_banner"
+                android:textAllCaps="false"
+                android:textColor="?attr/colorOnSurface"
+                android:textAlignment="viewStart" />
+
             <Button
                 android:id="@+id/uiSettingsHomeLayout"
                 android:layout_width="match_parent"

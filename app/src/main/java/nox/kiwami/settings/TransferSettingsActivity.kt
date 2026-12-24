@@ -45,16 +45,6 @@ class TransferSettingsActivity : AppCompatActivity() {
         setupRecyclerView()
     }
 
-    private fun confirm(title: String, message: String, button: String, action: () -> Unit) {
-        customAlertDialog().apply {
-            setTitle(title)
-            setMessage(message)
-            setPosButton(button) { action() }
-            setNegButton("Cancel")
-            show()
-        }
-    }
-
     private fun setupRecyclerView() {
         val importWizard = Settings(
             type = 1,
@@ -74,37 +64,9 @@ class TransferSettingsActivity : AppCompatActivity() {
             isActivity = true
         )
 
-        val keepHistory = Settings(
-            type = 2,
-            name = "Keep sync history",
-            desc = "Record what each sync or import changes so it can be undone later. Costs one extra request per sync",
-            icon = R.drawable.ic_round_history_24,
-            isChecked = PrefManager.getVal(PrefName.MalHistoryEnabled),
-            switch = { isChecked, _ -> PrefManager.setVal(PrefName.MalHistoryEnabled, isChecked) }
-        )
-
-        val clearHistory = Settings(
-            type = 1,
-            name = "Clear sync history",
-            desc = "Forget every recorded change. Nothing on MyAnimeList changes",
-            icon = R.drawable.ic_round_delete_24,
-            onClick = {
-                confirm(
-                    "Clear sync history?",
-                    "You won't be able to undo past syncs afterwards.",
-                    "Clear"
-                ) {
-                    lifecycleScope.launch(Dispatchers.IO) {
-                        MalHistory.clear()
-                        withContext(Dispatchers.Main) { toast("History cleared") }
-                    }
-                }
-            }
-        )
-
         binding.transferSettingsRecyclerView.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
-            adapter = SettingsAdapter(arrayListOf(importWizard, historyItem, keepHistory, clearHistory))
+            adapter = SettingsAdapter(arrayListOf(importWizard, historyItem), this@TransferSettingsActivity.intent.getStringExtra(nox.kiwami.settings.search.SettingsSearchAdapter.EXTRA_HIGHLIGHT_KEY))
             setHasFixedSize(true)
         }
     }

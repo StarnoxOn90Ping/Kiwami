@@ -24,7 +24,25 @@ object LinkingDefinitions {
         category = R.string.settings
     )
 
+    private fun syncRow(id: String, title: Int, fields: Boolean = false) = SettingDefinition(
+        id = "linking.$id", title = title, icon = R.drawable.ic_mal_m,
+        type = SettingType.ACTION, page = SettingsPage.LINKING,
+        path = if (fields) SettingsPage.LINKING.path + R.string.sync_field_title else SettingsPage.LINKING.path,
+        target = if (fields) nox.kiwami.settings.MalSettingsActivity::class.java else SettingsPage.LINKING.activity,
+        isAvailable = AccountDefinitions.malSettings.isAvailable
+    )
+
     val all = listOf(
+        syncRow("fields", R.string.sync_field_title),
+        syncRow("keep_history", R.string.sync_history_keep),
+        syncRow("clear_history", R.string.sync_history_clear),
+        syncRow("field_status", R.string.sync_field_status, true),
+        syncRow("field_progress", R.string.sync_field_progress, true),
+        syncRow("field_score", R.string.sync_field_score, true),
+        syncRow("field_dates", R.string.sync_field_dates, true),
+        syncRow("field_repeat", R.string.sync_field_repeat, true),
+        syncRow("field_notes", R.string.sync_field_notes, true),
+
         linkingSettings,
         linkCenterTitle
     ) + listOf(

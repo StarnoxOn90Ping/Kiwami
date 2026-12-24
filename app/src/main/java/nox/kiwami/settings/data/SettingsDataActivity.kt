@@ -390,6 +390,20 @@ class SettingsDataActivity : AppCompatActivity() {
             onClick(DataDefinitions.downloadStorage) {
                 startActivity(Intent(context, DownloadStorageActivity::class.java))
             }
+            onClick(DataDefinitions.clearFetchedImages) {
+                this@SettingsDataActivity.customAlertDialog().apply {
+                    setTitle(R.string.fetched_images_clear)
+                    setMessage(R.string.fetched_images_confirm)
+                    setPosButton(R.string.ok) {
+                        lifecycleScope.launch {
+                            withContext(Dispatchers.IO) { nox.kiwami.media.images.ImageSources.clear() }
+                            toast(getString(R.string.fetched_images_done))
+                        }
+                    }
+                    setNegButton(R.string.cancel)
+                    show()
+                }
+            }
             onClick(DataDefinitions.clearCache) {
                 context.customAlertDialog().apply {
                     setTitle(R.string.clear_cache)

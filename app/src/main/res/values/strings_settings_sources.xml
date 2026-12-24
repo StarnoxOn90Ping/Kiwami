@@ -1,0 +1,17 @@
+<resources>
+    <string name="image_sources_enabled">Alternate image sources</string>
+    <string name="fetched_images_clear">Clear fetched images</string>
+    <string name="fetched_images_desc">Forget covers and banners found on other sites</string>
+    <string name="fetched_images_confirm">Kiwami will look up these images again when you open a title. Your custom images will stay in place.</string>
+    <string name="fetched_images_done">Fetched images cleared</string>
+    <string name="sync_field_title">MyAnimeList sync fields</string>
+    <string name="sync_field_summary">Choose which list changes to sync to MyAnimeList</string>
+    <string name="sync_history_keep">Keep sync history</string>
+    <string name="sync_history_clear">Clear sync history</string>
+    <string name="sync_field_status">Sync status</string>
+    <string name="sync_field_progress">Sync progress</string>
+    <string name="sync_field_score">Sync score</string>
+    <string name="sync_field_dates">Sync dates</string>
+    <string name="sync_field_repeat">Sync rewatch count</string>
+    <string name="sync_field_notes">Sync notes</string>
+</resources>

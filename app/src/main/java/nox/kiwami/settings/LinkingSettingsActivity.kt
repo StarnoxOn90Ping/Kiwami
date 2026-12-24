@@ -4,6 +4,8 @@ import nox.kiwami.settings.reset.PageReset
 import nox.kiwami.settings.definition.SettingsPage
 import nox.kiwami.settings.reset.ResetOption
 import android.content.Intent
+import nox.kiwami.connections.history.MalHistory
+import nox.kiwami.settings.definition.AccountDefinitions
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -253,10 +255,50 @@ class LinkingSettingsActivity : AppCompatActivity() {
             }
         )
 
+        val keepHistory = Settings(
+            type = 2,
+            name = getString(R.string.sync_history_keep),
+            desc = "Record what each sync or import changes so it can be undone later. Costs one extra request per sync",
+            icon = R.drawable.ic_round_history_24,
+            resetKey = PrefName.MalHistoryEnabled,
+            isChecked = PrefManager.getVal(PrefName.MalHistoryEnabled),
+            switch = { isChecked, _ -> PrefManager.setVal(PrefName.MalHistoryEnabled, isChecked) }
+        )
+
+        val clearHistory = Settings(
+            type = 1,
+            name = getString(R.string.sync_history_clear),
+            desc = "Forget every recorded change. Nothing on MyAnimeList changes",
+            icon = R.drawable.ic_round_delete_24,
+            onClick = {
+                confirm(
+                    "Clear sync history?",
+                    "You won't be able to undo past syncs afterwards.",
+                    "Clear"
+                ) {
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        MalHistory.clear()
+                        withContext(Dispatchers.Main) { toast("History cleared") }
+                    }
+                }
+            }
+        )
+
+        val fields = Settings(
+            type = 1, name = getString(R.string.sync_field_title),
+            desc = getString(R.string.sync_field_summary), icon = R.drawable.ic_mal_m,
+            onClick = { startActivity(Intent(this, MalSettingsActivity::class.java)) },
+            isActivity = true
+        )
         val list = arrayListOf(
             queueItem, linkCenter, strictness, recheck, autoCheck, showLight, wifiOnly,
             syncNow, retryFailed, clearQueue, resetLinks
         )
+        if (AccountDefinitions.malSettings.isAvailable()) {
+            list.add(2, fields)
+            list.add(list.indexOf(clearQueue), keepHistory)
+            list.add(list.indexOf(resetLinks), clearHistory)
+        }
 
         binding.linkingSettingsRecyclerView.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
