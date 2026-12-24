@@ -350,6 +350,8 @@ class NovelReadFragment : Fragment(),
         NovelReaderSession.parser = parser
 
         val intent = Intent(requireContext(), NovelReaderActivity::class.java)
+        intent.putExtra("novelTitleId", "media_${media.id}")
+        intent.putExtra("novelTitle", media.userPreferredName)
         ContinueTracker.markNovel(media)
         startActivity(intent)
     }

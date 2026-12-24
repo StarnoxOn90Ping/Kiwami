@@ -12,7 +12,6 @@ import nox.kiwami.R
 import nox.kiwami.databinding.BottomSheetCurrentNovelReaderSettingsBinding
 import nox.kiwami.settings.CurrentNovelReaderSettings
 import nox.kiwami.settings.CurrentReaderSettings
-import nox.kiwami.settings.saving.PrefManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,9 +36,22 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         val activity = requireActivity() as NovelReaderActivity
         val settings = activity.defaultSettings
+        binding.titleScope.text = getString(R.string.title_only, activity.settingsTitle)
+        binding.titleRestore.setOnClickListener {
+            val confirm = nox.kiwami.settings.presets.OptionsSheet(activity, getString(R.string.title_restore_confirm))
+            confirm.action(R.string.title_restore, true) {
+                binding.root.clearFocus()
+                confirm.close()
+                activity.restoreTitleOptions()
+                dismiss()
+            }
+            confirm.action(R.string.cancel) { confirm.close() }
+            confirm.show()
+        }
         val themeLabels = activity.themes.map { it.name }
         binding.themeSelect.adapter =
             NoPaddingArrayAdapter(activity, R.layout.item_dropdown, themeLabels)
+        binding.themeSelect.setSelection(themeLabels.indexOf(settings.currentThemeName).coerceAtLeast(0), false)
         var initialThemeSet = true
         var themeDebounceJob: Job? = null
         binding.themeSelect.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -80,7 +92,7 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
         )
         binding.fontSelect.adapter =
             NoPaddingArrayAdapter(activity, R.layout.item_dropdown, fontLabels)
-        val currentFont = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_FAMILY, "Default")
+        val currentFont = activity.typography.family
         val fontIndex = fontLabels.indexOf(currentFont).coerceAtLeast(0)
         binding.fontSelect.setSelection(fontIndex, false)
 
@@ -93,9 +105,10 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
                 id: Long
             ) {
                 val newFont = fontLabels.getOrNull(position) ?: return
-                val savedFont = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_FAMILY, "Default")
+                val savedFont = activity.typography.family
                 if (newFont != savedFont) {
-                    PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_FONT_FAMILY, newFont)
+                    activity.typography.family = newFont
+                    activity.saveTitleOptions()
                     fontDebounceJob?.cancel()
                     fontDebounceJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
                         delay(100)
@@ -107,28 +120,38 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
-        val currentFontSize = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_SIZE_PX, 100)
+        val currentFontSize = activity.typography.size
+        fun preview(size: Int) {
+            binding.titleFontPreview.textSize = 16f * size / 100f
+        }
+        preview(currentFontSize)
         binding.fontSize.setText(currentFontSize.toString())
         binding.fontSize.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
+            if (!hasFocus && _binding != null) {
                 val value = binding.fontSize.text.toString().toIntOrNull() ?: 100
                 val clamped = value.coerceIn(50, 300)
-                PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_FONT_SIZE_PX, clamped)
+                activity.typography.size = clamped
+                activity.saveTitleOptions()
+                preview(clamped)
                 binding.fontSize.setText(clamped.toString())
                 activity.applySettings()
             }
         }
         binding.incrementFontSize.setOnClickListener {
             val value = binding.fontSize.text.toString().toIntOrNull() ?: 100
-            val newValue = (value + 5).coerceAtMost(300)
-            PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_FONT_SIZE_PX, newValue)
+            val newValue = value.coerceIn(50, 300).plus(5).coerceAtMost(300)
+            activity.typography.size = newValue
+            activity.saveTitleOptions()
+            preview(newValue)
             binding.fontSize.setText(newValue.toString())
             activity.applySettings()
         }
         binding.decrementFontSize.setOnClickListener {
             val value = binding.fontSize.text.toString().toIntOrNull() ?: 100
-            val newValue = (value - 5).coerceAtLeast(50)
-            PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_FONT_SIZE_PX, newValue)
+            val newValue = value.coerceIn(50, 300).minus(5).coerceAtLeast(50)
+            activity.typography.size = newValue
+            activity.saveTitleOptions()
+            preview(newValue)
             binding.fontSize.setText(newValue.toString())
             activity.applySettings()
         }
@@ -139,10 +162,11 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             activity.applySettings()
         }
 
-        val isBoldFont = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_BOLD_FONT, false)
+        val isBoldFont = activity.typography.bold
         binding.boldFont.isChecked = isBoldFont
         binding.boldFont.setOnCheckedChangeListener { _, isChecked ->
-            PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_BOLD_FONT, isChecked)
+            activity.typography.bold = isChecked
+            activity.saveTitleOptions()
             activity.applySettings()
         }
         val layoutList = listOf(
@@ -190,7 +214,7 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
 
         binding.lineHeight.setText(settings.lineHeight.toString())
         binding.lineHeight.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
+            if (!hasFocus && _binding != null) {
                 val value = binding.lineHeight.text.toString().toFloatOrNull() ?: 1.4f
                 settings.lineHeight = value
                 binding.lineHeight.setText(value.toString())
@@ -216,7 +240,7 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
 
         binding.margin.setText(settings.margin.toString())
         binding.margin.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
+            if (!hasFocus && _binding != null) {
                 val value = binding.margin.text.toString().toFloatOrNull() ?: 0.06f
                 settings.margin = value
                 binding.margin.setText(value.toString())
@@ -246,7 +270,7 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
 
         binding.maxInlineSize.setText(settings.maxInlineSize.toString())
         binding.maxInlineSize.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
+            if (!hasFocus && _binding != null) {
                 val value = binding.maxInlineSize.text.toString().toIntOrNull() ?: 720
                 settings.maxInlineSize = value
                 binding.maxInlineSize.setText(value.toString())
@@ -270,7 +294,7 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
 
         binding.maxBlockSize.setText(settings.maxBlockSize.toString())
         binding.maxBlockSize.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
+            if (!hasFocus && _binding != null) {
                 val value = binding.maxBlockSize.text.toString().toIntOrNull() ?: 720
                 settings.maxBlockSize = value
                 binding.maxBlockSize.setText(value.toString())
@@ -310,10 +334,11 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             activity.applySettings()
         }
 
-        val autoScrollEnabled = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL, false)
+        val autoScrollEnabled = activity.typography.scrolling
         binding.autoScrollSwitch.isChecked = autoScrollEnabled
         binding.autoScrollSwitch.setOnCheckedChangeListener { _, isChecked ->
-            PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL, isChecked)
+            activity.typography.scrolling = isChecked
+            activity.saveTitleOptions()
             if (isChecked && settings.layout == CurrentNovelReaderSettings.Layouts.PAGED) {
                 settings.layout = CurrentNovelReaderSettings.Layouts.SCROLLED
                 binding.layoutText.text = settings.layout.string
@@ -324,12 +349,13 @@ class NovelReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             activity.applySettings()
         }
 
-        val autoScrollSpeed = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL_SPEED, 3f).toFloat()
+        val autoScrollSpeed = activity.typography.speed.toFloat()
         binding.autoScrollSpeedSlider.value = autoScrollSpeed.coerceIn(0.5f, 10f)
         binding.autoScrollSpeedText.text = "${autoScrollSpeed}x"
         binding.autoScrollSpeedSlider.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
-                PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL_SPEED, value)
+                activity.typography.speed = value
+                activity.saveTitleOptions()
                 binding.autoScrollSpeedText.text = "${value}x"
                 activity.autoScroll.speed = value
             }

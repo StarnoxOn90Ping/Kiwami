@@ -2,6 +2,7 @@ package nox.kiwami.media.novel.novelreader
 
 import android.animation.ObjectAnimator
 import android.content.Context
+import nox.kiwami.settings.presets.TitleOptions
 import android.content.pm.ActivityInfo
 import android.graphics.Color as AndroidColor
 import android.net.Uri
@@ -39,7 +40,7 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.themes.ThemeManager
-import nox.kiwami.tryWith
+import nox.kiwami.settings.presets.NovelTypography
 import nox.kiwami.util.Logger
 import com.google.android.material.slider.Slider
 import kotlinx.coroutines.Dispatchers
@@ -96,9 +97,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.properties.Delegates
@@ -197,6 +196,23 @@ class NovelReaderActivity : AppCompatActivity() {
     val themes = novelReaderThemes()
 
     var defaultSettings = CurrentNovelReaderSettings()
+    private var titleOptions: TitleOptions? = null
+    private var baseSettings = CurrentNovelReaderSettings()
+    private var baseFont = NovelTypography()
+    internal var typography = baseFont.copy()
+    internal val settingsTitle get() = intent.getStringExtra("novelTitle")
+        ?: binding.novelReaderTitle.text.toString()
+
+    internal fun saveTitleOptions() {
+        titleOptions?.novel(false, defaultSettings, baseSettings, typography, baseFont)
+    }
+
+    internal fun restoreTitleOptions() {
+        defaultSettings = baseSettings.copy()
+        typography = baseFont.copy()
+        saveTitleOptions()
+        applySettings()
+    }
 
     override fun onAttachedToWindow() {
         checkNotch()
@@ -285,14 +301,16 @@ class NovelReaderActivity : AppCompatActivity() {
         binding.autoScrollSpeedUp.setOnClickListener {
             val newSpeed = (autoScroll.speed + 0.5f).coerceAtMost(10f)
             autoScroll.speed = newSpeed
-            PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL_SPEED, newSpeed)
+            typography.speed = newSpeed
+            saveTitleOptions()
             snackString("${newSpeed}x")
         }
 
         binding.autoScrollSpeedDown.setOnClickListener {
             val newSpeed = (autoScroll.speed - 0.5f).coerceAtLeast(0.5f)
             autoScroll.speed = newSpeed
-            PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL_SPEED, newSpeed)
+            typography.speed = newSpeed
+            saveTitleOptions()
             snackString("${newSpeed}x")
         }
 
@@ -528,7 +546,21 @@ class NovelReaderActivity : AppCompatActivity() {
             runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull()
         }
 
-        defaultSettings = loadReaderSettings("${sanitizedBookId}_current_settings") ?: defaultSettings
+        val titleId = intent.getStringExtra("novelTitleId") ?: "book_$bookId"
+        baseSettings = CurrentNovelReaderSettings()
+        baseFont = NovelTypography()
+        typography = baseFont.copy()
+        defaultSettings = baseSettings.copy()
+        titleOptions = TitleOptions(this, "novel", titleId).also { options ->
+            if (options.exists) {
+                options.novel(true, defaultSettings, baseSettings, typography, baseFont)
+            } else {
+                loadReaderSettings<CurrentNovelReaderSettings>("${sanitizedBookId}_current_settings")?.let {
+                    defaultSettings = it
+                    options.novel(false, it, baseSettings, typography, baseFont)
+                }
+            }
+        }
 
         val isPdf = pub.conformsTo(Publication.Profile.PDF)
         if (isPdf) {
@@ -769,7 +801,7 @@ class NovelReaderActivity : AppCompatActivity() {
                 }
             }
 
-            val currentFont = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_FAMILY, "Default")
+            val currentFont = typography.family
             applyFontDirectlyToWebView(fontName = currentFont)
 
             val rawProgression = locator.locations.totalProgression
@@ -999,7 +1031,7 @@ class NovelReaderActivity : AppCompatActivity() {
     fun applySettings() {
         applySettingsJob?.cancel()
         applySettingsJob = scope.launch(Dispatchers.Main) {
-            saveReaderSettings("${sanitizedBookId}_current_settings", defaultSettings)
+            saveTitleOptions()
             hideBars()
 
             if (defaultSettings.keepScreenOn) {
@@ -1013,7 +1045,7 @@ class NovelReaderActivity : AppCompatActivity() {
                 else -> ActivityInfo.SCREEN_ORIENTATION_USER
             }
 
-            val fontName = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_FAMILY, "Default")
+            val fontName = typography.family
             epubNavigator?.submitPreferences(buildEpubPreferences())
             applyFontDirectlyToWebView(fontName = fontName)
             pdfNavigator?.submitPreferences(
@@ -1027,8 +1059,8 @@ class NovelReaderActivity : AppCompatActivity() {
     }
 
     private fun applyFontDirectlyToWebView(targetWv: WebView? = null, fontName: String? = null) {
-        val effectiveFont = fontName ?: PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_FAMILY, "Default")
-        val isBold = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_BOLD_FONT, false)
+        val effectiveFont = fontName ?: typography.family
+        val isBold = typography.bold
         val webViews = if (targetWv != null) listOf(targetWv) else findAllWebViews(binding.novelReaderFragmentContainer)
         if (webViews.isEmpty()) return
 
@@ -1125,7 +1157,7 @@ class NovelReaderActivity : AppCompatActivity() {
 
         val readiumTheme = if (useDark || isOled) ReadiumTheme.DARK else ReadiumTheme.LIGHT
 
-        val fontSizePx = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_SIZE_PX, 100)
+        val fontSizePx = typography.size
         val fontSizeMultiplier = (fontSizePx / 100.0).coerceIn(0.5, 3.0)
 
         val textAlignInt = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_TEXT_ALIGN, 0)
@@ -1148,7 +1180,7 @@ class NovelReaderActivity : AppCompatActivity() {
         val wordSpacingPx = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_WORD_SPACING_PX, 0).toDouble()
         val paraSpacingPx = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_PARAGRAPH_SPACING_PX, 0).toDouble()
 
-        val fontName = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_FONT_FAMILY, "Default")
+        val fontName = typography.family
         val hasPoppinsAssets = runCatching {
             assets.open("fonts/poppins.ttf").use { }
             assets.open("fonts/poppins_bold.ttf").use { }
@@ -1168,7 +1200,7 @@ class NovelReaderActivity : AppCompatActivity() {
             else -> FontFamily(fontName)
         }
 
-        val isBold = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_BOLD_FONT, false)
+        val isBold = typography.bold
 
         val marginFactor = when {
             defaultSettings.margin in 0.001f..0.4f -> (defaultSettings.margin / 0.06).toDouble().coerceIn(0.2, 4.0)
@@ -1203,7 +1235,8 @@ class NovelReaderActivity : AppCompatActivity() {
                 binding.autoScrollPlayPause.setImageResource(R.drawable.ic_round_play_arrow_24)
             } else {
                 binding.novelReaderAutoScrollPlayBar.visibility = View.GONE
-                PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL, false)
+                typography.scrolling = false
+                saveTitleOptions()
             }
         } else {
             startAutoScroll()
@@ -1322,17 +1355,16 @@ class NovelReaderActivity : AppCompatActivity() {
             autoScroll.start()
             binding.novelReaderAutoScrollPlayBar.visibility = View.VISIBLE
             binding.autoScrollPlayPause.setImageResource(R.drawable.ic_round_pause_24)
-            PrefManager.setCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL, true)
+            typography.scrolling = true
+            saveTitleOptions()
         } else {
             snackString("Cannot start auto-scroll")
         }
     }
 
     fun applyExtraSettings() {
-        autoScroll.speed = PrefManager.getCustomVal(
-            ExtraNovelReaderPrefs.PREF_AUTO_SCROLL_SPEED, 3f
-        ).toFloat()
-        val autoScrollEnabled = PrefManager.getCustomVal(ExtraNovelReaderPrefs.PREF_AUTO_SCROLL, false)
+        autoScroll.speed = typography.speed.toFloat()
+        val autoScrollEnabled = typography.scrolling
         if (autoScrollEnabled) {
             val wv = findActiveWebView(binding.novelReaderFragmentContainer)
             if (wv != null) {
@@ -1616,18 +1648,6 @@ class NovelReaderActivity : AppCompatActivity() {
         return null
     }
 
-    private fun saveReaderSettings(fileName: String, data: Any?, context: Context? = null) {
-        tryWith {
-            val a = context ?: currContext()
-            if (a != null) {
-                val fos: FileOutputStream = a.openFileOutput(fileName, Context.MODE_PRIVATE)
-                val os = ObjectOutputStream(fos)
-                os.writeObject(data)
-                os.close()
-                fos.close()
-            }
-        }
-    }
 
     private fun hideBars() {
         if (!PrefManager.getVal<Boolean>(PrefName.ShowSystemBars)) {
