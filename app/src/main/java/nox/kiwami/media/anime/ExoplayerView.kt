@@ -125,6 +125,55 @@ import nox.kiwami.plainHttpClient
 @SuppressLint("ClickableViewAccessibility")
 class ExoplayerView : AppCompatActivity(), Player.Listener {
 
+    private val speedOptions by lazy {
+        nox.kiwami.settings.presets.TitleOptions(this, "anime", media.id.toString())
+    }
+
+    private fun speedChoices() = if (PrefManager.getVal(PrefName.CursedSpeeds)) {
+            arrayOf(1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f, 5f, 10f, 25f, 50f)
+        } else {
+            arrayOf(0.25f, 0.33f, 0.5f, 0.66f, 0.75f, 1f, 1.15f, 1.25f, 1.33f, 1.5f, 1.66f, 1.75f, 2f)
+        }
+
+    private fun defaultSpeed(speeds: Array<Float>) =
+        speeds.getOrNull(PrefManager.getVal<Int>(PrefName.DefaultSpeed)) ?: 1f
+
+    private fun titleSpeed(speeds: Array<Float>): Float? {
+        if (speedOptions.exists) return speedOptions.speed
+        val legacy = PrefManager.getCustomVal("${media.id}_speed", -1)
+        return speeds.getOrNull(legacy)
+    }
+
+    private fun showTitleSpeed() {
+        val speeds = speedChoices()
+        val fallback = defaultSpeed(speeds)
+        val selected = titleSpeed(speeds)
+        val choices = listOf<Float?>(null) + (speeds.toList() + listOfNotNull(selected)).distinct().sorted()
+        val sheet = nox.kiwami.settings.presets.OptionsSheet(this, getString(R.string.speed))
+        sheet.label(getString(R.string.title_only, media.userPreferredName))
+        val group = android.widget.RadioGroup(this)
+        choices.forEach { speed ->
+            val button = android.widget.RadioButton(this).apply {
+                id = android.view.View.generateViewId()
+                text = if (speed == null) getString(R.string.title_follow, "$fallback×") else "$speed×"
+            }
+            group.addView(button)
+            if (speed == selected) group.check(button.id)
+        }
+        sheet.add(group)
+        sheet.action(R.string.apply, true) {
+            val index = group.indexOfChild(group.findViewById<android.view.View>(group.checkedRadioButtonId))
+            val value = choices.getOrNull(index)
+            if (speedOptions.saveSpeed(value)) {
+                playerManager.exoPlayer?.playbackParameters = PlaybackParameters(value ?: fallback)
+                sheet.close()
+            }
+        }
+        sheet.onDismiss { hideSystemBarsExtendView() }
+        sheet.show()
+    }
+
+
     private val resumeWindow = "resumeWindow"
     private val resumePosition = "resumePosition"
     private val playerFullscreen = "playerFullscreen"
@@ -788,29 +837,7 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
             onChangeSettings.launch(intent)
         }
 
-        val speeds = if (PrefManager.getVal(PrefName.CursedSpeeds)) {
-            arrayOf(1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f, 5f, 10f, 25f, 50f)
-        } else {
-            arrayOf(0.25f, 0.33f, 0.5f, 0.66f, 0.75f, 1f, 1.15f, 1.25f, 1.33f, 1.5f, 1.66f, 1.75f, 2f)
-        }
-        val speedsName = speeds.map { "${it}x" }.toTypedArray()
-        val savedIndex = PrefManager.getCustomVal("${media.id}_speed", PrefManager.getVal<Int>(PrefName.DefaultSpeed))
-        var curSpeed = savedIndex.coerceIn(0, speeds.size - 1)
-
-        exoSpeed.setOnClickListener {
-            customAlertDialog().apply {
-                setTitle(R.string.speed)
-                singleChoiceItems(speedsName, curSpeed) { i ->
-                    PrefManager.setCustomVal("${media.id}_speed", i)
-                    val speed = speeds.getOrNull(i) ?: 1f
-                    curSpeed = i
-                    playerManager.exoPlayer?.playbackParameters = PlaybackParameters(speed)
-                    hideSystemBarsExtendView()
-                }
-                setOnCancelListener { hideSystemBarsExtendView() }
-                show()
-            }
-        }
+        exoSpeed.setOnClickListener { showTitleSpeed() }
 
         if (PrefManager.getVal(PrefName.AutoPlay)) {
             val touchHandler = Handler(Looper.getMainLooper())
@@ -1234,14 +1261,8 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
             playbackPosition
         }
 
-        val speeds = if (PrefManager.getVal(PrefName.CursedSpeeds)) {
-            arrayOf(1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f, 5f, 10f, 25f, 50f)
-        } else {
-            arrayOf(0.25f, 0.33f, 0.5f, 0.66f, 0.75f, 1f, 1.15f, 1.25f, 1.33f, 1.5f, 1.66f, 1.75f, 2f)
-        }
-        val savedSpeedIndex = PrefManager.getCustomVal("${media.id}_speed", PrefManager.getVal<Int>(PrefName.DefaultSpeed))
-            .coerceIn(0, speeds.size - 1)
-        val currentSpeed = speeds[savedSpeedIndex]
+        val speeds = speedChoices()
+        val currentSpeed = titleSpeed(speeds) ?: defaultSpeed(speeds)
 
         val exo = playerManager.buildExoplayer(
             savedPosition,
