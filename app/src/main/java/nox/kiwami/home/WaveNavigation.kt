@@ -39,16 +39,21 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
     private val halo = RadialGradient(0f, 0f, 36f * density,
         ColorUtils.setAlphaComponent(accent, 46), ColorUtils.setAlphaComponent(accent, 0),
         Shader.TileMode.CLAMP)
+    private val rim = Path()
+    private var frontShade: Shader? = null
+    private var rearShade: Shader? = null
     private val front = Path()
     private val back = Path()
     private val weights = FloatArray(3)
     private var lift = 0f
     private val shapes = listOf(
-        "M5 6H19Q22 6 22 9V17Q22 20 19 20H5Q2 20 2 17V9Q2 6 5 6Z",
+        "M3 9Q3 7 5 7H19Q21 7 21 9V18Q21 20 19 20H5Q3 20 3 18Z",
         "M3 11Q3 10 4 9L11 3Q12 2 13 3L20 9Q21 10 21 11V20Q21 21 20 21H15V15H9V21H4Q3 21 3 20Z",
-        "M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6Z"
+        "M5 6Q5 4 7 4H19V20H7Q5 20 5 18Z"
     ).map { requireNotNull(PathParser.createPathFromPathData(it)) }
-    private val detail = requireNotNull(PathParser.createPathFromPathData("M10 10L15 13L10 16Z"))
+    private val settingsIcons = listOf(R.drawable.ic_settings_anime, R.drawable.ic_settings_manga).map {
+        requireNotNull(context.getDrawable(it)).mutate().apply { setBounds(0, 0, 96, 96) }
+    }
     private val glint = LinearGradient(-7f, 0f, 7f, 5f,
         intArrayOf(ColorUtils.setAlphaComponent(ink, 0), ColorUtils.blendARGB(ink, surface, 0.05f),
             ColorUtils.setAlphaComponent(ink, 0)), null, Shader.TileMode.CLAMP)
@@ -86,12 +91,27 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val radius = min(30f * density, w * 0.08f)
-        val corners = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-        back.rewind()
-        back.addRoundRect(w * 0.04f, 0f, w * 0.96f, h.toFloat(), corners, Path.Direction.CW)
-        front.rewind()
-        front.addRoundRect(0f, paddingTop.toFloat(), w.toFloat(), h.toFloat(), corners, Path.Direction.CW)
+        val radius = min(44f * density, w * 0.11f)
+        val right = w.toFloat()
+        val top = paddingTop.toFloat()
+        rim.rewind()
+        rim.moveTo(0f, radius)
+        rim.quadTo(0f, 0f, radius, 0f)
+        rim.lineTo(right - radius, 0f)
+        rim.quadTo(right, 0f, right, radius)
+        back.set(rim)
+        back.lineTo(right, h.toFloat())
+        back.lineTo(0f, h.toFloat())
+        back.close()
+        rim.offset(0f, top)
+        front.set(rim)
+        front.lineTo(right, h.toFloat())
+        front.lineTo(0f, h.toFloat())
+        front.close()
+        rearShade = LinearGradient(0f, 0f, 0f, top + radius,
+            ColorUtils.blendARGB(rear, ink, 0.08f), base, Shader.TileMode.CLAMP)
+        frontShade = LinearGradient(0f, top, 0f, h.toFloat(),
+            base, ColorUtils.blendARGB(base, surface, 0.55f), Shader.TileMode.CLAMP)
     }
 
     fun initialize(index: Int, disconnected: Boolean) {
@@ -218,19 +238,22 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         val cx = slot(position)
         val cy = (paddingTop + height) / 2f
         paint.style = Paint.Style.FILL
-        paint.color = rear
+        paint.alpha = 255
+        paint.shader = rearShade
         canvas.drawPath(back, paint)
+        paint.shader = null
         paint.color = accent
-        val half = min(24f * density, width * 0.065f)
+        val half = min(14f * density, width * 0.035f)
         val mid = paddingTop / 2f
-        canvas.drawRoundRect(width / 2f - half, mid - 2f * density,
-            width / 2f + half, mid + 2f * density, density * 2f, density * 2f, paint)
-        paint.color = base
+        canvas.drawRoundRect(width / 2f - half, mid - 1.5f * density,
+            width / 2f + half, mid + 1.5f * density, density * 2f, density * 2f, paint)
+        paint.shader = frontShade
         canvas.drawPath(front, paint)
+        paint.shader = null
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = density
-        paint.color = ColorUtils.setAlphaComponent(ink, 24)
-        canvas.drawPath(front, paint)
+        paint.color = ColorUtils.setAlphaComponent(ink, 42)
+        canvas.drawPath(rim, paint)
         paint.style = Paint.Style.FILL
         canvas.save()
         canvas.clipPath(front)
@@ -248,7 +271,7 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
             val bounce = if (i == current) lift else 0f
             canvas.save()
             canvas.translate(slot(i.toFloat()), cy - (2f * active + 2f * bounce) * density)
-            val scale = density * (1f + 0.07f * active + 0.09f * bounce)
+            val scale = density * (26f / 24f) * (1f + 0.07f * active + 0.09f * bounce)
             canvas.scale(scale, scale)
             canvas.translate(-12f, -12f)
             val shape = shapes[i]
@@ -262,22 +285,26 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
                 canvas.drawPath(shape, paint)
                 paint.shader = null
             }
+            val tint = ColorUtils.blendARGB(muted, accent, active)
+            val opacity = (255 * iconOpacity).toInt()
             paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 1.75f
-            paint.color = ColorUtils.setAlphaComponent(ColorUtils.blendARGB(muted, accent, active),
-                (255 * iconOpacity).toInt())
-            canvas.drawPath(shape, paint)
-            if (i == 0) {
-                canvas.drawLine(8f, 2f, 12f, 6f, paint)
-                canvas.drawLine(16f, 2f, 12f, 6f, paint)
-                canvas.drawLine(6f, 20f, 5f, 22f, paint)
-                canvas.drawLine(18f, 20f, 19f, 22f, paint)
-            }
-            paint.color = ColorUtils.setAlphaComponent(ColorUtils.blendARGB(muted, base, active),
-                (255 * iconOpacity).toInt())
-            if (i == 0) canvas.drawPath(detail, paint)
-            if (i == 2) {
-                canvas.drawLine(12f, 6f, 12f, 20f, paint)
+            paint.strokeWidth = 1.8f
+            if (i == 1) {
+                paint.color = ColorUtils.setAlphaComponent(tint, opacity)
+                canvas.drawPath(shape, paint)
+            } else {
+                val icon = settingsIcons[i / 2]
+                icon.setTint(tint)
+                icon.alpha = opacity
+                canvas.save()
+                canvas.scale(0.25f, 0.25f)
+                icon.draw(canvas)
+                canvas.restore()
+                if (i == 2 && active > 0f) {
+                    paint.color = ColorUtils.setAlphaComponent(base, (opacity * active).toInt())
+                    canvas.drawLine(9f, 8f, 15f, 8f, paint)
+                    canvas.drawLine(7f, 16f, 18f, 16f, paint)
+                }
             }
             canvas.restore()
         }
