@@ -20,6 +20,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.PathParser
 import com.google.android.material.color.MaterialColors
 import nox.kiwami.R
+import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.min
 
