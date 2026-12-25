@@ -114,7 +114,7 @@ class MangaPageAdapter : RecyclerView.Adapter<MangaPageAdapter.MangaPageViewHold
     fun updateTrending(adaptor: MediaAdaptor) {
         trendingBinding.trendingProgressBar.visibility = View.GONE
         trendingBinding.trendingViewPager.adapter = adaptor
-        val dotCount = adaptor.itemCount
+        val dotCount = adaptor.mediaCount
         trendingBinding.trendingDots.setCount(dotCount)
         trendingBinding.trendingViewPager.offscreenPageLimit = 1
         trendingBinding.trendingViewPager.getChildAt(0).overScrollMode =
@@ -128,6 +128,20 @@ class MangaPageAdapter : RecyclerView.Adapter<MangaPageAdapter.MangaPageViewHold
         pageCallback?.let { trendingBinding.trendingViewPager.unregisterOnPageChangeCallback(it) }
         playbackCallback?.let { trendingBinding.trendingViewPager.unregisterOnPageChangeCallback(it) }
         val newPageCallback = object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrollStateChanged(state: Int) {
+                if (state != ViewPager2.SCROLL_STATE_IDLE || dotCount < 2) return
+                val pager = trendingBinding.trendingViewPager
+                val page = pager.currentItem
+                if (page in dotCount until 4 * dotCount) return
+                pager.post {
+                    if (pager.adapter === adaptor && pager.currentItem == page &&
+                        pager.scrollState == ViewPager2.SCROLL_STATE_IDLE && !pager.isFakeDragging
+                    ) {
+                        pager.setCurrentItem(2 * dotCount + page % dotCount, false)
+                    }
+                }
+            }
+
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
                 if (dotCount > 0) trendingBinding.trendingDots.select(position % dotCount)
@@ -141,6 +155,7 @@ class MangaPageAdapter : RecyclerView.Adapter<MangaPageAdapter.MangaPageViewHold
         val newPlaybackCallback = TrendingPlaybackCallback(trendingBinding.trendingViewPager)
         playbackCallback = newPlaybackCallback
         trendingBinding.trendingViewPager.registerOnPageChangeCallback(newPlaybackCallback)
+        if (dotCount > 1) trendingBinding.trendingViewPager.setCurrentItem(2 * dotCount, false)
         trendingBinding.trendingViewPager.post {
             trendingBinding.trendingViewPager.syncBannerPlayback(trendingBinding.trendingViewPager.currentItem, false)
         }

@@ -106,7 +106,7 @@ class MediaAdaptor(
                 val vh = holder as MediaViewHolder
                 val b = vh.binding
                 setAnimation(activity, b.root)
-                val media = mediaList?.getOrNull(position)
+                val media = mediaAt(position)
                 if (media != null) {
                     if (media.id < 0) {
                         if (vh.skeleton != true) {
@@ -183,7 +183,7 @@ class MediaAdaptor(
             1 -> {
                 val b = (holder as MediaLargeViewHolder).binding
                 setAnimation(activity, b.root)
-                val media = mediaList?.get(position)
+                val media = mediaAt(position)
                 if (media != null) {
                     b.itemCompactImage.loadImage(media.cover)
                     blurImage(b.itemCompactBanner, media.banner ?: media.cover)
@@ -210,18 +210,12 @@ class MediaAdaptor(
                         b.itemTotal.text = itemTotal
                         b.itemCompactTotal.text = "${media.manga.totalChapters ?: "??"}"
                     }
-                    if (position == mediaList.size - 2 && viewPager != null) viewPager.post {
-                        val start = mediaList.size
-                        mediaList.addAll(mediaList)
-                        val end = mediaList.size - start
-                        notifyItemRangeInserted(start, end)
-                    }
                 }
             }
 
             2 -> {
                 val b = (holder as MediaPageViewHolder).binding
-                val media = mediaList?.get(position)
+                val media = mediaAt(position)
                 if (media != null) {
 
                     val bannerAnimations: Boolean = PrefManager.getVal(PrefName.BannerAnimations)
@@ -251,18 +245,12 @@ class MediaAdaptor(
                         b.itemCompactCover,
                         b.itemCompactGenreChips
                     )
-                    @SuppressLint("NotifyDataSetChanged")
-                    if (position == mediaList.size - 2 && viewPager != null) viewPager.post {
-                        val size = mediaList.size
-                        mediaList.addAll(mediaList)
-                        notifyItemRangeInserted(size - 1, mediaList.size)
-                    }
                 }
             }
 
             3 -> {
                 val b = (holder as MediaPageSmallViewHolder).binding
-                val media = mediaList?.get(position)
+                val media = mediaAt(position)
                 if (media != null) {
                     val bannerAnimations: Boolean = PrefManager.getVal(PrefName.BannerAnimations)
                     if (bannerAnimations)
@@ -291,12 +279,6 @@ class MediaAdaptor(
                         b.itemCompactCover,
                         b.itemCompactGenreChips
                     )
-                    @SuppressLint("NotifyDataSetChanged")
-                    if (position == mediaList.size - 2 && viewPager != null) viewPager.post {
-                        val size = mediaList.size
-                        mediaList.addAll(mediaList)
-                        notifyItemRangeInserted(size - 1, mediaList.size)
-                    }
                 }
             }
         }
@@ -464,7 +446,18 @@ class MediaAdaptor(
             .trim()
     }
 
-    override fun getItemCount() = mediaList!!.size
+    val mediaCount: Int get() = mediaList?.size ?: 0
+
+    override fun getItemCount(): Int {
+        val count = mediaCount
+        return if (viewPager != null && count > 1) count * 5 else count
+    }
+
+    private fun mediaAt(position: Int): Media? {
+        val count = mediaCount
+        if (count == 0 || position !in 0 until itemCount) return null
+        return mediaList?.getOrNull(position % count)
+    }
 
     override fun getItemViewType(position: Int): Int {
         return type
@@ -492,7 +485,7 @@ class MediaAdaptor(
                 val currentAdapter = bindingAdapter as? MediaAdaptor ?: this@MediaAdaptor
                 val pos = bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return@setSafeOnClickListener
-                val media = currentAdapter.mediaList?.getOrNull(pos)
+                val media = currentAdapter.mediaAt(pos)
                 if (media == null || media.id < 0) return@setSafeOnClickListener
                 currentAdapter.clicked(
                     pos,
@@ -514,7 +507,7 @@ class MediaAdaptor(
                 val currentAdapter = bindingAdapter as? MediaAdaptor ?: this@MediaAdaptor
                 val pos = bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return@setSafeOnClickListener
-                val media = currentAdapter.mediaList?.getOrNull(pos)
+                val media = currentAdapter.mediaAt(pos)
                 if (media == null || media.id < 0) return@setSafeOnClickListener
                 currentAdapter.clicked(
                     pos,
@@ -557,7 +550,7 @@ class MediaAdaptor(
         val currentAdapter = holder.bindingAdapter as? MediaAdaptor ?: this
         val pos = holder.bindingAdapterPosition
         if (pos == RecyclerView.NO_POSITION) return
-        val media = currentAdapter.mediaList?.getOrNull(pos)
+        val media = currentAdapter.mediaAt(pos)
         if (media == null || media.id < 0) return
         currentAdapter.clicked(pos, null)
     }
@@ -568,8 +561,8 @@ class MediaAdaptor(
     }
 
     fun clicked(position: Int, itemCompactImage: ImageView?, bitmap: Bitmap? = null) {
-        if ((mediaList?.size ?: 0) > position && position != -1) {
-            val media = mediaList?.get(position) ?: return
+        if (position in 0 until itemCount) {
+            val media = mediaAt(position) ?: return
             if (media.id < 0) return
             if (bitmap != null) MediaSingleton.bitmap = bitmap
             ContextCompat.startActivity(
@@ -594,8 +587,8 @@ class MediaAdaptor(
 
     fun longClicked(position: Int): Boolean {
         if (isOtherUser) return false
-        if ((mediaList?.size ?: 0) > position && position != -1) {
-            val media = mediaList?.get(position) ?: return false
+        if (position in 0 until itemCount) {
+            val media = mediaAt(position) ?: return false
             if (media.id < 0) return false
             if (activity.supportFragmentManager.findFragmentByTag("list") == null) {
                 MediaListDialogSmallFragment.newInstance(media)
