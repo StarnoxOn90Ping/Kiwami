@@ -217,13 +217,17 @@ class MangaFragment : Fragment() {
             }
         }
 
-        var oldIncludeList = true
+        fun clearPopular() {
+            val results = model.aniMangaSearchResults.results
+            val count = results.size
+            if (count == 0) return
+            results.clear()
+            popularAdaptor.notifyItemRangeRemoved(0, count)
+        }
 
         mangaPageAdapter.onIncludeListClick = { checked ->
-            oldIncludeList = !checked
             loading = true
-            model.aniMangaSearchResults.results.clear()
-            popularAdaptor.notifyDataSetChanged()
+            clearPopular()
             scope.launch(Dispatchers.IO) {
                 model.loadPopular("MANGA", sort = Anilist.sortBy[1], onList = checked)
             }
@@ -231,15 +235,10 @@ class MangaFragment : Fragment() {
 
         model.getPopular().observe(viewLifecycleOwner) {
             if (it != null) {
-                if (oldIncludeList == (it.onList != false)) {
-                    val prev = model.aniMangaSearchResults.results.size
-                    model.aniMangaSearchResults.results.addAll(it.results)
-                    popularAdaptor.notifyItemRangeInserted(prev, it.results.size)
-                } else {
-                    model.aniMangaSearchResults.results.addAll(it.results)
-                    popularAdaptor.notifyDataSetChanged()
-                    oldIncludeList = it.onList ?: true
-                }
+                val results = model.aniMangaSearchResults.results
+                val start = results.size
+                results.addAll(it.results)
+                if (results.size > start) popularAdaptor.notifyItemRangeInserted(start, results.size - start)
                 model.aniMangaSearchResults.onList = it.onList
                 model.aniMangaSearchResults.hasNextPage = it.hasNextPage
                 model.aniMangaSearchResults.page = it.page
@@ -269,8 +268,7 @@ class MangaFragment : Fragment() {
                     val refreshing = _binding?.mangaRefresh?.isRefreshing == true
                     if (refreshing) {
                         withContext(Dispatchers.Main) {
-                            model.aniMangaSearchResults.results.clear()
-                            popularAdaptor.notifyDataSetChanged()
+                            clearPopular()
                         }
                     }
                     withContext(Dispatchers.IO) {
