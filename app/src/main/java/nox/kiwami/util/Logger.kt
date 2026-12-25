@@ -23,27 +23,36 @@ import java.util.concurrent.Executors
 import kotlin.system.exitProcess
 
 object Logger {
+    @Volatile
     var file: File? = null
     private val loggerExecutor = Executors.newSingleThreadExecutor()
 
+    @Synchronized
     fun init(context: Context) {
+        if (file != null || !PrefManager.getVal<Boolean>(PrefName.LogToFile)) return
+        val app = context.applicationContext
         try {
-            if (!PrefManager.getVal<Boolean>(PrefName.LogToFile) || file != null) return
-            file = File(context.getExternalFilesDir(null), "log.txt")
-            if (file?.exists() == true) {
-                if (file!!.length() > 1024 * 1024 * 5) {
-                    file?.delete()
-                    file?.createNewFile()
+            val target = File(app.getExternalFilesDir(null), "log.txt")
+            if (target.length() > 5L * 1024 * 1024) target.delete()
+            file = target
+            loggerExecutor.execute {
+                try {
+                    val header = "log started\n" + getDeviceAndAppInfo(app)
+                    synchronized(target) {
+                        if (file === target) {
+                            target.appendText(header)
+                        }
+                    }
+                } catch (e: Exception) {
+                    synchronized(this) {
+                        if (file === target) file = null
+                    }
+                    Injekt.get<CrashlyticsInterface>().logException(e)
                 }
-            } else {
-                file?.createNewFile()
             }
-            file?.appendText("log started\n")
-            file?.appendText(getDeviceAndAppInfo(context))
-
         } catch (e: Exception) {
-            Injekt.get<CrashlyticsInterface>().logException(e)
             file = null
+            Injekt.get<CrashlyticsInterface>().logException(e)
         }
     }
 
@@ -140,9 +149,11 @@ object Logger {
         context.startActivity(Intent.createChooser(shareIntent, "Share log file"))
     }
 
+    @Synchronized
     fun clearLog() {
-        file?.delete()
+        val target = file ?: return
         file = null
+        synchronized(target) { target.delete() }
     }
 
     fun getDeviceAndAppInfo(context: Context): String {
