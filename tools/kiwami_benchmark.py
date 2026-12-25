@@ -29,17 +29,44 @@ def memory(pkg):
     value=re.search(r'TOTAL PSS:\s*(\d+)',data) or re.search(r'^\s*TOTAL\s+(\d+)',data,re.M)
     return round(int(value[1])/1024,1) if value else None
 
+def frame_metrics(frames, hz):
+    values = sorted(frames.values())
+    if not values:
+        raise ValueError('No frame timings available')
+    budget = 1000 / hz
+    return dict(
+        target_hz=hz,
+        frame_budget_ms=round(budget, 3),
+        sampled_frames=len(values),
+        median_frame_ms=round(statistics.median(values), 2),
+        p95_frame_ms=round(values[(95 * len(values) - 1) // 100], 2),
+        percent_over_budget=round(100 * sum(v > budget for v in values) / len(values), 1),
+    )
+
+def regressions(metrics, baseline, limit):
+    keys = ('median_launch_ms', 'p95_frame_ms', 'pss_after_MiB')
+    return [k for k in keys if metrics.get(k) is not None and baseline.get(k)
+            and metrics[k] > baseline[k] * (1 + limit / 100)]
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package',choices=['nox.kiwami','nox.kiwami.beta'],default='nox.kiwami')
     parser.add_argument('--output',type=Path,help='Save metrics as JSON')
     parser.add_argument('--baseline',type=Path,help='Compare against a saved run on this phone')
+    parser.add_argument('--hz', type=int, default=60, help='Target frames per second')
+    parser.add_argument('--fail-over', type=float, help='Allowed percentage increase in startup, p95 frame time or final PSS')
     args=parser.parse_args()
+    if not 1 <= args.hz <= 500:
+        parser.error('Choose a frame rate between 1 and 500')
+    if args.fail_over is not None and (not args.baseline or not 0 <= args.fail_over < float('inf')):
+        parser.error('--fail-over requires a baseline and a nonnegative finite limit')
     pkg=args.package
     baseline=json.loads(args.baseline.read_text()) if args.baseline else None
     device=shell('getprop','ro.product.model').strip()
     if baseline and (device,pkg)!=(baseline['device'],baseline['package']):
         raise SystemExit('Use the same phone model and app package for comparison')
+    if baseline and baseline.get('target_hz',60) != args.hz:
+        raise SystemExit('Use the same target frame rate for comparison')
     component=pkg+'/nox.kiwami.MainActivity'
     width,height=map(int,re.findall(r'(\d+)x(\d+)',shell('wm','size'))[-1])
     if width>=height: raise SystemExit('Use portrait mode')
@@ -63,19 +90,23 @@ def main():
         time.sleep(.55)
         frames.update(sample(pkg))
     if not frames: raise SystemExit('No frame timings available')
-    values=sorted(frames.values())
     metrics=dict(device=device,package=pkg,
-        launch_ms=startup,median_launch_ms=statistics.median(startup),sampled_frames=len(values),
-        median_frame_ms=round(statistics.median(values),2),p95_frame_ms=round(values[(95*len(values)-1)//100],2),
-        percent_over_16_67ms=round(100*sum(v>1000/60 for v in values)/len(values),1),
+        launch_ms=startup,median_launch_ms=statistics.median(startup),
+        **frame_metrics(frames,args.hz),
         pss_before_MiB=before,pss_after_MiB=memory(pkg))
     if baseline:
-        keys=('median_launch_ms','median_frame_ms','p95_frame_ms','percent_over_16_67ms','pss_before_MiB','pss_after_MiB')
+        if 'percent_over_budget' not in baseline and args.hz == 60:
+            baseline['percent_over_budget']=baseline.get('percent_over_16_67ms')
+        keys=('median_launch_ms','median_frame_ms','p95_frame_ms','percent_over_budget','pss_before_MiB','pss_after_MiB')
         metrics['change_from_baseline']={k:round(metrics[k]-baseline[k],2) for k in keys
                                          if metrics[k] is not None and baseline.get(k) is not None}
     result=json.dumps(metrics,indent=2)
     if args.output:
         args.output.write_text(result+'\n')
     print(result)
+    if args.fail_over is not None:
+        failed=regressions(metrics,baseline,args.fail_over)
+        if failed:
+            raise SystemExit('Regression threshold exceeded for ' + ', '.join(failed))
 
 if __name__=='__main__': main()
