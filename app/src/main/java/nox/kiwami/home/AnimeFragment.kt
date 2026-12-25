@@ -15,6 +15,9 @@ import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Job
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -72,6 +75,7 @@ class AnimeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val scope = viewLifecycleOwner.lifecycleScope
+        var logoPreload: Job? = null
 
         var height = statusBarHeight
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -228,11 +232,15 @@ class AnimeFragment : Fragment() {
                 if (animePageAdapter.trendingViewPager != null) {
                     animePageAdapter.updateHeight()
                     model.getTrending().observe(viewLifecycleOwner) {
+                        logoPreload?.cancel()
                         if (it != null) {
                             animePageAdapter.selectSeason(model.trendingSeason, true)
                             if (PrefManager.getVal(PrefName.CarouselClearLogo)) {
-                                scope.launch(Dispatchers.IO) {
-                                    CarouselLogoResolver.preload(it)
+                                val upcoming = it.take(4)
+                                logoPreload = scope.launch {
+                                    viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                                        CarouselLogoResolver.preload(upcoming)
+                                    }
                                 }
                             }
                             animePageAdapter.runSeasonSwitch {

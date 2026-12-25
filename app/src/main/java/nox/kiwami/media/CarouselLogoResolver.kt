@@ -15,20 +15,33 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import java.util.concurrent.ConcurrentHashMap
+import android.util.LruCache
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 object CarouselLogoResolver {
     private const val NO_LOGO = ""
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
-    private val cache = ConcurrentHashMap<String, String>()
+    private val cache = LruCache<String, String>(256)
+    private val locks = Array(32) { Mutex() }
+
+    fun clearCache() = cache.evictAll()
 
     suspend fun resolve(media: Media): String? = withContext(Dispatchers.IO) {
         val cacheKey = "${media.id}:${media.idMAL}"
-        val cached = cache[cacheKey]
-        if (cached != null) {
-            return@withContext if (cached == NO_LOGO) null else cached
+        val lock = locks[cacheKey.hashCode() and (locks.size - 1)]
+        lock.withLock {
+            cache.get(cacheKey)?.let { return@withLock it.takeUnless { url -> url == NO_LOGO } }
+            val logo = lookup(media)
+            currentCoroutineContext().ensureActive()
+            cache.put(cacheKey, logo ?: NO_LOGO)
+            logo
         }
+    }
 
+    private suspend fun lookup(media: Media): String? {
         var logo: String? = null
         if (media.id > 0) {
             logo = fromAniZip("anilist_id", media.id.toString())
@@ -57,18 +70,16 @@ object CarouselLogoResolver {
             }
         }
 
-        cache[cacheKey] = logo ?: NO_LOGO
-        logo
+        return logo
     }
 
     suspend fun preload(items: List<Media>) = withContext(Dispatchers.IO) {
         coroutineScope {
-            items.map { media ->
-                async {
-                    val logo = resolve(media)
-                    media.clearLogo = logo
-                }
-            }.awaitAll()
+            items.take(4).filter { it.clearLogo.isNullOrBlank() }.chunked(2).forEach { batch ->
+                batch.map { media ->
+                    async { resolve(media) }
+                }.awaitAll()
+            }
         }
     }
 

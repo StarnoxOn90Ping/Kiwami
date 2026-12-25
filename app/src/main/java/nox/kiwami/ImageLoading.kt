@@ -117,9 +117,13 @@ fun ImageView.loadLogoImage(url: String, onAccepted: () -> Unit, onRejected: () 
         return
     }
     val resolved = PrefManager.getVal<String>(PrefName.ImageUrl).ifEmpty { url }
+    val targetWidth = (width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels)
+        .coerceIn(1, LOGO_LOAD_SIZE)
+    val targetHeight = maxHeight.coerceIn(1, LOGO_LOAD_SIZE)
     Glide.with(context)
         .load(GlideUrl(resolved))
-        .override(LOGO_LOAD_SIZE)
+        .override(targetWidth, targetHeight)
+        .fitCenter()
         .listener(object : RequestListener<Drawable> {
             override fun onLoadFailed(
                 e: GlideException?,
