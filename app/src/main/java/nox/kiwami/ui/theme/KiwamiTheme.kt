@@ -47,7 +47,18 @@ private val LocalColors = staticCompositionLocalOf<KiwamiColors> {
     error("Wrap this content in KiwamiTheme")
 }
 
+private val LocalTypography = staticCompositionLocalOf<KiwamiTypography> {
+    error("Wrap this content in KiwamiTheme")
+}
+
 object Kiwami {
+    val spacing = KiwamiSpacing
+    val shapes = KiwamiShapes
+    val elevation = KiwamiElevation
+
+    val typography: KiwamiTypography
+        @Composable @ReadOnlyComposable get() = LocalTypography.current
+
     val colors: KiwamiColors
         @Composable @ReadOnlyComposable get() = LocalColors.current
 }
@@ -57,6 +68,16 @@ fun KiwamiTheme(
     host: Context = LocalContext.current,
     content: @Composable () -> Unit
 ) {
-    val colors = remember(host, LocalConfiguration.current) { resolveColors(host) }
-    CompositionLocalProvider(LocalColors provides colors, content = content)
+    val configuration = LocalConfiguration.current
+    val colors = remember(host, configuration) { resolveColors(host) }
+    val typography = remember(host, configuration) {
+        val family = android.util.TypedValue()
+        host.theme.resolveAttribute(android.R.attr.fontFamily, family, true)
+        KiwamiTypography(systemFont = family.string?.toString() == "sans-serif")
+    }
+    CompositionLocalProvider(
+        LocalColors provides colors,
+        LocalTypography provides typography,
+        content = content
+    )
 }
