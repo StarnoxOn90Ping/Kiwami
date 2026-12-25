@@ -252,6 +252,7 @@ dependencies {
     implementation(libs.image.decoder)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
     implementation(libs.mlkit.text.japanese)
     implementation(libs.mlkit.text)
     implementation(libs.play.services.base)
