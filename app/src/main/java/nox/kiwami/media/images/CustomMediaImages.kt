@@ -33,6 +33,10 @@ object CustomMediaImages {
     @Volatile
     private var index: Map<String, File>? = null
 
+    internal fun warmIndex() {
+        if (index == null) buildIndex()
+    }
+
     @Synchronized
     private fun buildIndex(): Map<String, File> {
         index?.let { return it }

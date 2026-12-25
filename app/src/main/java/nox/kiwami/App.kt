@@ -2,6 +2,12 @@ package nox.kiwami
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
+import android.content.ComponentCallbacks2
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import nox.kiwami.media.CarouselLogoResolver
+import nox.kiwami.media.images.CustomMediaImages
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
@@ -103,6 +109,15 @@ class App : Application(), GraphProvider<AppGraph> {
         }
 
         initializeNetwork()
+        val lowRam = getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
+        val catalogSlots = Semaphore(if (lowRam) 1 else 2)
+        applicationScope.launch(Dispatchers.IO) {
+            try {
+                CustomMediaImages.warmIndex()
+            } catch (e: Exception) {
+                Logger.log(e)
+            }
+        }
 
         if (!LogcatLogger.isInstalled) {
             LogcatLogger.install(AndroidLogcatLogger(LogPriority.WARN))
@@ -112,7 +127,7 @@ class App : Application(), GraphProvider<AppGraph> {
             animeExtensionManager = Injekt.get()
             launch {
                 delay(1500)
-                animeExtensionManager.findAvailableExtensions()
+                catalogSlots.withPermit { animeExtensionManager.findAvailableExtensions() }
             }
             AnimeSources.init(animeExtensionManager.installedExtensionsFlow, animeExtensionManager)
         }
@@ -120,7 +135,7 @@ class App : Application(), GraphProvider<AppGraph> {
             mangaExtensionManager = Injekt.get()
             launch {
                 delay(1500)
-                mangaExtensionManager.findAvailableExtensions()
+                catalogSlots.withPermit { mangaExtensionManager.findAvailableExtensions() }
             }
             MangaSources.init(mangaExtensionManager.installedExtensionsFlow, mangaExtensionManager)
         }
@@ -128,7 +143,7 @@ class App : Application(), GraphProvider<AppGraph> {
             novelExtensionManager = Injekt.get()
             launch {
                 delay(1500)
-                novelExtensionManager.findAvailableExtensions()
+                catalogSlots.withPermit { novelExtensionManager.findAvailableExtensions() }
             }
             NovelSources.init(novelExtensionManager.allInstalledExtensionsFlow)
         }
@@ -178,6 +193,13 @@ class App : Application(), GraphProvider<AppGraph> {
         applicationScope.launch(Dispatchers.IO) {
             delay(10000)
             nox.kiwami.data.anime.AniskipCsvFallback.getInstance(this@App).syncIfNeeded()
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            CarouselLogoResolver.clearCache()
         }
     }
 
