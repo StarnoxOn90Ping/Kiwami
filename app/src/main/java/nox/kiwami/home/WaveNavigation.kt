@@ -180,6 +180,7 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         offline = disconnected
         tabs.visibility = if (offline) GONE else VISIBLE
         status.animate().cancel()
+        status.translationY = 0f
         status.scaleX = 1f
         status.scaleY = 1f
         status.isEnabled = offline
@@ -201,9 +202,12 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         status.setText(R.string.wave_online)
         status.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_source_check_24, 0, 0, 0)
         if (ValueAnimator.areAnimatorsEnabled()) {
-            status.animate().scaleX(1.07f).scaleY(1.07f).setDuration(165L).withEndAction {
-                status.animate().scaleX(1f).scaleY(1f).setDuration(240L).start()
-            }.start()
+            status.translationY = 6f * density
+            status.alpha = 0f
+            status.animate().alpha(1f).translationY(0f).scaleX(1.07f).scaleY(1.07f)
+                .setDuration(180L).withEndAction {
+                    status.animate().scaleX(1f).scaleY(1f).setDuration(240L).start()
+                }.start()
         }
     }
 
@@ -223,7 +227,7 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
             lift = sin(t * Math.PI).toFloat()
             expanded = previous + (open - previous) * eased
             shine = ((ms - 295f) / 600f).coerceIn(0f, 1f)
-            status.alpha = (expanded * 2.5f - 1.5f).coerceIn(0f, 1f)
+            status.alpha = (expanded * 2f - 1f).coerceIn(0f, 1f)
             if (!offline && t == 1f) status.visibility = GONE
             invalidate()
         }
@@ -301,21 +305,26 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         canvas.save()
         canvas.clipPath(front)
         canvas.translate(cx, cy)
-        canvas.scale(1f + expanded * (1.6f + glow), 1f)
-        paint.alpha = 255
+        val spread = min(3.2f, width / (120f * density))
+        canvas.scale(1f + expanded * (spread - 1.45f + 0.45f * glow), 1f)
+        paint.alpha = (255f - expanded * (130f - glow * 130f)).toInt()
         paint.shader = halo
         canvas.drawPaint(paint)
         paint.shader = null
         canvas.restore()
-        val iconOpacity = (1f - expanded * 2.4f).coerceIn(0f, 1f)
+        val fold = (expanded * 2f).coerceIn(0f, 1f)
+        val iconOpacity = 1f - fold
         if (iconOpacity == 0f) return
         for (i in 0..2) {
             val active = weights[i]
             val bounce = if (i == current) lift else 0f
             canvas.save()
-            canvas.translate(slot(i.toFloat()), cy - (2f * active + 2f * bounce) * density)
+            val x = slot(i.toFloat())
+            val foldedX = x + (width / 2f - x) * fold * 0.75f
+            canvas.translate(foldedX, cy - (2f * active + 2f * bounce) * density)
             val scale = density * (26f / 24f) * (1f + 0.07f * active + 0.09f * bounce)
-            canvas.scale(scale, scale)
+            val size = scale * (1f - 0.45f * fold)
+            canvas.scale(size, size)
             canvas.translate(-12f, -12f)
             val shape = shapes[i]
             paint.style = Paint.Style.FILL
