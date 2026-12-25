@@ -10,6 +10,7 @@ import nox.kiwami.settings.saving.PrefName
 class AnilistAnimeViewModel : ViewModel() {
     var searched = false
     var notSet = true
+    internal var appliedPopular: AniMangaSearchResults? = null
     lateinit var aniMangaSearchResults: AniMangaSearchResults
     var trendingSeason = 1
     private val type = "ANIME"

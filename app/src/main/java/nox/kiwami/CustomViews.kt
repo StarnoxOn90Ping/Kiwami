@@ -3,6 +3,7 @@ package nox.kiwami
 import nox.kiwami.util.ThemeSurface
 import nox.kiwami.media.SheetMotion
 import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.DatePickerDialog
@@ -152,8 +153,16 @@ class InputFilterMinMax(
 
 class ZoomOutPageTransformer :
     ViewPager2.PageTransformer {
+    private var active: View? = null
+
     override fun transformPage(view: View, position: Float) {
-        if (position == 0.0f && PrefManager.getVal(PrefName.LayoutAnimations)) {
+        if (position != 0f) {
+            if (active === view) active = null
+            return
+        }
+        if (active === view) return
+        active = view
+        if (ValueAnimator.areAnimatorsEnabled() && PrefManager.getVal<Boolean>(PrefName.LayoutAnimations)) {
             setAnimation(
                 view.context,
                 view,

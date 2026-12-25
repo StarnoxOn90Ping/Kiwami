@@ -236,6 +236,11 @@ class MangaFragment : Fragment() {
         model.getPopular().observe(viewLifecycleOwner) {
             if (it != null) {
                 val results = model.aniMangaSearchResults.results
+                if (model.appliedPopular === it) {
+                    loading = false
+                    return@observe
+                }
+                model.appliedPopular = it
                 val start = results.size
                 results.addAll(it.results)
                 if (results.size > start) popularAdaptor.notifyItemRangeInserted(start, results.size - start)
@@ -287,7 +292,6 @@ class MangaFragment : Fragment() {
         if (!model.loaded) Refresh.activity[this.hashCode()]!!.postValue(true)
         if (mangaPageAdapter.trendingViewPager != null) {
             binding.root.requestApplyInsets()
-            binding.root.requestLayout()
             mangaPageAdapter.nudge()
         }
         super.onResume()
