@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlin.math.roundToInt
 
 @Immutable
@@ -35,7 +38,8 @@ data class KiwamiMotion(val enabled: Boolean, val durationScale: Float) {
 
 @Composable
 fun rememberShimmerPhase(motion: KiwamiMotion): State<Float>? {
-    if (!motion.active) return null
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    if (!motion.active || lifecycle.currentStateAsState().value != Lifecycle.State.RESUMED) return null
     return rememberInfiniteTransition(label = "Shimmer").animateFloat(
         initialValue = 0f,
         targetValue = 1f,

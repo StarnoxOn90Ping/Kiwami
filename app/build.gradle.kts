@@ -250,6 +250,7 @@ dependencies {
     implementation(libs.gesture)
     implementation(libs.webgpuviewer)
     implementation(libs.image.decoder)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.animation)

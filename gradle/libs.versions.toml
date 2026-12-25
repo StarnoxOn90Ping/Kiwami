@@ -32,6 +32,7 @@ readium = "3.4.0"
 desugar-jdk-libs = "2.1.5"
 
 [libraries]
+androidx-lifecycle-runtime-compose = "androidx.lifecycle:lifecycle-runtime-compose:2.10.0"
 ffmpeg-kit = { module = "com.antonkarpenko:ffmpeg-kit-https", version.ref = "ffmpeg-kit" }
 
 
