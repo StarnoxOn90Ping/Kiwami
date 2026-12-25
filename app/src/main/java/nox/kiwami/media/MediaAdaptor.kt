@@ -290,7 +290,6 @@ class MediaAdaptor(
                         media,
                         b.itemCompactTitle,
                         b.itemCompactLogo,
-                        b.itemCompactLogoContainer,
                         b.itemCompactSynopsis,
                         b.itemCompactStatus,
                         b.itemCompactTotal,
@@ -322,7 +321,6 @@ class MediaAdaptor(
                         media,
                         b.itemCompactTitle,
                         b.itemCompactLogo,
-                        b.itemCompactLogoContainer,
                         b.itemCompactSynopsis,
                         b.itemCompactStatus,
                         b.itemCompactTotal,
@@ -345,7 +343,6 @@ class MediaAdaptor(
         media: Media,
         title: TextView,
         logo: ImageView,
-        logoContainer: View,
         synopsis: TextView,
         status: TextView,
         total: TextView,
@@ -356,7 +353,7 @@ class MediaAdaptor(
         chips: ViewGroup
     ) {
         title.text = media.userPreferredName
-        bindCarouselLogo(media, title, logo, logoContainer = logoContainer)
+        bindCarouselLogo(media, title, logo)
 
         val description = media.description?.let { sanitizeDescription(it) }
         synopsis.text = description
@@ -377,13 +374,17 @@ class MediaAdaptor(
             total.text = "${media.manga.totalChapters ?: "??"}"
         }
 
-        chips.removeAllViews()
-        val labels = media.genres.ifEmpty { media.tags }.take(4)
-        val inflater = LayoutInflater.from(chips.context)
-        labels.forEach {
-            val chip = inflater.inflate(R.layout.item_hero_genre_chip, chips, false) as TextView
-            chip.text = it
-            chips.addView(chip)
+        val labels = media.genres.ifEmpty { media.tags }
+        val count = minOf(4, labels.size)
+        if (chips.childCount > count) chips.removeViews(count, chips.childCount - count)
+        for (index in 0 until count) {
+            val chip = chips.getChildAt(index) as? TextView ?: run {
+                val inflater = LayoutInflater.from(chips.context)
+                val added = inflater.inflate(R.layout.item_hero_genre_chip, chips, false) as TextView
+                chips.addView(added)
+                added
+            }
+            if (chip.text != labels[index]) chip.text = labels[index]
         }
     }
 
@@ -424,19 +425,17 @@ class MediaAdaptor(
     private fun bindCarouselLogo(
         media: Media,
         titleView: TextView,
-        logoView: ImageView,
-        logoContainer: View? = null
+        logoView: ImageView
     ) {
+        logoView.tag = media.id
         val clearLogoEnabled: Boolean = PrefManager.getVal(PrefName.CarouselClearLogo)
         if (!clearLogoEnabled) {
             titleView.visibility = View.VISIBLE
             logoView.visibility = View.GONE
-            logoContainer?.visibility = View.GONE
             return
         }
 
         val currentId = media.id
-        logoView.tag = currentId
 
         fun showLogo(url: String) {
             logoView.loadLogoImage(
@@ -444,7 +443,6 @@ class MediaAdaptor(
                 onAccepted = {
                     if (logoView.tag == currentId) {
                         logoView.visibility = View.VISIBLE
-                        logoContainer?.visibility = View.VISIBLE
                         titleView.visibility = View.GONE
                     }
                 },
@@ -452,7 +450,6 @@ class MediaAdaptor(
                     if (logoView.tag == currentId) {
                         titleView.visibility = View.VISIBLE
                         logoView.visibility = View.GONE
-                        logoContainer?.visibility = View.GONE
                     }
                 }
             )
@@ -461,7 +458,6 @@ class MediaAdaptor(
         fun showTitle() {
             titleView.visibility = View.VISIBLE
             logoView.visibility = View.GONE
-            logoContainer?.visibility = View.GONE
         }
 
         if (!media.clearLogo.isNullOrBlank()) {

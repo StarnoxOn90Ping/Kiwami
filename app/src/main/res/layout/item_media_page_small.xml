@@ -77,22 +77,15 @@
                         tools:ignore="SpUsage"
                         tools:text="@string/slogan" />
 
-                    <LinearLayout
-                        android:id="@+id/itemCompactLogoContainer"
+                    <ImageView
+                        android:id="@+id/itemCompactLogo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <ImageView
-                            android:id="@+id/itemCompactLogo"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:adjustViewBounds="true"
-                            android:maxHeight="84dp"
-                            android:scaleType="fitStart"
-                            tools:ignore="ContentDescription" />
-                    </LinearLayout>
+                        android:visibility="gone"
+                        android:adjustViewBounds="true"
+                        android:maxHeight="84dp"
+                        android:scaleType="fitStart"
+                        tools:ignore="ContentDescription" />
                 </FrameLayout>
 
                 <com.google.android.flexbox.FlexboxLayout
