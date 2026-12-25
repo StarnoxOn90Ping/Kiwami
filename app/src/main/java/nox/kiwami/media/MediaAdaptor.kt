@@ -30,7 +30,15 @@ import nox.kiwami.databinding.ItemMediaLargeBinding
 import nox.kiwami.databinding.ItemMediaPageBinding
 import nox.kiwami.databinding.ItemMediaPageSmallBinding
 import nox.kiwami.loadBannerImage
-import nox.kiwami.loadImage
+import androidx.core.net.toUri
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade
+import java.io.File
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import nox.kiwami.media.images.CustomMediaImages
+import nox.kiwami.media.images.PinnedImages
 import nox.kiwami.loadLogoImage
 import nox.kiwami.setAnimation
 import nox.kiwami.setSafeOnClickListener
@@ -99,14 +107,63 @@ class MediaAdaptor(
 
     }
 
+    abstract class TileHolder(root: View, val cover: ImageView) : RecyclerView.ViewHolder(root) {
+        var coverJob: Job? = null
+        var boundCover: String? = null
+    }
+
+    private fun coverModel(url: String): Any {
+        CustomMediaImages.overrideFor(url)?.let { return it }
+        if (!url.startsWith("http") && !url.startsWith("content://")) return File(url)
+        val source = PrefManager.getVal<String>(PrefName.ImageUrl).ifEmpty { url }
+        if (source != url) CustomMediaImages.overrideFor(source)?.let { return it }
+        if (source.startsWith("content://")) return source.toUri()
+        return PinnedImages.fileFor(source) ?: GlideUrl(source) { emptyMap() }
+    }
+
+    private fun bindCover(holder: TileHolder, url: String?) {
+        holder.coverJob?.cancel()
+        val target = holder.cover
+        if (holder.boundCover != url || url.isNullOrBlank()) {
+            Glide.with(activity.applicationContext).clear(target)
+            target.setImageDrawable(null)
+        }
+        holder.boundCover = url
+        if (url.isNullOrBlank()) return
+        holder.coverJob = activity.lifecycleScope.launch {
+            val model = withContext(Dispatchers.IO) {
+                try {
+                    coverModel(url)
+                } catch (error: Exception) {
+                    nox.kiwami.util.Logger.log(error)
+                    null
+                }
+            } ?: return@launch
+            if (!activity.isDestroyed) {
+                Glide.with(activity).load(model).transition(withCrossFade()).into(target)
+            }
+        }
+    }
+
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        if (holder is TileHolder) {
+            holder.coverJob?.cancel()
+            holder.coverJob = null
+            holder.boundCover = null
+            Glide.with(activity.applicationContext).clear(holder.cover)
+        }
+        super.onViewRecycled(holder)
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        val media = mediaAt(position)
+        bindCover(holder as TileHolder, media?.takeIf { it.id >= 0 }?.cover)
         when (type) {
             0 -> {
                 val vh = holder as MediaViewHolder
                 val b = vh.binding
                 setAnimation(activity, b.root)
-                val media = mediaAt(position)
                 if (media != null) {
                     if (media.id < 0) {
                         if (vh.skeleton != true) {
@@ -127,7 +184,6 @@ class MediaAdaptor(
                             vh.skeleton = false
                         }
                         b.itemCompactScoreBG.isVisible = true
-                        b.itemCompactImage.loadImage(media.cover)
                         b.itemCompactOngoing.isVisible =
                             media.status == releasingText
                         b.itemCompactTitle.text = media.userPreferredName
@@ -183,9 +239,7 @@ class MediaAdaptor(
             1 -> {
                 val b = (holder as MediaLargeViewHolder).binding
                 setAnimation(activity, b.root)
-                val media = mediaAt(position)
                 if (media != null) {
-                    b.itemCompactImage.loadImage(media.cover)
                     blurImage(b.itemCompactBanner, media.banner ?: media.cover)
                     b.itemCompactOngoing.isVisible =
                         media.status == releasingText
@@ -215,7 +269,6 @@ class MediaAdaptor(
 
             2 -> {
                 val b = (holder as MediaPageViewHolder).binding
-                val media = mediaAt(position)
                 if (media != null) {
 
                     val bannerAnimations: Boolean = PrefManager.getVal(PrefName.BannerAnimations)
@@ -242,7 +295,6 @@ class MediaAdaptor(
                         b.itemCompactScore,
                         b.itemCompactScoreBG,
                         b.itemCompactAddToList,
-                        b.itemCompactCover,
                         b.itemCompactGenreChips
                     )
                 }
@@ -250,7 +302,6 @@ class MediaAdaptor(
 
             3 -> {
                 val b = (holder as MediaPageSmallViewHolder).binding
-                val media = mediaAt(position)
                 if (media != null) {
                     val bannerAnimations: Boolean = PrefManager.getVal(PrefName.BannerAnimations)
                     if (bannerAnimations)
@@ -276,7 +327,6 @@ class MediaAdaptor(
                         b.itemCompactScore,
                         b.itemCompactScoreBG,
                         b.itemCompactAddToList,
-                        b.itemCompactCover,
                         b.itemCompactGenreChips
                     )
                 }
@@ -300,7 +350,6 @@ class MediaAdaptor(
         score: TextView,
         scoreBackground: View,
         addToList: TextView,
-        cover: ImageView,
         chips: ViewGroup
     ) {
         title.text = media.userPreferredName
@@ -309,8 +358,6 @@ class MediaAdaptor(
         val description = media.description?.let { sanitizeDescription(it) }
         synopsis.text = description
         synopsis.isVisible = !description.isNullOrBlank()
-
-        cover.loadImage(media.cover)
 
         status.text = media.status ?: ""
         addToList.text = activity.getString(if (media.userStatus != null) R.string.hero_edit_list else R.string.hero_add_to_list)
@@ -476,7 +523,7 @@ class MediaAdaptor(
     }
 
     inner class MediaViewHolder(val binding: ItemMediaCompactBinding) :
-        RecyclerView.ViewHolder(binding.root) {
+        TileHolder(binding.root, binding.itemCompactImage) {
         var skeleton: Boolean? = null
 
         init {
@@ -501,7 +548,7 @@ class MediaAdaptor(
     }
 
     inner class MediaLargeViewHolder(val binding: ItemMediaLargeBinding) :
-        RecyclerView.ViewHolder(binding.root) {
+        TileHolder(binding.root, binding.itemCompactImage) {
         init {
             itemView.setSafeOnClickListener {
                 val currentAdapter = bindingAdapter as? MediaAdaptor ?: this@MediaAdaptor
@@ -524,7 +571,7 @@ class MediaAdaptor(
 
     @SuppressLint("ClickableViewAccessibility")
     inner class MediaPageViewHolder(val binding: ItemMediaPageBinding) :
-        RecyclerView.ViewHolder(binding.root) {
+        TileHolder(binding.root, binding.itemCompactCover) {
         init {
             binding.itemCompactTitleContainer.setSafeOnClickListener { openHeroMedia(this) }
             binding.itemCompactDetails.setSafeOnClickListener { openHeroMedia(this) }
@@ -536,7 +583,7 @@ class MediaAdaptor(
 
     @SuppressLint("ClickableViewAccessibility")
     inner class MediaPageSmallViewHolder(val binding: ItemMediaPageSmallBinding) :
-        RecyclerView.ViewHolder(binding.root) {
+        TileHolder(binding.root, binding.itemCompactCover) {
         init {
             binding.itemCompactTitleContainer.setSafeOnClickListener { openHeroMedia(this) }
             binding.itemCompactDetails.setSafeOnClickListener { openHeroMedia(this) }

@@ -101,21 +101,27 @@ object PinnedImages {
             if (!f.name.startsWith(LIB) || f.name.removePrefix(LIB) !in wanted) f.delete()
         }
 
-        fun total() = d.listFiles()?.sumOf { it.length() } ?: 0L
+        val files = d.listFiles().orEmpty()
+        var used = files.sumOf { it.length() }
         val maxBytes = SmartCache.pinnedBudgetBytes()
 
-        if (total() > maxBytes) {
-            d.listFiles()
-                ?.sortedBy { it.lastModified() }
-                ?.forEach { if (total() > maxBytes) it.delete() }
+        if (used > maxBytes) {
+            val oldest = files.map { it to it.lastModified() }.sortedBy { it.second }
+            for ((file, _) in oldest) {
+                if (used <= maxBytes) break
+                val bytes = file.length()
+                if (file.delete()) used -= bytes
+            }
         }
 
         if (SmartCache.pinOnWifiOnly() && onMeteredNetwork()) return
 
         for ((h, url) in wanted) {
-            if (File(d, LIB + h).exists()) continue
-            if (total() >= maxBytes) return
-            download(url, File(d, LIB + h))
+            if (used >= maxBytes) return
+            val target = File(d, LIB + h)
+            if (target.exists()) continue
+            download(url, target)
+            used += target.length()
         }
     }
 

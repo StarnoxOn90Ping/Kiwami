@@ -33,7 +33,9 @@ object CustomMediaImages {
     @Volatile
     private var index: Map<String, File>? = null
 
+    @Synchronized
     private fun buildIndex(): Map<String, File> {
+        index?.let { return it }
         val ctx = Injekt.get<Application>()
         val found = HashMap<String, File>()
         dir(ctx).listFiles()?.filter { it.isFile && it.length() > 0 }
@@ -46,6 +48,7 @@ object CustomMediaImages {
         return found
     }
 
+    @Synchronized
     private fun invalidate() {
         index = null
     }
