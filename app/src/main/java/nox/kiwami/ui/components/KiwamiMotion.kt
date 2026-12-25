@@ -17,7 +17,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -58,18 +58,19 @@ fun Modifier.kiwamiShimmer(phase: State<Float>?, color: Color): Modifier {
             drawContent()
             val x = (size.width + band) * phase.value - band
             clipRect {
-                translate(left = x) { drawRect(brush) }
+                translate(left = x) { drawRect(brush, size = Size(band, size.height)) }
             }
         }
     }
 }
 
 fun Modifier.kiwamiGlow(color: Color, strength: Float = 0.2f): Modifier = drawWithCache {
+    val radius = (size.minDimension / 2f).coerceAtLeast(1f)
     val glow = Brush.radialGradient(
         listOf(color.copy(alpha = strength.coerceIn(0f, 1f)), color.copy(alpha = 0f)),
-        radius = (size.minDimension / 2f).coerceAtLeast(1f)
+        radius = radius
     )
-    onDrawBehind { drawRect(glow) }
+    onDrawBehind { drawCircle(glow, radius) }
 }
 
 @Composable

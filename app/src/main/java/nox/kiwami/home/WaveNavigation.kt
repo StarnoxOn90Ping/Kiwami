@@ -37,7 +37,8 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         strokeJoin = Paint.Join.ROUND
     }
     private val rear = ColorUtils.blendARGB(base, accent, 0.15f)
-    private val halo = RadialGradient(0f, 0f, 36f * density,
+    private val haloRadius = 36f * density
+    private val halo = RadialGradient(0f, 0f, haloRadius,
         ColorUtils.setAlphaComponent(accent, 46), ColorUtils.setAlphaComponent(accent, 0),
         Shader.TileMode.CLAMP)
     private val rim = Path()
@@ -309,7 +310,7 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         canvas.scale(1f + expanded * (spread - 1.45f + 0.45f * glow), 1f)
         paint.alpha = (255f - expanded * (130f - glow * 130f)).toInt()
         paint.shader = halo
-        canvas.drawPaint(paint)
+        canvas.drawRect(-haloRadius, -haloRadius, haloRadius, haloRadius, paint)
         paint.shader = null
         canvas.restore()
         val fold = (expanded * 2f).coerceIn(0f, 1f)
