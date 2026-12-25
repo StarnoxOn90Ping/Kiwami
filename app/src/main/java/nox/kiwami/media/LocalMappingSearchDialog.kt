@@ -11,12 +11,9 @@ import androidx.core.math.MathUtils.clamp
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.databinding.BottomSheetSourceSearchBinding
-import nox.kiwami.databinding.ItemMediaCompactBinding
-import nox.kiwami.loadImage
 import nox.kiwami.navBarHeight
 import nox.kiwami.px
 import nox.kiwami.settings.saving.PrefManager
@@ -81,8 +78,8 @@ class LocalMappingSearchDialog : BottomSheetDialogFragment() {
                     binding.searchRecyclerView.visibility = View.VISIBLE
                     binding.searchProgress.visibility = View.GONE
                     binding.searchRecyclerView.adapter =
-                        LocalMappingResultAdapter(results.results) { selectedMedia ->
-                            val mapKey = folderName ?: return@LocalMappingResultAdapter
+                        MediaAdaptor(0, results.results, requireActivity(), matchParent = true, fav = true) { selectedMedia ->
+                            val mapKey = folderName ?: return@MediaAdaptor
                             PrefManager.setCustomVal("local_mapping_$mapKey", selectedMedia.id)
                             snackString("Mapped to: ${selectedMedia.userPreferredName}")
                             onMappingSelected?.invoke(selectedMedia.id)
@@ -135,34 +132,6 @@ class LocalMappingSearchDialog : BottomSheetDialogFragment() {
                 this.searchFormat = if (isNovel) "NOVEL" else null
                 this.onMappingSelected = onMappingSelected
             }
-        }
-    }
-}
-
-
-private class LocalMappingResultAdapter(
-    private val results: List<Media>,
-    private val onItemClick: (Media) -> Unit
-) : RecyclerView.Adapter<LocalMappingResultAdapter.ViewHolder>() {
-
-    inner class ViewHolder(val binding: ItemMediaCompactBinding) :
-        RecyclerView.ViewHolder(binding.root)
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        return ViewHolder(
-            ItemMediaCompactBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        )
-    }
-
-    override fun getItemCount(): Int = results.size
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val media = results[position]
-        holder.binding.itemCompactImage.loadImage(media.cover)
-        holder.binding.itemCompactTitle.text = media.userPreferredName
-        holder.binding.itemCompactScore.text = media.meanScore?.let { "$it%" } ?: ""
-        holder.binding.root.setOnClickListener {
-            onItemClick(media)
         }
     }
 }

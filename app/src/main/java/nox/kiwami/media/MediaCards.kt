@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
@@ -47,6 +47,7 @@ internal data class CardInfo(
     val totals: String,
     val banner: String?,
     val loading: Boolean,
+    val editable: Boolean,
     val showProgress: Boolean
 )
 
@@ -61,14 +62,18 @@ internal fun CardImage(view: ImageView, modifier: Modifier) {
 @Composable
 internal fun Rating(info: CardInfo, hero: Boolean = false) {
     val shape = RoundedCornerShape(if (hero) 16.dp else 9.dp)
-    val edge = if (info.personal) Kiwami.colors.tertiary else Color.White.copy(alpha = if (hero) .25f else .12f)
+    val colors = Kiwami.colors
+    val dark = colors.surface.luminance() < colors.onSurface.luminance()
+    val ink = if (dark) colors.onSurface else colors.surface
+    val shade = if (dark) colors.surface else colors.onSurface
+    val edge = if (info.personal) colors.tertiary else ink.copy(alpha = if (hero) .25f else .12f)
     Row(
-        Modifier.background(Color.Black.copy(alpha = if (hero) .4f else .6f), shape)
+        Modifier.background(shade.copy(alpha = if (hero) .4f else .6f), shape)
             .border(1.dp, edge, shape)
             .padding(horizontal = if (hero) 10.dp else 5.dp, vertical = if (hero) 3.dp else 1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(info.score, color = Color.White, fontFamily = cardSemi, fontSize = if (hero) 13.sp else 11.sp)
+        Text(info.score, color = ink, fontFamily = cardSemi, fontSize = if (hero) 13.sp else 11.sp)
         Spacer(Modifier.width(if (hero) 4.dp else 2.dp))
         Icon(painterResource(R.drawable.ic_round_star_24), null,
             Modifier.size(if (hero) 16.dp else 13.dp), tint = Kiwami.colors.primary)
@@ -81,7 +86,7 @@ private fun Poster(info: CardInfo, cover: ImageView, large: Boolean) {
     Box(Modifier.size(if (large) 108.dp else 102.dp, if (large) 160.dp else 154.dp)) {
         CardImage(cover, Modifier.matchParentSize().shadow(4.dp, shape).clip(shape).background(Kiwami.colors.card))
         if (!info.loading) {
-            Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { Rating(info) }
+            if (info.score.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { Rating(info) }
             if (info.ongoing) {
                 val corner = when (info.dotPosition) {
                     1 -> Alignment.TopEnd
@@ -113,7 +118,7 @@ internal fun CompactCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
                             fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Text(info.title, color = ink, maxLines = 2, fontSize = 14.sp, lineHeight = 19.sp,
+                Text(info.title, style = Kiwami.typography.body, color = ink, maxLines = 2, fontSize = 14.sp, lineHeight = 19.sp,
                     overflow = TextOverflow.Ellipsis)
                 if (info.showProgress) CardProgress(info.progress, info.style)
             }
@@ -129,6 +134,7 @@ internal fun LargeCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
         if (!info.loading) {
             AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
                 modifier = Modifier.fillMaxWidth().height(152.dp),
+                onReset = null,
                 onRelease = { Glide.with(it.context.applicationContext).clear(it) },
                 update = {
                     if (it.tag != info.banner) {
@@ -159,6 +165,6 @@ internal fun NovelCard(title: String, cover: ImageView, expanded: Boolean, modif
         CardImage(cover, Modifier.size(102.dp, 154.dp).shadow(4.dp, RoundedCornerShape(16.dp)))
         Spacer(Modifier.height(6.dp))
         Text(title, if (expanded) Modifier else Modifier.basicMarquee(),
-            color = Kiwami.colors.onSurface, fontSize = 14.sp, maxLines = if (expanded) Int.MAX_VALUE else 1)
+            style = Kiwami.typography.body, color = Kiwami.colors.onSurface, fontSize = 14.sp, maxLines = if (expanded) Int.MAX_VALUE else 1)
     }
 }
