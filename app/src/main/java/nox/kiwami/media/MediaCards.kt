@@ -1,0 +1,164 @@
+package nox.kiwami.media
+
+import android.view.ViewGroup
+import android.widget.ImageView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.bumptech.glide.Glide
+import nox.kiwami.R
+import nox.kiwami.blurImage
+import nox.kiwami.ui.components.KiwamiSkeleton
+import nox.kiwami.ui.theme.Kiwami
+import nox.kiwami.util.AiringDot
+import nox.kiwami.util.EpisodeNumbers
+
+internal val cardBold = FontFamily(Font(R.font.poppins_bold))
+internal val cardSemi = FontFamily(Font(R.font.poppins_semi_bold))
+
+internal data class CardInfo(
+    val title: String,
+    val score: String,
+    val personal: Boolean,
+    val ongoing: Boolean,
+    val dotPosition: Int,
+    val relation: String?,
+    val progress: EpisodeNumbers,
+    val style: Int,
+    val totals: String,
+    val banner: String?,
+    val loading: Boolean,
+    val showProgress: Boolean
+)
+
+@Composable
+internal fun CardImage(view: ImageView, modifier: Modifier) {
+    AndroidView(factory = {
+        (view.parent as? ViewGroup)?.removeView(view)
+        view
+    }, modifier = modifier)
+}
+
+@Composable
+internal fun Rating(info: CardInfo, hero: Boolean = false) {
+    val shape = RoundedCornerShape(if (hero) 16.dp else 9.dp)
+    val edge = if (info.personal) Kiwami.colors.tertiary else Color.White.copy(alpha = if (hero) .25f else .12f)
+    Row(
+        Modifier.background(Color.Black.copy(alpha = if (hero) .4f else .6f), shape)
+            .border(1.dp, edge, shape)
+            .padding(horizontal = if (hero) 10.dp else 5.dp, vertical = if (hero) 3.dp else 1.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(info.score, color = Color.White, fontFamily = cardSemi, fontSize = if (hero) 13.sp else 11.sp)
+        Spacer(Modifier.width(if (hero) 4.dp else 2.dp))
+        Icon(painterResource(R.drawable.ic_round_star_24), null,
+            Modifier.size(if (hero) 16.dp else 13.dp), tint = Kiwami.colors.primary)
+    }
+}
+
+@Composable
+private fun Poster(info: CardInfo, cover: ImageView, large: Boolean) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(Modifier.size(if (large) 108.dp else 102.dp, if (large) 160.dp else 154.dp)) {
+        CardImage(cover, Modifier.matchParentSize().shadow(4.dp, shape).clip(shape).background(Kiwami.colors.card))
+        if (!info.loading) {
+            Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { Rating(info) }
+            if (info.ongoing) {
+                val corner = when (info.dotPosition) {
+                    1 -> Alignment.TopEnd
+                    2 -> Alignment.BottomStart
+                    else -> Alignment.TopStart
+                }
+                AndroidView(factory = { AiringDot(it) }, modifier = Modifier.align(corner).size(32.dp))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CompactCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
+    Column(modifier.padding(top = 6.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Poster(info, cover, false)
+        Spacer(Modifier.height(6.dp))
+        Column(Modifier.width(108.dp)) {
+            if (info.loading) {
+                KiwamiSkeleton(null, Modifier.fillMaxWidth().padding(vertical = 4.dp).height(12.dp))
+                if (info.showProgress) KiwamiSkeleton(null, Modifier.width(54.dp).height(8.dp))
+            } else {
+                val ink = Kiwami.colors.onSurface
+                info.relation?.let {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.Center, Alignment.CenterVertically) {
+                        Icon(painterResource(if (info.progress.isManga) R.drawable.ic_round_import_contacts_24
+                            else R.drawable.ic_round_movie_filter_24), null, Modifier.size(18.dp), ink.copy(alpha = .58f))
+                        Text(it, Modifier.padding(start = 4.dp), color = ink.copy(alpha = .58f),
+                            fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Text(info.title, color = ink, maxLines = 2, fontSize = 14.sp, lineHeight = 19.sp,
+                    overflow = TextOverflow.Ellipsis)
+                if (info.showProgress) CardProgress(info.progress, info.style)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LargeCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
+    val base = colorResource(R.color.nav_bg)
+    val top = colorResource(R.color.nav_bg_inv)
+    Box(modifier.clip(RoundedCornerShape(28.dp)).background(base)) {
+        if (!info.loading) {
+            AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+                modifier = Modifier.fillMaxWidth().height(152.dp),
+                onRelease = { Glide.with(it.context.applicationContext).clear(it) },
+                update = {
+                    if (it.tag != info.banner) {
+                        it.tag = info.banner
+                        blurImage(it, info.banner)
+                    }
+                })
+            Box(Modifier.fillMaxWidth().height(153.dp).background(Brush.verticalGradient(listOf(top, base))))
+        }
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Bottom) {
+            Poster(info, cover, true)
+            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                if (info.loading) {
+                    KiwamiSkeleton(null, Modifier.fillMaxWidth().height(14.dp))
+                } else {
+                    Text(info.title, color = Kiwami.colors.onSurface, fontFamily = cardBold,
+                        fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(info.totals, color = Kiwami.colors.onSurfaceVariant, fontSize = 14.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NovelCard(title: String, cover: ImageView, expanded: Boolean, modifier: Modifier) {
+    Column(modifier.width(114.dp).padding(6.dp)) {
+        CardImage(cover, Modifier.size(102.dp, 154.dp).shadow(4.dp, RoundedCornerShape(16.dp)))
+        Spacer(Modifier.height(6.dp))
+        Text(title, if (expanded) Modifier else Modifier.basicMarquee(),
+            color = Kiwami.colors.onSurface, fontSize = 14.sp, maxLines = if (expanded) Int.MAX_VALUE else 1)
+    }
+}
