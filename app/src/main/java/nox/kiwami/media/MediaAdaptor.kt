@@ -49,6 +49,9 @@ import com.flaviofaria.kenburnsview.RandomTransitionGenerator
 import java.io.Serializable
 
 
+private val htmlTag = Regex("<[^>]*>")
+private val whitespace = Regex("\\s+")
+
 class MediaAdaptor(
     var type: Int,
     val mediaList: MutableList<Media>?,
@@ -480,17 +483,21 @@ class MediaAdaptor(
         }
     }
 
+    private val descriptions by lazy { android.util.LruCache<String, String>(32) }
+
     private fun sanitizeDescription(desc: String): String {
+        descriptions.get(desc)?.let { return it }
         return desc
-            .replace(Regex("<[^>]*>"), " ")
+            .replace(htmlTag, " ")
             .replace("&amp;", "&")
             .replace("&quot;", "\"")
             .replace("&#039;", "'")
             .replace("&apos;", "'")
             .replace("&lt;", "<")
             .replace("&gt;", ">")
-            .replace(Regex("\\s+"), " ")
+            .replace(whitespace, " ")
             .trim()
+            .also { if (desc.length <= 8192) descriptions.put(desc, it) }
     }
 
     val mediaCount: Int get() = mediaList?.size ?: 0
