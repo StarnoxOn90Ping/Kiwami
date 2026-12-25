@@ -24,6 +24,8 @@ import androidx.viewpager2.widget.ViewPager2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import nox.kiwami.R
+import nox.kiwami.home.canPlayBanner
+import nox.kiwami.home.syncBannerPlayback
 import nox.kiwami.blurImage
 import nox.kiwami.databinding.ItemMediaCompactBinding
 import nox.kiwami.databinding.ItemMediaLargeBinding
@@ -146,6 +148,20 @@ class MediaAdaptor(
                 Glide.with(activity).load(model).transition(withCrossFade()).into(target)
             }
         }
+    }
+
+    override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
+        holder.itemView.clearAnimation()
+        when (holder) {
+            is MediaPageViewHolder -> holder.binding.itemCompactBanner.pause()
+            is MediaPageSmallViewHolder -> holder.binding.itemCompactBanner.pause()
+        }
+        super.onViewDetachedFromWindow(holder)
+    }
+
+    override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        viewPager?.let { it.syncBannerPlayback(it.currentItem, it.scrollState != ViewPager2.SCROLL_STATE_IDLE) }
     }
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
@@ -284,7 +300,7 @@ class MediaAdaptor(
                         )
                     bindHeroBanner(media, if (bannerAnimations) b.itemCompactBanner else b.itemCompactBannerNoKen)
                     if (bannerAnimations && viewPager != null) {
-                        if (position == viewPager.currentItem) b.itemCompactBanner.resume() else b.itemCompactBanner.pause()
+                        if (position == viewPager.currentItem && viewPager.canPlayBanner()) b.itemCompactBanner.resume() else b.itemCompactBanner.pause()
                     }
                     bindHeroContent(
                         media,
@@ -315,7 +331,7 @@ class MediaAdaptor(
                         )
                     bindHeroBanner(media, if (bannerAnimations) b.itemCompactBanner else b.itemCompactBannerNoKen)
                     if (bannerAnimations && viewPager != null) {
-                        if (position == viewPager.currentItem) b.itemCompactBanner.resume() else b.itemCompactBanner.pause()
+                        if (position == viewPager.currentItem && viewPager.canPlayBanner()) b.itemCompactBanner.resume() else b.itemCompactBanner.pause()
                     }
                     bindHeroContent(
                         media,

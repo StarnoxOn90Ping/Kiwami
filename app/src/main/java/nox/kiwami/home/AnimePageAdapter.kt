@@ -2,8 +2,6 @@ package nox.kiwami.home
 
 import android.animation.ObjectAnimator
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -45,11 +43,9 @@ class AnimePageAdapter : RecyclerView.Adapter<AnimePageAdapter.AnimePageViewHold
     val ready = MutableLiveData(false)
     lateinit var binding: ItemAnimePageBinding
     private lateinit var trendingBinding: LayoutTrendingBinding
-    private var trendHandler: Handler? = null
-    private lateinit var trendRun: Runnable
     var trendingViewPager: ViewPager2? = null
     private var pageCallback: ViewPager2.OnPageChangeCallback? = null
-    private var playbackCallback: ViewPager2.OnPageChangeCallback? = null
+    private var playbackCallback: TrendingPlaybackCallback? = null
     var selectedSeason = 1
     private var seasonSwitching = false
     private var seasonOutRunning = false
@@ -255,6 +251,7 @@ class AnimePageAdapter : RecyclerView.Adapter<AnimePageAdapter.AnimePageViewHold
 
     fun updateTrending(adaptor: MediaAdaptor) {
         trendingBinding.trendingProgressBar.visibility = View.GONE
+        playbackCallback?.release()
         trendingBinding.trendingViewPager.adapter = adaptor
         val dotCount = adaptor.mediaCount
         trendingBinding.trendingDots.setCount(dotCount)
@@ -262,13 +259,7 @@ class AnimePageAdapter : RecyclerView.Adapter<AnimePageAdapter.AnimePageViewHold
         trendingBinding.trendingViewPager.getChildAt(0).overScrollMode =
             RecyclerView.OVER_SCROLL_NEVER
         trendingBinding.trendingViewPager.setPageTransformer(MediaPageTransformer())
-        trendHandler?.removeCallbacksAndMessages(null)
-        trendHandler = Handler(Looper.getMainLooper())
-        trendRun = Runnable {
-            trendingBinding.trendingViewPager.currentItem += 1
-        }
         pageCallback?.let { trendingBinding.trendingViewPager.unregisterOnPageChangeCallback(it) }
-        playbackCallback?.let { trendingBinding.trendingViewPager.unregisterOnPageChangeCallback(it) }
         val newPageCallback = object : ViewPager2.OnPageChangeCallback() {
             override fun onPageScrollStateChanged(state: Int) {
                 if (state != ViewPager2.SCROLL_STATE_IDLE || dotCount < 2) return
@@ -287,21 +278,14 @@ class AnimePageAdapter : RecyclerView.Adapter<AnimePageAdapter.AnimePageViewHold
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
                 if (dotCount > 0) trendingBinding.trendingDots.select(position % dotCount)
-                trendHandler?.removeCallbacks(trendRun)
-                if (PrefManager.getVal(PrefName.TrendingScroller)) {
-                    trendHandler!!.postDelayed(trendRun, 4000)
-                }
             }
         }
         pageCallback = newPageCallback
         trendingBinding.trendingViewPager.registerOnPageChangeCallback(newPageCallback)
         val newPlaybackCallback = TrendingPlaybackCallback(trendingBinding.trendingViewPager)
         playbackCallback = newPlaybackCallback
-        trendingBinding.trendingViewPager.registerOnPageChangeCallback(newPlaybackCallback)
+        newPlaybackCallback.start()
         if (dotCount > 1) trendingBinding.trendingViewPager.setCurrentItem(2 * dotCount, false)
-        trendingBinding.trendingViewPager.post {
-            trendingBinding.trendingViewPager.syncBannerPlayback(trendingBinding.trendingViewPager.currentItem, false)
-        }
 
         trendingBinding.trendingViewPager.layoutAnimation =
             LayoutAnimationController(setSlideIn(), 0.25f)
