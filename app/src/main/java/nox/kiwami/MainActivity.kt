@@ -3,7 +3,6 @@ package nox.kiwami
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -252,7 +251,6 @@ class MainActivity : AppCompatActivity() {
             val navbar = binding.includedNavbar.navbar
             navbar.initialize(selectedOption, offlineMode)
             bottomBar = navbar
-            applyNavMargin(resources.configuration)
             nox.kiwami.home.HomeSideButtons(this, binding.includedNavbar).attach()
             binding.mainProgressBar.visibility = View.GONE
             val mainViewPager = binding.viewpager
@@ -399,18 +397,6 @@ class MainActivity : AppCompatActivity() {
     override fun onRestart() {
         super.onRestart()
         window.navigationBarColor = ContextCompat.getColor(this, android.R.color.transparent)
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        applyNavMargin(newConfig)
-    }
-
-    private fun applyNavMargin(config: Configuration) {
-        val margin = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) 8 else 32
-        binding.includedNavbar.navbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = margin.toPx
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

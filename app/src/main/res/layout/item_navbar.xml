@@ -4,16 +4,14 @@
     android:id="@+id/navbar_container"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_gravity="bottom"
-    android:paddingHorizontal="12dp">
+    android:layout_gravity="bottom">
 
     <nox.kiwami.home.WaveNavigation
         android:id="@+id/navbar"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="84dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="32dp"
+        android:paddingTop="22dp"
         android:orientation="horizontal"
         android:visibility="invisible">
 
@@ -27,11 +25,11 @@
 
             <ImageView
                 android:id="@+id/calendar_icon"
-                android:layout_width="27dp"
-                android:layout_height="27dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_round_calendar_today_24"
+                app:srcCompat="@drawable/ic_nav_calendar"
                 app:tint="?attr/colorOnSurfaceVariant" />
         </FrameLayout>
 
@@ -101,7 +99,7 @@
                     android:layout_height="24dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    app:srcCompat="@drawable/ic_arrow_down_24"
+                    app:srcCompat="@drawable/ic_nav_download"
                     app:tint="?attr/colorOnSurfaceVariant" />
             </FrameLayout>
 
