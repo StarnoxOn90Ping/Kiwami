@@ -73,47 +73,15 @@
             android:layout_height="match_parent"
             android:contentDescription="@string/downloads"
             android:focusable="true">
-            <com.google.android.material.progressindicator.CircularProgressIndicator
-                android:id="@+id/downloads_progress"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:alpha="0"
-                android:max="1000"
-                android:progress="0"
-                app:indicatorColor="?attr/colorPrimary"
-                app:indicatorSize="39dp"
-                app:trackColor="@android:color/transparent"
-                app:trackCornerRadius="3dp"
-                app:trackThickness="3dp" />
 
-            <FrameLayout
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+            <nox.kiwami.home.NavDownloadIcon
+                android:id="@+id/downloads_icon"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:layout_gravity="center"
-                android:clipChildren="true">
-
-                <ImageView
-                    android:id="@+id/downloads_icon"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    app:srcCompat="@drawable/ic_nav_download"
-                    app:tint="?attr/colorOnSurfaceVariant" />
-            </FrameLayout>
-
-            <View
-                android:id="@+id/downloads_badge"
-                android:layout_width="11dp"
-                android:layout_height="11dp"
-                android:layout_gravity="center"
-                android:translationX="14dp"
-                android:translationY="-14dp"
-                android:background="@drawable/bg_badge_dot"
-                android:scaleX="0"
-                android:scaleY="0"
-                android:visibility="gone" />
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_nav_download"
+                app:tint="?attr/colorOnSurfaceVariant" />
         </FrameLayout>
 
     </nox.kiwami.home.WaveNavigation>

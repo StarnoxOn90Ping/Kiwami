@@ -7,6 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.util.AttributeSet
@@ -40,6 +41,11 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         ColorUtils.setAlphaComponent(accent, 46), ColorUtils.setAlphaComponent(accent, 0),
         Shader.TileMode.CLAMP)
     private val rim = Path()
+    private val rimMeasure = PathMeasure()
+    private val progressPath = Path()
+    private var progress = 0f
+    private var progressTarget = -1
+    private var progressMotion: ValueAnimator? = null
     private var frontShade: Shader? = null
     private var rearShade: Shader? = null
     private val front = Path()
@@ -104,6 +110,7 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         back.lineTo(0f, h.toFloat())
         back.close()
         rim.offset(0f, top)
+        rimMeasure.setPath(rim, false)
         front.set(rim)
         front.lineTo(right, h.toFloat())
         front.lineTo(0f, h.toFloat())
@@ -112,6 +119,40 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
             ColorUtils.blendARGB(rear, ink, 0.08f), base, Shader.TileMode.CLAMP)
         frontShade = LinearGradient(0f, top, 0f, h.toFloat(),
             base, ColorUtils.blendARGB(base, surface, 0.55f), Shader.TileMode.CLAMP)
+    }
+
+    fun setDownloadProgress(percent: Int, animate: Boolean = true) {
+        val target = percent.coerceIn(-1, 100)
+        if (target == progressTarget && animate) return
+        progressTarget = target
+        progressMotion?.cancel()
+        val fraction = target.coerceAtLeast(0) / 100f
+        if (!animate || target < 0 || !ValueAnimator.areAnimatorsEnabled()) {
+            progress = fraction
+            invalidate()
+            return
+        }
+        progressMotion = ValueAnimator.ofFloat(progress, fraction).apply {
+            duration = 340L
+            addUpdateListener {
+                progress = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    private fun drawProgress(canvas: Canvas) {
+        if (progress <= 0f) return
+        progressPath.rewind()
+        rimMeasure.getSegment(0f, rimMeasure.length * progress, progressPath, true)
+        val opacity = 1f - expanded * 0.78f
+        for (i in 3 downTo 0) {
+            paint.strokeWidth = (1.8f + i * 2.4f) * density
+            val alpha = if (i == 0) 255 else 30 / i
+            paint.color = ColorUtils.setAlphaComponent(accent, (alpha * opacity).toInt())
+            canvas.drawPath(progressPath, paint)
+        }
     }
 
     fun initialize(index: Int, disconnected: Boolean) {
@@ -224,6 +265,7 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
 
     override fun onDetachedFromWindow() {
         motion?.cancel()
+        setDownloadProgress(-1, false)
         breathing?.cancel()
         super.onDetachedFromWindow()
     }
@@ -254,6 +296,7 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         paint.strokeWidth = density
         paint.color = ColorUtils.setAlphaComponent(ink, 42)
         canvas.drawPath(rim, paint)
+        drawProgress(canvas)
         paint.style = Paint.Style.FILL
         canvas.save()
         canvas.clipPath(front)
