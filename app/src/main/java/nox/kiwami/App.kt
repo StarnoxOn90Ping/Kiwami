@@ -58,7 +58,10 @@ import uy.kohesive.injekt.api.get
 
 
 @SuppressLint("StaticFieldLeak")
-class App : Application(), GraphProvider<AppGraph> {
+class App : Application(), GraphProvider<AppGraph>, coil3.SingletonImageLoader.Factory {
+
+    override fun newImageLoader(context: android.content.Context) =
+        nox.kiwami.media.images.createImageLoader(context)
 
     override val graph: AppGraph by lazy {
         createGraphFactory<AppGraph.Factory>().create(context = this)

@@ -27,7 +27,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
-import com.bumptech.glide.load.model.GlideUrl
 import com.flaviofaria.kenburnsview.KenBurnsView
 import com.flaviofaria.kenburnsview.RandomTransitionGenerator
 import java.io.File
@@ -155,7 +154,7 @@ class MediaAdaptor(
         val source = PrefManager.getVal<String>(PrefName.ImageUrl).ifEmpty { url }
         if (source != url) CustomMediaImages.overrideFor(source)?.let { return it }
         if (source.startsWith("content://")) return source.toUri()
-        return PinnedImages.fileFor(source) ?: GlideUrl(source) { emptyMap() }
+        return PinnedImages.fileFor(source) ?: source
     }
 
     private fun bindCover(holder: TileHolder, url: String?) {

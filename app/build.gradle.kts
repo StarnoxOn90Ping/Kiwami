@@ -234,6 +234,10 @@ dependencies {
     // Shizuku
     implementation(libs.bundles.shizuku)
 
+    implementation(libs.coil.runtime)
+    implementation(libs.coil.network)
+    implementation(libs.coil.gif)
+
     // Glide
     implementation(libs.bundles.glide)
     ksp(libs.glide.ksp)

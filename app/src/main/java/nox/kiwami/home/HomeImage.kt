@@ -1,7 +1,6 @@
 package nox.kiwami.home
 
 import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
@@ -11,11 +10,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import com.bumptech.glide.Glide
-import com.bumptech.glide.request.target.CustomTarget
-import com.bumptech.glide.request.transition.Transition
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.size.Scale
+import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
 import nox.kiwami.media.MediaAdaptor
 import nox.kiwami.util.Logger
@@ -43,23 +44,15 @@ internal fun rememberHomeBitmap(
                 null
             }
         } ?: return@LaunchedEffect
-        val manager = Glide.with(context)
-        val target = object : CustomTarget<Bitmap>(w, h) {
-            override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                result.value = resource
-            }
-
-            override fun onLoadCleared(placeholder: Drawable?) {
-                result.value = null
-            }
-        }
-        try {
-            val request = manager.asBitmap().load(source).override(w, h).centerCrop().dontAnimate()
-            if (version != 0L) request.signature(com.bumptech.glide.signature.ObjectKey(version))
-            request.into(target)
-            awaitCancellation()
-        } finally {
-            manager.clear(target)
+        val request = ImageRequest.Builder(context)
+            .data(source)
+            .size(w, h)
+            .scale(Scale.FILL)
+            .allowHardware(false)
+            .build()
+        result.value = withContext(Dispatchers.IO) {
+            val loaded = context.imageLoader.execute(request) as? SuccessResult
+            loaded?.image?.toBitmap()
         }
     }
     return result

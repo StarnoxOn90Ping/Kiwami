@@ -1,0 +1,28 @@
+package nox.kiwami.media.images
+
+import android.content.Context
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.addLastModifiedToFileCacheKey
+import nox.kiwami.cache.SmartCache
+import nox.kiwami.okHttpClient
+import okhttp3.Dispatcher
+
+internal fun createImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)
+    .components {
+        add(OkHttpNetworkFetcherFactory(callFactory = {
+            okHttpClient.newBuilder()
+                .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
+                .build()
+        }))
+    }
+    .addLastModifiedToFileCacheKey(true)
+    .diskCache {
+        DiskCache.Builder()
+            .directory(context.cacheDir.resolve("coil_images"))
+            .maxSizeBytes(SmartCache.glideBudgetBytes())
+            .build()
+    }
+    .build()
