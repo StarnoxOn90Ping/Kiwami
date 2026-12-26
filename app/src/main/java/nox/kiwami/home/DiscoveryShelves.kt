@@ -22,11 +22,17 @@ internal class DiscoveryShelves(
         source: LiveData<MutableList<Media>>,
         bind: (MediaAdaptor, MutableList<Media>) -> Unit
     ) {
+        val rows = mutableListOf<Media>()
+        val adapter = MediaAdaptor(0, rows, activity)
         source.observe(owner) { items ->
             if (items == null) {
                 pending.remove(source)
             } else {
-                pending[source] = { bind(MediaAdaptor(0, items, activity), items) }
+                pending[source] = {
+                    rows.clear()
+                    rows.addAll(items)
+                    bind(adapter, rows)
+                }
                 schedule()
             }
         }

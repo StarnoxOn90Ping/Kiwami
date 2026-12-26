@@ -234,17 +234,16 @@ class MangaPageAdapter : RecyclerView.Adapter<MangaPageAdapter.MangaPageViewHold
         media: MutableList<Media>
     ) {
         progress.visibility = View.GONE
-        recyclerView.setHasFixedSize(true)
-        val llm = LinearLayoutManager(
-            recyclerView.context,
-            LinearLayoutManager.HORIZONTAL,
-            false
-        ).apply {
-            initialPrefetchItemCount = 4
+        if (recyclerView.adapter === adaptor) {
+            adaptor.notifyDataSetChanged()
+        } else {
+            recyclerView.setHasFixedSize(true)
+            recyclerView.setRecycledViewPool(cardPool)
+            recyclerView.layoutManager = LinearLayoutManager(
+                recyclerView.context, LinearLayoutManager.HORIZONTAL, false
+            ).apply { initialPrefetchItemCount = 4 }
+            recyclerView.adapter = adaptor
         }
-        recyclerView.setRecycledViewPool(cardPool)
-        recyclerView.layoutManager = llm
-        recyclerView.adapter = adaptor
         more.setOnClickListener {
             MediaListViewActivity.passedMedia = media.toCollection(ArrayList())
             ContextCompat.startActivity(
