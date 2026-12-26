@@ -895,14 +895,15 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     private fun showSharpBanner(url: String) {
         val source: Any = when {
             url.startsWith("content://") -> url.toUri()
-            File(url).exists() -> File(url)
+            !url.startsWith("http") && File(url).exists() -> File(url)
             else -> nox.kiwami.media.images.CustomMediaImages.overrideFor(url)
                 ?: nox.kiwami.media.images.PinnedImages.fileFor(url)
                 ?: url
         }
         showStaticBanner()
         binding.mediaBanner.load(source) {
-            size(coil3.size.Size.ORIGINAL)
+            size(coil3.size.ViewSizeResolver(binding.mediaBannerHolder))
+            scale(coil3.size.Scale.FILL)
             crossfade(400)
             listener(onSuccess = { _, result ->
                 layoutBannerPan(result.image.width, result.image.height)
