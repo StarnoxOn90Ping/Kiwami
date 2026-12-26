@@ -5,29 +5,22 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.LayoutInflater
-import android.view.View
 import nox.kiwami.toast
 import androidx.activity.OnBackPressedCallback
-import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import nox.kiwami.parsers.novel.ConfigurableNovelSource
 import nox.kiwami.parsers.novel.NovelExtension
 import nox.kiwami.settings.extensionprefs.NovelSourcePreferencesFragment
 import nox.kiwami.util.customAlertDialog
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
 import nox.kiwami.currContext
-import androidx.compose.ui.platform.ComposeView
 import nox.kiwami.media.CatalogActions
 import nox.kiwami.media.CatalogState
 import nox.kiwami.media.CatalogTile
-import nox.kiwami.media.catalogRoot
 import nox.kiwami.media.mountCatalog
 import nox.kiwami.download.DownloadedType
 import nox.kiwami.download.DownloadsManager
@@ -55,7 +48,7 @@ import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-class NovelReadFragment : Fragment(),
+class NovelReadFragment : nox.kiwami.media.DetailPage(),
     DownloadTriggerCallback,
     DownloadedCheckCallback {
 
@@ -445,8 +438,7 @@ class NovelReadFragment : Fragment(),
     }
 
     var response: List<ShowResponse>? = null
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun initializePage() {
         val intentFilter = IntentFilter().apply {
             addAction(ACTION_DOWNLOAD_STARTED)
             addAction(ACTION_DOWNLOAD_FINISHED)
@@ -465,7 +457,7 @@ class NovelReadFragment : Fragment(),
         }
 
         val columns = { if (style == 1) maxOf(4, resources.configuration.screenWidthDp / 100) else 1 }
-        mountCatalog(view as ComposeView, screen, R.string.details_chapters,
+        mountCatalog(screen, R.string.details_chapters,
             CatalogActions({ novelResponseAdapter.clearSelection() }, { novelResponseAdapter.selectAll() },
                 ::showSelectedNovelInfo, ::downloadSelectedNovels, ::deleteSelectedNovels),
             ::refreshCatalog, { headerAdapter }, columns, { novelResponseAdapter.list.size },
@@ -485,10 +477,10 @@ class NovelReadFragment : Fragment(),
                     } else downloadTrigger(NovelDownloadPackage(id, novel.coverUrl.url, novel.name, id))
                 }))
         }
-        model.scrolledToTop.observe(viewLifecycleOwner) { if (it == true) screen.top++ }
+        model.scrolledToTop.observe(this@NovelReadFragment) { if (it == true) screen.top++ }
 
         continueEp = model.continueMedia ?: false
-        model.getMedia().observe(viewLifecycleOwner) {
+        model.getMedia().observe(this@NovelReadFragment) {
             if (it != null) {
                 media = it
                 if (loaded) headerAdapter.media = it
@@ -525,7 +517,7 @@ class NovelReadFragment : Fragment(),
                 }
             }
         }
-        model.novelResponses.observe(viewLifecycleOwner) {
+        model.novelResponses.observe(this@NovelReadFragment) {
             if (it != null && sourceRequested) {
                 response = it
                 searching = false
@@ -537,7 +529,7 @@ class NovelReadFragment : Fragment(),
             }
         }
 
-        model.getNovelChapters().observe(viewLifecycleOwner) { loadedChapters ->
+        model.getNovelChapters().observe(this@NovelReadFragment) { loadedChapters ->
             if (loadedChapters != null && loadedChapters.containsKey(source)) {
                 searching = false
                 val chapters = loadedChapters[source]
@@ -633,16 +625,7 @@ class NovelReadFragment : Fragment(),
     }
 
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        screen = CatalogState()
-        return catalogRoot()
-    }
-
-    override fun onDestroyView() {
+    override fun disposePage() {
         if (isReceiverRegistered) {
             try {
                 context?.unregisterReceiver(downloadStatusReceiver)
@@ -655,7 +638,6 @@ class NovelReadFragment : Fragment(),
         if (screen.ready) novelResponseAdapter.unregisterAdapterDataObserver(screen.observer)
         selectionBackCallback.isEnabled = false
         loaded = false
-        super.onDestroyView()
     }
 
     override fun onDestroy() {
@@ -676,7 +658,7 @@ class NovelReadFragment : Fragment(),
     }
 
     private fun setupSelectionUi() {
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, selectionBackCallback)
+        requireActivity().onBackPressedDispatcher.addCallback(this@NovelReadFragment, selectionBackCallback)
         novelResponseAdapter.registerAdapterDataObserver(screen.observer)
         novelResponseAdapter.onSelectionChanged = { count ->
             screen.selected = count
@@ -688,7 +670,7 @@ class NovelReadFragment : Fragment(),
     private fun refreshCatalog() {
         if (!::media.isInitialized || screen.refreshing) return
         screen.refreshing = true
-        viewLifecycleOwner.lifecycleScope.launch {
+        this@NovelReadFragment.lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     model.loadNovelChapters(media, source, invalidate = true)

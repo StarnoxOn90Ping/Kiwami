@@ -2,12 +2,8 @@ package nox.kiwami.media
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
@@ -21,10 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.text.HtmlCompat
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import java.io.Serializable
@@ -50,14 +41,13 @@ import nox.kiwami.home.HomeTile
 import nox.kiwami.home.rememberHomeBitmap
 import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.profile.User
-import nox.kiwami.setBaseline
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.ui.theme.Kiwami
 import nox.kiwami.ui.theme.KiwamiTheme
 
-class MediaInfoFragment : Fragment() {
+class MediaInfoFragment : nox.kiwami.media.DetailPage() {
     private val model: MediaDetailsViewModel by activityViewModels()
     private var tts: TextToSpeech? = null
     private var speaking by mutableStateOf(false)
@@ -82,57 +72,51 @@ class MediaInfoFragment : Fragment() {
         trailer?.onResume()
     }
 
-    override fun onDestroyView() {
+    override fun disposePage() {
         player.stop()
         tts?.stop()
         tts?.shutdown()
         tts = null
         speaking = false
-        super.onDestroyView()
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?) =
-        ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun initializePage() {
         val host = requireActivity() as MediaDetailsActivity
-        if (!host.bindingReady) return
-        val bar = host.binding.mediaBottomBarContainer
-        val root = view as ComposeView
-        root.setBaseline(bar ?: host.binding.commentMessageContainer, includeSystemNavBar = bar == null)
         val cards = MediaAdaptor(0, null, host)
         var content by mutableStateOf<Media?>(null, neverEqualPolicy())
         var revision by mutableIntStateOf(0)
         var top by mutableIntStateOf(0)
         var adaptation by mutableStateOf("")
         var next by mutableStateOf("")
-        model.scrolledToTop.observe(viewLifecycleOwner) { if (it == true) top++ }
-        model.adaptation.observe(viewLifecycleOwner) {
+        model.scrolledToTop.observe(this@MediaInfoFragment) { if (it == true) top++ }
+        model.adaptation.observe(this@MediaInfoFragment) {
             adaptation = if (it?.hasAdaptation == true)
                 "Start: ${it.animeStart ?: "Unknown"}\nEnd: ${it.animeEnd ?: "Ongoing"}" else ""
         }
-        model.nextRelease.observe(viewLifecycleOwner) {
+        model.nextRelease.observe(this@MediaInfoFragment) {
             val date = it?.nextReleaseDate
             next = if (it != null && it.error == null && date != null) {
                 val day = java.text.SimpleDateFormat("d MMMM", Locale.US).format(date)
                 "Current: ${it.latestChapter ?: "Unknown"}\n${it.nextChapter ?: "Next chapter"} releases on $day"
             } else ""
         }
-        model.getMedia().observe(viewLifecycleOwner) {
+        model.getMedia().observe(this@MediaInfoFragment) {
             if (it != null) {
                 content = it
                 revision++
                 if (it.manga != null) model.loadMangaExtras(it)
             }
         }
-        root.setContent {
+        this.content = {
             KiwamiTheme {
                 SearchPrompt()
                 val media = content
                 val scroll = rememberLazyListState()
-                LaunchedEffect(top) { if (top > 0) scroll.scrollToItem(0) }
+                var handled by rememberSaveable { mutableIntStateOf(top) }
+                LaunchedEffect(top) {
+                    if (top != handled) scroll.scrollToItem(0)
+                    handled = top
+                }
                 if (media == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Kiwami.colors.primary)
                 } else InfoList(media, cards, scroll, revision, adaptation, next)
@@ -157,7 +141,7 @@ class MediaInfoFragment : Fragment() {
             }
         }
         val atTop by remember { derivedStateOf { !scroll.canScrollBackward } }
-        LazyColumn(Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection())
+        LazyColumn(Modifier.fillMaxSize()
             .clip(RoundedCornerShape(topStart = if (atTop) 24.dp else 0.dp, topEnd = if (atTop) 24.dp else 0.dp))
             .background(colors.surface), state = scroll, contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -396,10 +380,10 @@ class MediaInfoFragment : Fragment() {
             speaking = false
         } else {
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) { view?.post { speaking = true } }
-                override fun onDone(utteranceId: String?) { view?.post { speaking = false } }
+                override fun onStart(utteranceId: String?) { activity?.window?.decorView?.post { speaking = true } }
+                override fun onDone(utteranceId: String?) { activity?.window?.decorView?.post { speaking = false } }
                 @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) { view?.post { speaking = false } }
+                override fun onError(utteranceId: String?) { activity?.window?.decorView?.post { speaking = false } }
             })
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "synopsis_tts")
         }
@@ -510,7 +494,7 @@ class MediaInfoFragment : Fragment() {
             if (pending) return
             pending = true
             val choice = if (vote == direction) "NO_VOTE" else direction
-            viewLifecycleOwner.lifecycleScope.launch {
+            this@MediaInfoFragment.lifecycleScope.launch {
                 try {
                     val result = withContext(Dispatchers.IO) { Anilist.mutation.rateReview(review.id, choice) }
                     if (result != null) {
@@ -640,7 +624,7 @@ class MediaInfoFragment : Fragment() {
     private fun findSong(media: Media, type: String, number: Int, title: String) {
         val ctx = requireContext()
         snackString(getString(R.string.themes_finding))
-        viewLifecycleOwner.lifecycleScope.launch {
+        this@MediaInfoFragment.lifecycleScope.launch {
             val songs = withContext(Dispatchers.IO) {
                 runCatching { ThemeSongs.loadAnimeThemes(media) }.getOrDefault(emptyList())
             }

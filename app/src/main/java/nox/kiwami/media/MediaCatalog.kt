@@ -11,20 +11,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.launch
 import nox.kiwami.R
 import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.home.HomeImage
 import nox.kiwami.home.rememberHomeBitmap
-import nox.kiwami.setBaseline
 import nox.kiwami.ui.theme.Kiwami
 import nox.kiwami.ui.theme.KiwamiTheme
 
@@ -95,27 +92,24 @@ internal class CatalogActions(
     val unread: (() -> Unit)? = null
 )
 
-internal fun Fragment.catalogRoot() = ComposeView(requireContext()).apply {
-    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun Fragment.mountCatalog(
-    root: ComposeView, screen: CatalogState, title: Int, actions: CatalogActions,
+internal fun DetailPage.mountCatalog(
+    screen: CatalogState, title: Int, actions: CatalogActions,
     refresh: () -> Unit, header: () -> CatalogHeader, columns: () -> Int,
     count: () -> Int, key: (Int) -> String, entry: @Composable (Int, MediaAdaptor, Int) -> Unit
 ) {
     val host = requireActivity() as MediaDetailsActivity
-    if (!host.bindingReady) return
-    val bar = host.binding.mediaBottomBarContainer
-    root.setBaseline(bar ?: host.binding.commentMessageContainer, includeSystemNavBar = bar == null)
     val cards = MediaAdaptor(0, null, host)
-    root.setContent {
+    content = {
         KiwamiTheme {
             val grid = rememberLazyGridState()
             val scope = rememberCoroutineScope()
             val colors = Kiwami.colors
-            LaunchedEffect(screen.top) { if (screen.top > 0) grid.scrollToItem(0) }
+            var handled by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(screen.top) }
+            LaunchedEffect(screen.top) {
+                if (screen.top != handled) grid.scrollToItem(0)
+                handled = screen.top
+            }
             Box(Modifier.fillMaxSize().background(colors.surface)) {
                 if (screen.error != null) Text(screen.error.orEmpty(), Modifier.align(Alignment.Center))
                 else if (!screen.ready) CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -127,7 +121,7 @@ internal fun Fragment.mountCatalog(
                     val compact by remember { derivedStateOf { grid.firstVisibleItemIndex > 0 } }
                     PullToRefreshBox(isRefreshing = screen.refreshing, onRefresh = refresh) {
                         LazyVerticalGrid(GridCells.Fixed(cols), state = grid,
-                            modifier = Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
+                            modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 76.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             item("source", span = { GridItemSpan(maxLineSpan) }) {

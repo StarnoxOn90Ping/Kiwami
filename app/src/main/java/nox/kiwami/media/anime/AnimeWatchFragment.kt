@@ -9,29 +9,22 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
 import nox.kiwami.connections.updateProgress
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.Refresh
 import androidx.activity.OnBackPressedCallback
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.math.MathUtils
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import nox.kiwami.R
 import nox.kiwami.addons.download.DownloadAddonManager
-import androidx.compose.ui.platform.ComposeView
 import nox.kiwami.media.CatalogActions
 import nox.kiwami.media.CatalogState
 import nox.kiwami.media.CatalogTile
-import nox.kiwami.media.catalogRoot
 import nox.kiwami.media.mountCatalog
 import nox.kiwami.media.LocalProgress
 import nox.kiwami.media.anime.EpisodePlaceholders.isUnreleased
@@ -78,7 +71,7 @@ import uy.kohesive.injekt.api.get
 import kotlin.math.ceil
 import kotlin.math.max
 
-class AnimeWatchFragment : Fragment() {
+class AnimeWatchFragment : nox.kiwami.media.DetailPage() {
     private var screen = CatalogState()
     private val model: MediaDetailsViewModel by activityViewModels()
 
@@ -100,17 +93,7 @@ class AnimeWatchFragment : Fragment() {
     var loaded = false
     private var isReceiverRegistered = false
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        screen = CatalogState()
-        return catalogRoot()
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun initializePage() {
         val intentFilter = IntentFilter().apply {
             addAction(ACTION_DOWNLOAD_STARTED)
             addAction(ACTION_DOWNLOAD_FINISHED)
@@ -137,7 +120,7 @@ class AnimeWatchFragment : Fragment() {
                 else -> 1
             }
         }
-        mountCatalog(view as ComposeView, screen, R.string.details_episodes,
+        mountCatalog(screen, R.string.details_episodes,
             CatalogActions({ episodeAdapter.clearSelection() }, { episodeAdapter.selectAll() },
                 ::showSelectedEpisodeInfo, ::downloadSelectedEpisodes, ::deleteSelectedDownloads,
                 ::markSelectedWatched, ::markSelectedUnwatched),
@@ -168,10 +151,10 @@ class AnimeWatchFragment : Fragment() {
                     }
                 }), repair = if (downloaded) ({ fixDownload(id) }) else null)
         }
-        model.scrolledToTop.observe(viewLifecycleOwner) { if (it == true) screen.top++ }
+        model.scrolledToTop.observe(this@AnimeWatchFragment) { if (it == true) screen.top++ }
 
         continueEp = model.continueMedia ?: false
-        model.getMedia().observe(viewLifecycleOwner) {
+        model.getMedia().observe(this@AnimeWatchFragment) {
             if (it != null) {
                 if (this::media.isInitialized) {
                     if (it.anime != null && it.anime?.episodes == null) {
@@ -209,7 +192,7 @@ class AnimeWatchFragment : Fragment() {
 
                     setupSelectionUi()
 
-                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    this@AnimeWatchFragment.lifecycleScope.launch(Dispatchers.IO) {
                         val isLocal = model.watchSources!!.list.getOrNull(media.selected!!.sourceIndex)?.name == "Local"
                         if (!isLocal) {
                             launch { model.loadKitsuEpisodes(media) }
@@ -224,7 +207,7 @@ class AnimeWatchFragment : Fragment() {
                 }
             }
         }
-        model.getEpisodes().observe(viewLifecycleOwner) { loadedEpisodes ->
+        model.getEpisodes().observe(this@AnimeWatchFragment) { loadedEpisodes ->
             if (loadedEpisodes != null) {
                 val episodes = loadedEpisodes[media.selected!!.sourceIndex]
                 if (episodes != null) {
@@ -295,7 +278,7 @@ class AnimeWatchFragment : Fragment() {
             }
         }
 
-        model.getKitsuEpisodes().observe(viewLifecycleOwner) { i ->
+        model.getKitsuEpisodes().observe(this@AnimeWatchFragment) { i ->
             if (i != null) {
                 media.anime?.kitsuEpisodes = i
                 if (loaded) {
@@ -304,7 +287,7 @@ class AnimeWatchFragment : Fragment() {
             }
         }
 
-        model.getFillerEpisodes().observe(viewLifecycleOwner) { i ->
+        model.getFillerEpisodes().observe(this@AnimeWatchFragment) { i ->
             if (i != null) {
                 media.anime?.fillerEpisodes = i
                 if (loaded) {
@@ -312,7 +295,7 @@ class AnimeWatchFragment : Fragment() {
                 }
             }
         }
-        model.getAnifyEpisodes().observe(viewLifecycleOwner) { i ->
+        model.getAnifyEpisodes().observe(this@AnimeWatchFragment) { i ->
             if (i != null) {
                 media.anime?.anifyEpisodes = i
                 if (loaded) {
@@ -331,7 +314,7 @@ class AnimeWatchFragment : Fragment() {
                 setMessage(R.string.episode_missing_message)
                 setPosButton(R.string.episode_missing_update) {
                     TrackerProgressDialog.show(context, media, episode.number) {
-                        if (view != null && ::episodeAdapter.isInitialized) {
+                        if (isAdded && ::episodeAdapter.isInitialized) {
                             episodeAdapter.refreshWatchState()
                         }
                     }
@@ -363,7 +346,7 @@ class AnimeWatchFragment : Fragment() {
 
     private fun playSavedCopy(episode: Episode, saved: DownloadedType) {
         val ctx = context ?: return
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+        this@AnimeWatchFragment.lifecycleScope.launch(Dispatchers.IO) {
             val server = nox.kiwami.parsers.VideoServer(
                 AnimeDownloaderService.AnimeDownloadTask.getTaskName(saved.titleName, saved.chapterName),
                 true,
@@ -372,7 +355,7 @@ class AnimeWatchFragment : Fragment() {
             val extractor = nox.kiwami.parsers.OfflineVideoExtractor(server)
             extractor.load()
             withContext(Dispatchers.Main) {
-                if (view == null || !isAdded) return@withContext
+                if (!isAdded) return@withContext
                 val playable = Episode(
                     number = episode.number,
                     title = episode.title,
@@ -564,7 +547,7 @@ class AnimeWatchFragment : Fragment() {
     }
 
     private fun setupSelectionUi() {
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, selectionBackCallback)
+        requireActivity().onBackPressedDispatcher.addCallback(this@AnimeWatchFragment, selectionBackCallback)
         episodeAdapter.registerAdapterDataObserver(screen.observer)
         episodeAdapter.onSelectionChanged = { count ->
             screen.selected = count
@@ -576,7 +559,7 @@ class AnimeWatchFragment : Fragment() {
     private fun refreshCatalog() {
         if (!::media.isInitialized || screen.refreshing) return
         screen.refreshing = true
-        viewLifecycleOwner.lifecycleScope.launch {
+        this@AnimeWatchFragment.lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     val isLocal = model.watchSources?.list?.getOrNull(media.selected!!.sourceIndex)?.name == "Local"
@@ -629,8 +612,8 @@ class AnimeWatchFragment : Fragment() {
         }
         updateProgress(media, target.number)
         episodeAdapter.clearSelection()
-        view?.postDelayed({
-            if (view != null && ::episodeAdapter.isInitialized) {
+        activity?.window?.decorView?.postDelayed({
+            if (isAdded && ::episodeAdapter.isInitialized) {
                 episodeAdapter.refreshWatchState()
             }
         }, 1500)
@@ -668,7 +651,7 @@ class AnimeWatchFragment : Fragment() {
                         Anilist.query.invalidateUserStatusCache()
                         Refresh.all()
                         withContext(Dispatchers.Main) {
-                            if (view != null && ::episodeAdapter.isInitialized) {
+                            if (isAdded && ::episodeAdapter.isInitialized) {
                                 episodeAdapter.refreshWatchState()
                             }
                             toast("Progress set to episode $newProgress")
@@ -816,7 +799,7 @@ class AnimeWatchFragment : Fragment() {
         model.continueMedia = false
         if (TrackerList.isActive()) {
             TrackerProgressDialog.show(requireContext(), media, i) {
-                if (view != null && ::episodeAdapter.isInitialized) {
+                if (isAdded && ::episodeAdapter.isInitialized) {
                     episodeAdapter.refreshWatchState()
                 }
             }
@@ -1098,7 +1081,7 @@ class AnimeWatchFragment : Fragment() {
         downloaded.forEach { (name, size) -> episodeAdapter.addToDownloadedEpisodes(name, size) }
     }
 
-    override fun onDestroyView() {
+    override fun disposePage() {
         if (isReceiverRegistered) {
             try {
                 context?.unregisterReceiver(downloadStatusReceiver)
@@ -1111,7 +1094,6 @@ class AnimeWatchFragment : Fragment() {
         if (screen.ready) episodeAdapter.unregisterAdapterDataObserver(screen.observer)
         selectionBackCallback.isEnabled = false
         loaded = false
-        super.onDestroyView()
     }
 
     override fun onDestroy() {

@@ -1,9 +1,5 @@
 package nox.kiwami.media.comments
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -15,14 +11,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.*
@@ -40,14 +34,13 @@ import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.TrackerList
 import nox.kiwami.media.anime.getEpisode
 import nox.kiwami.media.cardBold
-import nox.kiwami.setBaseline
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.ui.theme.Kiwami
 import nox.kiwami.ui.theme.KiwamiTheme
 
-class CommentsFragment : Fragment() {
+class CommentsFragment : nox.kiwami.media.DetailPage() {
     private val host get() = requireActivity() as MediaDetailsActivity
     private val model: MediaDetailsViewModel by activityViewModels()
     private var mediaId = -1
@@ -82,22 +75,13 @@ class CommentsFragment : Fragment() {
     private var confirm by mutableStateOf<Pair<Int, Comment>?>(null)
     private lateinit var cards: MediaAdaptor
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?) =
-        ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        if (!host.bindingReady) return
-        val root = view as ComposeView
-        val bar = host.binding.mediaBottomBarContainer
-        root.setBaseline(bar ?: host.binding.commentMessageContainer, includeSystemNavBar = bar == null)
+    override fun initializePage() {
         cards = MediaAdaptor(0, null, host)
         mediaId = arguments?.getInt("mediaId") ?: -1
         mediaName = arguments?.getString("mediaName") ?: "unknown"
         thread = arguments?.getInt("commentId", -1) ?: -1
         sort = PrefManager.getVal(PrefName.CommentSortOrder, "newest")
-        model.getMedia().observe(viewLifecycleOwner) { media ->
+        model.getMedia().observe(this@CommentsFragment) { media ->
             if (media == null) return@observe
             isAnime = media.anime != null
             progress = media.userProgress ?: 0
@@ -107,7 +91,7 @@ class CommentsFragment : Fragment() {
                 if (isResumed && consent == 1) load()
             }
         }
-        root.setContent { KiwamiTheme { Screen() } }
+        content = { KiwamiTheme { Screen() } }
     }
 
     override fun onResume() {
@@ -117,14 +101,13 @@ class CommentsFragment : Fragment() {
         if (consent == 0) prompt = "consent"
     }
 
-    override fun onDestroyView() {
+    override fun disposePage() {
         request?.cancel()
         request = null
         ready = false
         pending.clear()
         loading = false
         posting = false
-        super.onDestroyView()
     }
 
     private fun load(append: Boolean = false) {
@@ -132,7 +115,7 @@ class CommentsFragment : Fragment() {
         if (append && (loading || page >= pages)) return
         val id = mediaId
         request?.cancel()
-        request = viewLifecycleOwner.lifecycleScope.launch {
+        request = this@CommentsFragment.lifecycleScope.launch {
             loading = true
             error = null
             login = false
@@ -198,7 +181,7 @@ class CommentsFragment : Fragment() {
         val id = comment.commentId
         if (!CommentsAPI.commentsEnabled || pending[id] == true) return
         pending[id] = true
-        viewLifecycleOwner.lifecycleScope.launch {
+        this@CommentsFragment.lifecycleScope.launch {
             try { block() } finally { pending.remove(id) }
         }
     }
@@ -250,7 +233,7 @@ class CommentsFragment : Fragment() {
         val list = rememberLazyListState()
         Column(Modifier.fillMaxSize().background(Kiwami.colors.surface)) {
             if (ready && consent == 1) Header()
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(rememberNestedScrollInteropConnection()),
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(),
                 state = list, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 roots.forEach { branch(it, 0, emptySet()) }
                 item("end") {
@@ -595,7 +578,7 @@ class CommentsFragment : Fragment() {
         val edit = editing
         val id = mediaId
         posting = true
-        viewLifecycleOwner.lifecycleScope.launch {
+        this@CommentsFragment.lifecycleScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
                     if (edit && parent != null) {

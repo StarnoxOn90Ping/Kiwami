@@ -115,7 +115,7 @@ class AnimeWatchAdapter(
         if (!autoSelect || TrackerList.isActive() || media.format == "LOCAL" ||
             !PrefManager.getVal<Boolean>(PrefName.SearchSources)) return
         val next = (source + 1 until watchSources.names.size).firstOrNull { watchSources.names[it] != "Local" } ?: return
-        fragment.view?.post { if (fragment.view != null && total == 0 && !busy && next > source) pick(next) }
+        fragment.activity?.window?.decorView?.post { if (fragment.isAdded && total == 0 && !busy && next > source) pick(next) }
     }
 
     private fun resetProgress() {

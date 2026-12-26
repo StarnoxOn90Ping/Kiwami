@@ -1,29 +1,18 @@
 package nox.kiwami.media
 
 import nox.kiwami.util.renderTrace
-import coil3.load
 import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.connections.tracking.TrackerAccounts
 import android.annotation.SuppressLint
-import android.widget.FrameLayout
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
-import android.view.View
-import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updateMargins
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.viewpager2.adapter.FragmentStateAdapter
 import nox.kiwami.MainActivity
 import nox.kiwami.R
 import nox.kiwami.Refresh
@@ -35,28 +24,20 @@ import nox.kiwami.connections.mal.MalConfig
 import nox.kiwami.media.images.ImageSourceResolver
 import nox.kiwami.util.Logger
 import nox.kiwami.copyToClipboard
-import nox.kiwami.databinding.ActivityMediaBinding
-import nox.kiwami.getThemeColor
 import nox.kiwami.initActivity
 import nox.kiwami.media.anime.AnimeWatchFragment
 import nox.kiwami.media.comments.CommentsFragment
 import nox.kiwami.notifications.comment.MediaNameFetch
 import nox.kiwami.media.manga.MangaReadFragment
 import nox.kiwami.media.novel.NovelReadFragment
-import nox.kiwami.navBarHeight
 import nox.kiwami.openLinkInBrowser
-import nox.kiwami.util.AndroidBug5497Workaround
 import nox.kiwami.ui.ImageViewDialog
 import nox.kiwami.util.getSerialized
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
-import nox.kiwami.statusBarHeight
 import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.LauncherWrapper
-import nox.kiwami.util.TabPageTransformer
-import nox.kiwami.util.switchTabSmoothly
-import com.google.android.material.appbar.AppBarLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,26 +46,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import nox.kiwami.ui.theme.KiwamiTheme
-import kotlin.math.abs
 
 
-class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedListener {
+class MediaDetailsActivity : AppCompatActivity() {
     lateinit var launcher: LauncherWrapper
-    lateinit var binding: ActivityMediaBinding
-
-    val bindingReady get() = ::binding.isInitialized
-    val safeBinding get() = if (::binding.isInitialized) binding else null
+    private val pages = androidx.compose.runtime.mutableStateMapOf<Int, DetailPage>()
+    private lateinit var root: ComposeView
     private val scope = lifecycleScope
     private val model: MediaDetailsViewModel by viewModels()
     var selected by mutableStateOf(0)
     private var showComments by mutableStateOf(false)
-    private lateinit var navBar: ComposeView
     var anime = true
     private var adult = false
     lateinit var media: Media
 
     private val header = DetailHeaderState()
-    private var titleVisible by mutableStateOf(false)
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) snackString(getString(R.string.notifications_permission_denied))
@@ -115,38 +91,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             }
         }
 
-    private var coverHandoffPending = false
-
-    private fun loadCoverAfterTransition(url: String?) {
-        var loaded = false
-        val load = {
-            if (!loaded) {
-                loaded = true
-                coverHandoffPending = false
-                header.cover = url
-            }
-        }
-        val transition = window.sharedElementEnterTransition
-        if (transition == null) {
-            load()
-            return
-        }
-        transition.addListener(object : android.transition.Transition.TransitionListener {
-            override fun onTransitionStart(t: android.transition.Transition) {}
-            override fun onTransitionEnd(t: android.transition.Transition) {
-                t.removeListener(this)
-                load()
-            }
-            override fun onTransitionCancel(t: android.transition.Transition) {
-                t.removeListener(this)
-                load()
-            }
-            override fun onTransitionPause(t: android.transition.Transition) {}
-            override fun onTransitionResume(t: android.transition.Transition) {}
-        })
-        binding.root.postDelayed({ load() }, 900)
-    }
-
     private fun showImageViewer(kind: CustomMediaImages.Kind) {
         val isCover = kind == CustomMediaImages.Kind.COVER
         val title = getString(if (isCover) R.string.cover else R.string.banner, media.userPreferredName)
@@ -175,6 +119,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         super.onSaveInstanceState(outState)
         if (::media.isInitialized && media.name != "No media found") {
             outState.putInt("saved_media_id", media.id)
+            outState.putInt("details_page", selected)
             mediaCache.put(media.id, media)
         }
     }
@@ -259,104 +204,14 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         initActivity(this)
         MediaSingleton.bitmap = null
 
-        binding = renderTrace("Kiwami.details.inflate") { ActivityMediaBinding.inflate(layoutInflater) }
-        setContentView(binding.root)
-        coverHandoffPending = coverHandoff != null
+        root = ComposeView(this)
+        setContentView(root)
         val cards = MediaAdaptor(0, null, this)
         header.title = media.userPreferredName
         header.status = media.status.orEmpty()
         val incognito = PrefManager.getVal<Boolean>(PrefName.Incognito)
         val animate = PrefManager.getVal<Boolean>(PrefName.BannerAnimations)
         val speed = PrefManager.getVal<Float>(PrefName.AnimationSpeed)
-        binding.mediaCover.setContent {
-            KiwamiTheme { DetailCover(header, cards, coverHandoff) { showImageViewer(CustomMediaImages.Kind.COVER) } }
-        }
-        binding.mediaBannerHolder.setContent {
-            KiwamiTheme {
-                DetailBanner(header, cards, animate && !isCollapsed, speed) { showImageViewer(CustomMediaImages.Kind.BANNER) }
-            }
-        }
-        binding.mediaCollapseContainer.setContent {
-            KiwamiTheme { DetailHeader(header) { copyToClipboard(media.userPreferredName) } }
-        }
-        binding.mediaTitle.setContent {
-            KiwamiTheme { DetailTitle(header.title, incognito, titleVisible) { copyToClipboard(media.userPreferredName) } }
-        }
-        binding.incognito.isVisible = incognito
-        binding.incognito.setContent { KiwamiTheme { DetailTopAction(R.drawable.ic_incognito_24, null) } }
-        screenWidth = resources.displayMetrics.widthPixels.toFloat()
-        navBar = binding.mediaBottomBar
-
-        supportFragmentManager.addOnBackStackChangedListener {
-            syncExtensionPrefsUi()
-        }
-
-
-        binding.mediaBottomBarContainer?.setPadding(0, 0, 0, navBarHeight)
-
-        AndroidBug5497Workaround.assistActivity(this) { keyboardVisible ->
-            navBar.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
-        }
-        val density = resources.displayMetrics.density
-        val coverTop = ((statusBarHeight + 58 * density) * 1.5f).toInt()
-        binding.mediaCollapseContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = coverTop }
-        binding.mediaBannerHolder.updateLayoutParams { height = coverTop + (72 * density).toInt() }
-        binding.mediaAppBar.apply {
-            background = android.graphics.drawable.ColorDrawable(getThemeColor(android.R.attr.colorBackground))
-            setLiftOnScroll(false)
-            stateListAnimator = null
-            elevation = 0f
-            translationZ = 0f
-        }
-        binding.mediaAppBar.setStatusBarForeground(null)
-        binding.mediaAppBar.backgroundTintList = null
-        run {
-            val bg = getThemeColor(android.R.attr.colorBackground)
-            binding.mediaBarBackdrop.setBackgroundColor(bg)
-            (binding.mediaBarBackdrop.layoutParams as FrameLayout.LayoutParams).topMargin = -statusBarHeight
-            (binding.mediaBarBackdrop.parent as ViewGroup).clipChildren = false
-            (binding.mediaBarBackdrop.parent.parent as ViewGroup).clipChildren = false
-        }
-        binding.mediaCollapsing.contentScrim = null
-        binding.mediaCollapsing.statusBarScrim = null
-        binding.mediaClose.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin += statusBarHeight }
-        binding.mediaHome.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin += statusBarHeight }
-        binding.incognito.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin += statusBarHeight }
-        binding.mediaCollapsing.minimumHeight = statusBarHeight + (64 * density).toInt()
-
-
-        mMaxScrollSize = binding.mediaAppBar.totalScrollRange
-        binding.mediaAppBar.addOnOffsetChangedListener(this)
-
-        binding.mediaHome.setContent {
-            KiwamiTheme {
-                DetailTopAction(R.drawable.ic_round_home_24, getString(R.string.home)) {
-                    startActivity(Intent(this@MediaDetailsActivity, MainActivity::class.java).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        putExtra("goToHome", true)
-                    })
-                    finish()
-                }
-            }
-        }
-        binding.mediaClose.setContent {
-            KiwamiTheme {
-                DetailTopAction(R.drawable.ic_round_close_24, getString(R.string.close)) {
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        }
-        val viewPager = binding.mediaViewPager
-        if (media.cameFromContinue || intent.getBooleanExtra("download", false) ||
-            intent.getBooleanExtra("forceContinue", false) ||
-            intent.hasExtra("FRAGMENT_TO_LOAD") || savedInstanceState != null
-        ) {
-            viewPager.offscreenPageLimit = 2
-        }
-        viewPager.isUserInputEnabled = false
-        viewPager.setPageTransformer(TabPageTransformer())
-
-
         val isDownload = intent.getBooleanExtra("download", false)
         if (isDownload) {
             MediaDetailsViewModel.startDownloadSession(media.id)
@@ -376,11 +231,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 }
                 if (isFinishing || media.id != id) return@launch
                 val coverUrl = customCover ?: media.cover
-                if (coverHandoffPending) {
-                    loadCoverAfterTransition(coverUrl)
-                } else {
-                    header.cover = coverUrl
-                }
+                header.cover = coverUrl
                 header.banner = customBanner ?: media.banner
                 header.version++
             }
@@ -467,7 +318,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             if (outdated == true) {
                 model.clearDetailsOutdated()
                 com.google.android.material.snackbar.Snackbar.make(
-                    binding.root,
+                    root,
                     "Info on this page is outdated",
                     com.google.android.material.snackbar.Snackbar.LENGTH_INDEFINITE
                 ).setAction("Refresh") {
@@ -554,55 +405,42 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             }
         }
         adult = media.isAdult
-        if (media.anime != null) {
-            viewPager.adapter =
-                ViewPagerAdapter(
-                    supportFragmentManager,
-                    lifecycle,
-                    SupportedMedia.ANIME,
-                    media,
-                    intent.getIntExtra("commentId", -1)
-                )
-        } else if (media.manga != null) {
-            viewPager.adapter = ViewPagerAdapter(
-                supportFragmentManager,
-                lifecycle,
-                if (media.format == "NOVEL" || media.format == "LOCAL_NOVEL" || media.format == "LIGHT_NOVEL") SupportedMedia.NOVEL else SupportedMedia.MANGA,
-                media,
-                intent.getIntExtra("commentId", -1)
-            )
-            anime = false
-        }
-        selected = 0
-        applyCollapseProgress(0f)
-
+        anime = media.anime != null
         showComments = PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 2
         if (model.continueMedia == null && media.cameFromContinue) {
             model.continueMedia = !TrackerList.isActive() &&
                 (intent.getBooleanExtra("forceContinue", false) ||
                     PrefManager.getVal(PrefName.ContinueMedia))
         }
-        if (intent.getStringExtra("FRAGMENT_TO_LOAD") != null && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) selected = 2
-        if (viewPager.currentItem != selected) viewPager.post {
-            viewPager.setCurrentItem(selected, false)
-        }
-
-        if (selected == 2 && (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 1)) {
-            selected = 1
-        }
-        navBar.setContent {
+        val requested = savedInstanceState?.getInt("details_page")
+            ?: if (intent.hasExtra("FRAGMENT_TO_LOAD") && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) 2 else 0
+        selected = requested.coerceIn(0, if (showComments) 2 else 1)
+        val preload = media.cameFromContinue || isDownload || intent.getBooleanExtra("forceContinue", false)
+        activatePage(selected, preload)
+        root.setContent {
             KiwamiTheme {
-                DetailsTabs(anime, media.format, showComments, selected) { newIndex ->
-                    if (selected == newIndex) return@DetailsTabs
-                    if (newIndex != 0 && viewPager.offscreenPageLimit < 1) {
-                        viewPager.offscreenPageLimit = 1
-                    }
-                    selected = newIndex
-                    viewPager.switchTabSmoothly(selected)
-                    val sel = model.loadSelected(media, isDownload)
-                    sel.window = selected
-                    model.saveSelected(media.id, sel)
-                }
+                DetailScreen(header, cards, coverHandoff, anime, media.format, selected, showComments,
+                    pages, incognito, animate, speed,
+                    onHome = {
+                        startActivity(Intent(this@MediaDetailsActivity, MainActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            putExtra("goToHome", true)
+                        })
+                        finish()
+                    },
+                    onClose = { onBackPressedDispatcher.onBackPressed() },
+                    copy = { copyToClipboard(media.userPreferredName) },
+                    cover = { showImageViewer(CustomMediaImages.Kind.COVER) },
+                    banner = { showImageViewer(CustomMediaImages.Kind.BANNER) },
+                    select = { index ->
+                        if (index != selected && !supportFragmentManager.isStateSaved) {
+                            activatePage(index)
+                            val sel = model.loadSelected(media, isDownload)
+                            sel.window = selected
+                            model.saveSelected(media.id, sel)
+                        }
+                    },
+                    onTop = { top -> if (model.scrolledToTop.value != top) model.scrolledToTop.value = top })
             }
         }
 
@@ -618,20 +456,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 }
             }
         }
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        if (!::navBar.isInitialized) return
-        val rightMargin = if (resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
-        ) navBarHeight else 0
-        val bottomMargin = if (resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
-        ) 0 else navBarHeight
-        val params: ViewGroup.MarginLayoutParams =
-            navBar.layoutParams as ViewGroup.MarginLayoutParams
-        params.updateMargins(right = rightMargin, bottom = bottomMargin)
     }
 
     private fun onNotifyToggled(media: Media, enabled: Boolean) {
@@ -670,121 +494,51 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
 
     override fun onResume() {
         super.onResume()
-        if (!::binding.isInitialized) return
         if (::media.isInitialized) {
             if (header.subscribed != null) header.subscribed =
                 nox.kiwami.notifications.subscription.SubscriptionHelper.getSubscriptions().containsKey(media.id)
         }
-        syncExtensionPrefsUi()
-        binding.root.requestLayout()
     }
 
-    private fun syncExtensionPrefsUi() {
-        if (!::binding.isInitialized) return
-        val hasExtFragment =
-            supportFragmentManager.findFragmentById(R.id.fragmentExtensionsContainer) != null
-
-        binding.fragmentExtensionsContainer.isVisible = hasExtFragment
-        binding.mediaAppBar.isVisible = !hasExtFragment
-        binding.mediaViewPager.isVisible = !hasExtFragment
-        binding.mediaCover.isVisible = !hasExtFragment
-        binding.mediaClose.isVisible = !hasExtFragment
-        if (::navBar.isInitialized) {
-            navBar.isVisible = !hasExtFragment
+    private fun activatePage(index: Int, preload: Boolean = false) {
+        val manager = supportFragmentManager
+        if (manager.isStateSaved || manager.isDestroyed) return
+        val transaction = manager.beginTransaction()
+        for (position in 0..2) {
+            val tag = "detail_page_$position"
+            val existing = manager.findFragmentByTag(tag) as? DetailPage
+            if (existing == null && position != 0 && position != index && !(position == 1 && (preload || index == 2))) continue
+            val page = existing ?: when (position) {
+                0 -> MediaInfoFragment()
+                1 -> when {
+                    anime -> AnimeWatchFragment()
+                    media.format in listOf("NOVEL", "LOCAL_NOVEL", "LIGHT_NOVEL") && !TrackerList.isActive() -> NovelReadFragment()
+                    else -> MangaReadFragment()
+                }
+                else -> CommentsFragment().apply {
+                    arguments = Bundle().apply {
+                        putInt("mediaId", media.id)
+                        putString("mediaName", media.mainName())
+                        putString("mediaFormat", media.format)
+                        putInt("commentId", intent.getIntExtra("commentId", -1))
+                    }
+                }
+            }
+            if (existing == null) transaction.add(page, tag)
+            transaction.setMaxLifecycle(page, if (position == index) Lifecycle.State.RESUMED else Lifecycle.State.STARTED)
+            pages[position] = page
         }
+        selected = index
+        transaction.commitNow()
     }
 
     fun leaveCommentsTab() {
-        if (!::navBar.isInitialized) return
-        selected = 1
-        binding.mediaViewPager.switchTabSmoothly(1)
+        activatePage(1)
     }
 
     fun removeCommentsTab() {
         leaveCommentsTab()
         showComments = false
-    }
-
-    private enum class SupportedMedia {
-        ANIME, MANGA, NOVEL
-    }
-
-    private class ViewPagerAdapter(
-        fragmentManager: FragmentManager,
-        lifecycle: Lifecycle,
-        private val mediaType: SupportedMedia,
-        private val media: Media,
-        private val commentId: Int
-    ) :
-        FragmentStateAdapter(fragmentManager, lifecycle) {
-
-        override fun getItemCount(): Int = if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 2) 3 else 2
-
-        override fun createFragment(position: Int): Fragment = when (position) {
-            0 -> MediaInfoFragment()
-            1 -> when (mediaType) {
-                SupportedMedia.ANIME -> AnimeWatchFragment()
-                SupportedMedia.MANGA -> MangaReadFragment()
-                SupportedMedia.NOVEL -> if (TrackerList.isActive()) MangaReadFragment() else NovelReadFragment()
-            }
-
-            2 -> {
-                if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 2) {
-                    val fragment = CommentsFragment()
-                    val bundle = Bundle()
-                    bundle.putInt("mediaId", media.id)
-                    bundle.putString("mediaName", media.mainName())
-                    bundle.putString("mediaFormat", media.format)
-                    if (commentId != -1) bundle.putInt("commentId", commentId)
-                    fragment.arguments = bundle
-                    fragment
-                } else {
-                    MediaInfoFragment()
-                }
-            }
-
-            else -> MediaInfoFragment()
-        }
-    }
-
-    private var isCollapsed by mutableStateOf(false)
-    private var mMaxScrollSize = 0
-
-    private var screenWidth: Float = 0f
-
-    override fun onOffsetChanged(appBar: AppBarLayout, i: Int) {
-        if (!::binding.isInitialized) return
-        val range = appBar.totalScrollRange
-        if (range <= 0) return
-        val t = (abs(i).toFloat() / range).coerceIn(0f, 1f)
-
-        binding.mediaCover.visibility =
-            if (binding.mediaCover.scaleX == 0f) View.GONE else View.VISIBLE
-        applyCollapseProgress(t)
-
-        val percentage = abs(i) * 100 / range
-        if (percentage >= 1 && model.scrolledToTop.value != false) model.scrolledToTop.postValue(false)
-        if (percentage == 0 && model.scrolledToTop.value != true) model.scrolledToTop.postValue(true)
-    }
-
-    private fun applyCollapseProgress(t: Float) {
-        val slideP = (t * 1.6f).coerceIn(0f, 1f)
-        val labelP = ((t - 0.5f) * 2f).coerceIn(0f, 1f)
-        val slideX = -screenWidth * slideP
-        val slideAlpha = 1f - slideP
-
-        binding.mediaCollapseContainer.translationX = slideX
-        binding.mediaCollapseContainer.alpha = slideAlpha
-        binding.mediaCover.translationX = slideX
-        binding.mediaCover.alpha = slideAlpha
-        binding.mediaBannerHolder.alpha = 1f - slideP
-        binding.mediaBarBackdrop.alpha = labelP
-
-        val title = binding.mediaTitle
-        title.alpha = labelP
-        title.translationX = 48f * resources.displayMetrics.density * (1f - labelP)
-        titleVisible = labelP > 0f
-        isCollapsed = slideP >= 1f
     }
 
     override fun onProvideAssistContent(outContent: android.app.assist.AssistContent?) {
@@ -801,9 +555,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         mediaSingleton = null
         MediaSingleton.bitmap = null
         MediaSingleton.media = null
-        if (::binding.isInitialized) {
-            binding.mediaViewPager.adapter = null
-        }
     }
 
     companion object {

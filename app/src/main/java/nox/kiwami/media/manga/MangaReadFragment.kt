@@ -12,29 +12,22 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
 import nox.kiwami.util.Logger
 import nox.kiwami.toast
 import nox.kiwami.connections.updateProgress
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.Refresh
 import androidx.activity.OnBackPressedCallback
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.math.MathUtils.clamp
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
-import androidx.compose.ui.platform.ComposeView
 import nox.kiwami.media.CatalogActions
 import nox.kiwami.media.CatalogState
 import nox.kiwami.media.CatalogTile
-import nox.kiwami.media.catalogRoot
 import nox.kiwami.media.mountCatalog
 import nox.kiwami.media.LocalProgress
 import nox.kiwami.download.DownloadedType
@@ -77,7 +70,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.math.ceil
 
-open class MangaReadFragment : Fragment() {
+open class MangaReadFragment : nox.kiwami.media.DetailPage() {
     private var screen = CatalogState()
     private val model: MediaDetailsViewModel by activityViewModels()
 
@@ -99,17 +92,7 @@ open class MangaReadFragment : Fragment() {
     var loaded = false
     private var isReceiverRegistered = false
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        screen = CatalogState()
-        return catalogRoot()
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun initializePage() {
         val intentFilter = IntentFilter().apply {
             addAction(ACTION_DOWNLOAD_STARTED)
             addAction(ACTION_DOWNLOAD_FINISHED)
@@ -132,7 +115,7 @@ open class MangaReadFragment : Fragment() {
             if ((style ?: PrefManager.getVal<Int>(PrefName.MangaDefaultView)) == 1)
                 maxOf(4, resources.configuration.screenWidthDp / 100) else 1
         }
-        mountCatalog(view as ComposeView, screen, R.string.details_chapters,
+        mountCatalog(screen, R.string.details_chapters,
             CatalogActions({ chapterAdapter.clearSelection() }, { chapterAdapter.selectAll() },
                 ::showSelectedChapterInfo, ::downloadSelectedChapters, ::deleteSelectedChapters,
                 ::markSelectedRead, ::markSelectedUnread),
@@ -157,10 +140,10 @@ open class MangaReadFragment : Fragment() {
                     }
                 }))
         }
-        model.scrolledToTop.observe(viewLifecycleOwner) { if (it == true) screen.top++ }
+        model.scrolledToTop.observe(this@MangaReadFragment) { if (it == true) screen.top++ }
 
         continueEp = model.continueMedia ?: false
-        model.getMedia().observe(viewLifecycleOwner) {
+        model.getMedia().observe(this@MangaReadFragment) {
             if (it != null) {
                 if (this::media.isInitialized) {
                     if (it.manga != null && it.manga?.chapters == null) {
@@ -196,7 +179,7 @@ open class MangaReadFragment : Fragment() {
 
                         setupSelectionUi()
 
-                        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        this@MangaReadFragment.lifecycleScope.launch(Dispatchers.IO) {
                             model.loadMangaChapters(media, media.selected!!.sourceIndex)
                         }
                         loaded = true
@@ -210,7 +193,7 @@ open class MangaReadFragment : Fragment() {
             }
         }
 
-        model.getMangaChapters().observe(viewLifecycleOwner) { _ ->
+        model.getMangaChapters().observe(this@MangaReadFragment) { _ ->
             updateChapters()
         }
     }
@@ -226,7 +209,7 @@ open class MangaReadFragment : Fragment() {
     }
 
     private fun setupSelectionUi() {
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, selectionBackCallback)
+        requireActivity().onBackPressedDispatcher.addCallback(this@MangaReadFragment, selectionBackCallback)
         chapterAdapter.registerAdapterDataObserver(screen.observer)
         chapterAdapter.onSelectionChanged = { count ->
             screen.selected = count
@@ -238,7 +221,7 @@ open class MangaReadFragment : Fragment() {
     private fun refreshCatalog() {
         if (!::media.isInitialized || screen.refreshing) return
         screen.refreshing = true
-        viewLifecycleOwner.lifecycleScope.launch {
+        this@MangaReadFragment.lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     model.loadMangaChapters(media, media.selected!!.sourceIndex, invalidate = true)
@@ -300,8 +283,8 @@ open class MangaReadFragment : Fragment() {
         }
         updateProgress(media, value.toString())
         chapterAdapter.clearSelection()
-        view?.postDelayed({
-            if (view != null && ::chapterAdapter.isInitialized) {
+        activity?.window?.decorView?.postDelayed({
+            if (isAdded && ::chapterAdapter.isInitialized) {
                 chapterAdapter.refreshReadState()
             }
         }, 1500)
@@ -343,7 +326,7 @@ open class MangaReadFragment : Fragment() {
                         Anilist.query.invalidateUserStatusCache()
                         Refresh.all()
                         withContext(Dispatchers.Main) {
-                            if (view != null && ::chapterAdapter.isInitialized) {
+                            if (isAdded && ::chapterAdapter.isInitialized) {
                                 chapterAdapter.refreshReadState()
                             }
                             toast("Progress set to chapter $newProgress")
@@ -602,7 +585,7 @@ open class MangaReadFragment : Fragment() {
                 val number = input.text?.toString()?.trim()?.toIntOrNull()
                 if (number != null && number > 0) {
                     TrackerProgressDialog.show(context, media, number.toString()) {
-                        if (view != null && ::chapterAdapter.isInitialized) {
+                        if (isAdded && ::chapterAdapter.isInitialized) {
                             chapterAdapter.refreshReadState()
                         }
                     }
@@ -617,7 +600,7 @@ open class MangaReadFragment : Fragment() {
         model.continueMedia = false
         if (TrackerList.isActive()) {
             TrackerProgressDialog.show(requireContext(), media, i.number) {
-                if (view != null && ::chapterAdapter.isInitialized) {
+                if (isAdded && ::chapterAdapter.isInitialized) {
                     chapterAdapter.refreshReadState()
                 }
             }
@@ -801,7 +784,7 @@ open class MangaReadFragment : Fragment() {
     private fun loadDownloadSizes() {
         val appContext = context?.applicationContext ?: return
         val targets = downloadManager.mangaDownloadedTypes.filter { media.compareName(it.titleName) }
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+        this@MangaReadFragment.lifecycleScope.launch(Dispatchers.IO) {
             for (download in targets) {
                 if (chapterAdapter.hasDownloadedSize(download.uniqueName)) continue
                 val bytes = DownloadsManager.getDirSize(
@@ -811,7 +794,7 @@ open class MangaReadFragment : Fragment() {
                     download.chapterName
                 )
                 withContext(Dispatchers.Main) {
-                    if (view == null) return@withContext
+                    if (!isAdded) return@withContext
                     chapterAdapter.setDownloadedSize(download.uniqueName, bytes)
                     chapterAdapter.setDownloadedSize(download.chapterName, bytes)
                 }
@@ -883,7 +866,7 @@ open class MangaReadFragment : Fragment() {
         loadDownloadSizes()
     }
 
-    override fun onDestroyView() {
+    override fun disposePage() {
         if (isReceiverRegistered) {
             try {
                 context?.unregisterReceiver(downloadStatusReceiver)
@@ -896,7 +879,6 @@ open class MangaReadFragment : Fragment() {
         if (screen.ready) chapterAdapter.unregisterAdapterDataObserver(screen.observer)
         selectionBackCallback.isEnabled = false
         loaded = false
-        super.onDestroyView()
     }
 
     override fun onDestroy() {
