@@ -1,0 +1,5 @@
+<resources>
+    <item type="id" name="discoveryAnime" />
+    <item type="id" name="discoveryManga" />
+    <string name="discovery_scroll_top">Scroll to top</string>
+</resources>

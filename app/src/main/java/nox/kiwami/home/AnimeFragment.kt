@@ -1,316 +1,46 @@
 package nox.kiwami.home
 
-import nox.kiwami.util.renderTrace
-import android.animation.ObjectAnimator
-import android.annotation.SuppressLint
-import android.content.Intent
-import android.os.Build
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
-import androidx.core.content.ContextCompat
-import androidx.core.view.marginBottom
-import androidx.core.view.updatePaddingRelative
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.Job
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
-import nox.kiwami.Refresh
-import nox.kiwami.bottomBarOrNull
 import nox.kiwami.connections.anilist.AniMangaSearchResults
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.AnilistAnimeViewModel
-import nox.kiwami.connections.anilist.getUserId
-import nox.kiwami.databinding.FragmentAnimeBinding
-import nox.kiwami.media.CarouselLogoResolver
-import nox.kiwami.media.MediaAdaptor
-import nox.kiwami.media.ProgressAdapter
-import nox.kiwami.media.SearchActivity
-import nox.kiwami.navBarHeight
-import nox.kiwami.px
-import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.snackString
-import nox.kiwami.statusBarHeight
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlin.math.max
-import kotlin.math.min
 
-
-class AnimeFragment : Fragment() {
-    private var _binding: FragmentAnimeBinding? = null
-    private val binding get() = _binding!!
-    private lateinit var animePageAdapter: AnimePageAdapter
-
+class AnimeFragment : DiscoveryFragment() {
     val model: AnilistAnimeViewModel by activityViewModels()
+    override val screenId = R.id.discoveryAnime
+    override val loaded get() = model.loaded
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = renderTrace("Kiwami.anime.inflate") { FragmentAnimeBinding.inflate(inflater, container, false) }
-        return binding.root
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        Refresh.activity.remove(this.hashCode())
-        _binding = null
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        val scope = viewLifecycleOwner.lifecycleScope
-        var logoPreload: Job? = null
-
-        var height = statusBarHeight
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val displayCutout = activity?.window?.decorView?.rootWindowInsets?.displayCutout
-            if (displayCutout != null) {
-                if (displayCutout.boundingRects.size > 0) {
-                    height = max(
-                        statusBarHeight,
-                        min(
-                            displayCutout.boundingRects[0].width(),
-                            displayCutout.boundingRects[0].height()
-                        )
-                    )
-                }
-            }
-        }
-        binding.animeRefresh.setSlingshotDistance(height + 128)
-        binding.animeRefresh.setProgressViewEndTarget(false, height + 128)
-        binding.animeRefresh.setOnRefreshListener {
-            Refresh.activity[this.hashCode()]!!.postValue(true)
-        }
-
-        binding.animePageRecyclerView.updatePaddingRelative(bottom = navBarHeight + 160f.px)
-
-        animePageAdapter = AnimePageAdapter()
-        animePageAdapter.selectedSeason = model.trendingSeason
-
-        var loading = true
+    internal override fun state(): DiscoveryState {
+        val owner = viewLifecycleOwner
         if (model.notSet) {
             model.notSet = false
             model.aniMangaSearchResults = AniMangaSearchResults(
-                "ANIME",
-                isAdult = false,
-                onList = false,
-                results = mutableListOf(),
-                hasNextPage = true,
-                sort = Anilist.sortBy[1]
+                "ANIME", isAdult = false, onList = false, results = mutableListOf(),
+                hasNextPage = true, sort = Anilist.sortBy[1]
             )
         }
-        val popularAdaptor = MediaAdaptor(1, model.aniMangaSearchResults.results, requireActivity())
-        val progressAdaptor = ProgressAdapter(searched = model.searched)
-        val adapter = ConcatAdapter(animePageAdapter, popularAdaptor, progressAdaptor)
-        binding.animePageRecyclerView.adapter = adapter
-        val layout = LinearLayoutManager(requireContext())
-        binding.animePageRecyclerView.layoutManager = layout
-
-        var visible = false
-        fun animate() {
-            val start = if (visible) 0f else 1f
-            val end = if (!visible) 0f else 1f
-            ObjectAnimator.ofFloat(binding.animePageScrollTop, "scaleX", start, end).apply {
-                duration = 300
-                interpolator = OvershootInterpolator(2f)
-                start()
-            }
-            ObjectAnimator.ofFloat(binding.animePageScrollTop, "scaleY", start, end).apply {
-                duration = 300
-                interpolator = OvershootInterpolator(2f)
-                start()
-            }
-        }
-
-        binding.animePageScrollTop.setOnClickListener {
-            binding.animePageRecyclerView.scrollToPosition(4)
-            binding.animePageRecyclerView.smoothScrollToPosition(0)
-        }
-
-        fun clearPopular() {
-            val results = model.aniMangaSearchResults.results
-            val count = results.size
-            if (count == 0) return
-            results.clear()
-            popularAdaptor.notifyItemRangeRemoved(0, count)
-        }
-
-        animePageAdapter.onIncludeListClick = { checked ->
-            loading = true
-            clearPopular()
-            scope.launch(Dispatchers.IO) {
-                model.loadPopular("ANIME", sort = Anilist.sortBy[1], onList = checked)
-            }
-        }
-
-        model.getPopular().observe(viewLifecycleOwner) {
-            if (it != null) {
-                val results = model.aniMangaSearchResults.results
-                if (model.appliedPopular === it) {
-                    loading = false
-                    return@observe
-                }
-                model.appliedPopular = it
-                val start = results.size
-                results.addAll(it.results)
-                if (results.size > start) popularAdaptor.notifyItemRangeInserted(start, results.size - start)
-                model.aniMangaSearchResults.onList = it.onList
-                model.aniMangaSearchResults.hasNextPage = it.hasNextPage
-                model.aniMangaSearchResults.page = it.page
-                if (it.hasNextPage)
-                    progressAdaptor.bar?.visibility = View.VISIBLE
-                else {
-                    snackString(getString(R.string.jobless_message))
-                    progressAdaptor.bar?.visibility = View.GONE
-                }
-                loading = false
-            }
-        }
-
-        binding.animePageRecyclerView.addOnScrollListener(object :
-            RecyclerView.OnScrollListener() {
-            override fun onScrolled(v: RecyclerView, dx: Int, dy: Int) {
-                if (!v.canScrollVertically(1)) {
-                    if (model.aniMangaSearchResults.hasNextPage && model.aniMangaSearchResults.results.isNotEmpty() && !loading) {
-                        loading = true
-                        scope.launch(Dispatchers.IO) {
-                            model.loadNextPage(model.aniMangaSearchResults)
-                        }
-                    }
-                }
-                if (layout.findFirstVisibleItemPosition() > 1 && !visible) {
-                    binding.animePageScrollTop.visibility = View.VISIBLE
-                    visible = true
-                    animate()
-                }
-
-                if (!v.canScrollVertically(-1)) {
-                    visible = false
-                    animate()
-                    scope.launch {
-                        delay(300)
-                        binding.animePageScrollTop.visibility = View.GONE
-                    }
-                }
-
-                super.onScrolled(v, dx, dy)
-            }
-        })
-        animePageAdapter.ready.observe(viewLifecycleOwner) { i ->
-            if (i) {
-                val shelves = DiscoveryShelves(viewLifecycleOwner, requireActivity())
-                shelves.observe(model.getUpdated(), animePageAdapter::updateRecent)
-                shelves.observe(model.getMovies(), animePageAdapter::updateMovies)
-                shelves.observe(model.getTopRated(), animePageAdapter::updateTopRated)
-                shelves.observe(model.getMostFav(), animePageAdapter::updateMostFav)
-                if (animePageAdapter.trendingViewPager != null) {
-                    animePageAdapter.updateHeight()
-                    model.getTrending().observe(viewLifecycleOwner) {
-                        logoPreload?.cancel()
-                        if (it != null) {
-                            animePageAdapter.selectSeason(model.trendingSeason, true)
-                            if (PrefManager.getVal(PrefName.CarouselClearLogo)) {
-                                val upcoming = it.take(4)
-                                logoPreload = scope.launch {
-                                    viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                                        CarouselLogoResolver.preload(upcoming)
-                                    }
-                                }
-                            }
-                            animePageAdapter.runSeasonSwitch {
-                                animePageAdapter.updateTrending(
-                                    MediaAdaptor(
-                                        if (PrefManager.getVal(PrefName.SmallView)) 3 else 2,
-                                        it,
-                                        requireActivity(),
-                                        viewPager = animePageAdapter.trendingViewPager
-                                    )
-                                )
-                            }
-                        } else {
-                            animePageAdapter.cancelSeasonSwitch()
-                        }
-                    }
-                }
-                binding.animePageScrollTop.translationY =
-                    -(navBarHeight + (bottomBarOrNull?.height ?: 0) + (bottomBarOrNull?.marginBottom ?: 0)).toFloat()
-            }
-        }
-
-
-        animePageAdapter.onSeasonClick = { i ->
-            scope.launch(Dispatchers.IO) {
-                model.loadTrending(i)
-            }
-        }
-
-        animePageAdapter.onSeasonLongClick = { i ->
-            val (season, year) = Anilist.currentSeasons[i]
-            ContextCompat.startActivity(
-                requireContext(),
-                Intent(requireContext(), SearchActivity::class.java)
-                    .putExtra("type", "ANIME")
-                    .putExtra("season", season)
-                    .putExtra("seasonYear", year.toString())
-                    .putExtra("search", true),
-                null
-            )
-            true
-        }
-
-        var running = false
-        val live = Refresh.activity.getOrPut(this.hashCode()) { MutableLiveData(false) }
-        live.observe(viewLifecycleOwner) {
-            if (it && !running) {
-                running = true
-                scope.launch {
-                    withContext(Dispatchers.IO) {
-                        Anilist.userid =
-                            PrefManager.getNullableVal<String>(PrefName.AnilistUserId, null)
-                                ?.toIntOrNull()
-                        getUserId(context) {}
-                    }
-                    model.loaded = true
-                    val refreshing = _binding?.animeRefresh?.isRefreshing == true
-                    if (refreshing) {
-                        withContext(Dispatchers.Main) {
-                            clearPopular()
-                        }
-                    }
-                    withContext(Dispatchers.IO) {
-                        model.loadAll(PrefManager.getVal(PrefName.PopularAnimeList), forceRefresh = refreshing)
-                    }
-                    live.postValue(false)
-                    _binding?.animeRefresh?.isRefreshing = false
-                    running = false
-                }
-            }
-        }
-    }
-
-    override fun onResume() {
-        if (!model.loaded) Refresh.activity[this.hashCode()]!!.postValue(true)
-        if (animePageAdapter.trendingViewPager != null) {
-            binding.root.requestApplyInsets()
-            animePageAdapter.nudge()
-        }
-        super.onResume()
+        return DiscoveryState(
+            requireActivity(), owner, true, listOf(
+                DiscoveryRow(R.string.updated, model.getUpdated(), owner),
+                DiscoveryRow(R.string.trending_movies, model.getMovies(), owner),
+                DiscoveryRow(R.string.top_rated, model.getTopRated(), owner),
+                DiscoveryRow(R.string.most_favourite, model.getMostFav(), owner)
+            ),
+            model.getTrending(), model.getPopular(), model.aniMangaSearchResults,
+            accept = { page ->
+                val fresh = model.appliedPopular !== page
+                if (fresh) model.appliedPopular = page
+                fresh
+            },
+            loadAll = { include, force ->
+                model.loadAll(include, force)
+                model.loaded = true
+            },
+            loadPopular = { model.loadPopular("ANIME", sort = Anilist.sortBy[1], onList = it) },
+            next = { model.loadNextPage(model.aniMangaSearchResults) },
+            seasonIndex = { model.trendingSeason },
+            changeSeason = { model.loadTrending(it) }
+        )
     }
 }
