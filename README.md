@@ -202,7 +202,7 @@ Kiwami would not exist without the work of many people and projects.
 
 **Libraries**
 
-[Media3 / ExoPlayer](https://github.com/androidx/media), FFmpegKit, [libass](https://github.com/libass/libass) through peerless2012's Android bindings, [Readium](https://github.com/readium/kotlin-toolkit), [Glide](https://github.com/bumptech/glide), [Markwon](https://github.com/noties/Markwon), [Material Components](https://github.com/material-components/material-components-android), [OkHttp](https://github.com/square/okhttp), [Shizuku](https://github.com/RikkaApps/Shizuku), [Groupie](https://github.com/lisawray/groupie), [ML Kit](https://developers.google.com/ml-kit) and the Kotlin and AndroidX libraries.
+[Media3 / ExoPlayer](https://github.com/androidx/media), FFmpegKit, [libass](https://github.com/libass/libass) through peerless2012's Android bindings, [Readium](https://github.com/readium/kotlin-toolkit), [Coil](https://github.com/coil-kt/coil), [Markwon](https://github.com/noties/Markwon), [Material Components](https://github.com/material-components/material-components-android), [OkHttp](https://github.com/square/okhttp), [Shizuku](https://github.com/RikkaApps/Shizuku), [Groupie](https://github.com/lisawray/groupie), [ML Kit](https://developers.google.com/ml-kit) and the Kotlin and AndroidX libraries.
 
 Thank you to everyone who has tested, reported bugs and contributed.
 

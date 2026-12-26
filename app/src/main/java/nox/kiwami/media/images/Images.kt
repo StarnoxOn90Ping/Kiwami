@@ -25,7 +25,7 @@ internal fun createImageLoader(context: Context): ImageLoader = ImageLoader.Buil
     .diskCache {
         DiskCache.Builder()
             .directory(context.cacheDir.resolve("coil_images"))
-            .maxSizeBytes(SmartCache.glideBudgetBytes())
+            .maxSizeBytes(SmartCache.imageBudgetBytes())
             .build()
     }
     .build()

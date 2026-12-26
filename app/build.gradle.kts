@@ -238,9 +238,6 @@ dependencies {
     implementation(libs.coil.network)
     implementation(libs.coil.gif)
 
-    // Glide
-    implementation(libs.bundles.glide)
-    ksp(libs.glide.ksp)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

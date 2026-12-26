@@ -14,7 +14,7 @@ object SmartCache {
     const val MAX_MB = 1000
     const val STEP_MB = 50
 
-    private const val DEFAULT_GLIDE_BYTES = 100L * 1024 * 1024
+    private const val DEFAULT_IMAGE_BYTES = 100L * 1024 * 1024
 
     private fun flag(name: PrefName, default: Boolean): Boolean =
         runCatching { PrefManager.getVal<Boolean>(name) }.getOrDefault(default)
@@ -39,8 +39,8 @@ object SmartCache {
 
     fun pinnedBudgetBytes(): Long = (limitBytes() * 0.3).toLong()
 
-    fun glideBudgetBytes(): Long =
-        if (imagesEnabled()) (limitBytes() * 0.7).toLong() else DEFAULT_GLIDE_BYTES
+    fun imageBudgetBytes(): Long =
+        if (imagesEnabled()) (limitBytes() * 0.7).toLong() else DEFAULT_IMAGE_BYTES
 
     fun sizeOf(dir: File?): Long {
         if (dir == null || !dir.exists()) return 0L
