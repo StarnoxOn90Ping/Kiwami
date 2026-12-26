@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import coil3.transform.Transformation
 import nox.kiwami.connections.tracking.ListOverlay
 import android.os.Handler
 import android.os.Looper
@@ -48,7 +49,6 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.tryWithSuspend
 import nox.kiwami.util.Logger
-import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.Dispatchers
@@ -751,7 +751,7 @@ class MediaDetailsViewModel : ViewModel() {
         }
     }
 
-    fun loadTransformation(mangaImage: MangaImage, source: Int): BitmapTransformation? {
+    fun loadTransformation(mangaImage: MangaImage, source: Int): Transformation? {
         return if (mangaImage.useTransformation) mangaReadSources?.get(source)
             ?.getTransformation() else null
     }

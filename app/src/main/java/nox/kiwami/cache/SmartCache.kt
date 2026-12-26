@@ -1,7 +1,7 @@
 package nox.kiwami.cache
 
+import coil3.imageLoader
 import android.content.Context
-import com.bumptech.glide.Glide
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.MediaDetailsCache
 import nox.kiwami.media.images.PinnedImages
@@ -48,9 +48,10 @@ object SmartCache {
     }
 
     fun pinnedBytes(context: Context) = sizeOf(File(context.cacheDir, "pinned_images"))
-    fun glideBytes(context: Context) = sizeOf(File(context.cacheDir, "img"))
+    fun cachedImageBytes(context: Context) = sizeOf(File(context.cacheDir, "coil_images")) +
+        sizeOf(File(context.cacheDir, "img"))
     fun infoBytes(context: Context) = sizeOf(File(context.cacheDir, "media_details"))
-    fun imageBytes(context: Context) = pinnedBytes(context) + glideBytes(context)
+    fun imageBytes(context: Context) = pinnedBytes(context) + cachedImageBytes(context)
 
     fun clearMedia() {
         MediaDetailsCache.clear()
@@ -58,7 +59,9 @@ object SmartCache {
 
     fun clearImages(context: Context) {
         PinnedImages.clear()
-        runCatching { Glide.get(context).clearDiskCache() }
+        runCatching { context.imageLoader.diskCache?.clear() }
+        context.imageLoader.memoryCache?.clear()
+        File(context.cacheDir, "img").deleteRecursively()
     }
 
     fun clearAll(context: Context) {

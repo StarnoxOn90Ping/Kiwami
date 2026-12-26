@@ -1,5 +1,7 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.media.images.withHeaders
+import coil3.load
 import nox.kiwami.addons.download.DownloaderGate
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -26,8 +28,6 @@ import nox.kiwami.media.anime.EpisodePlaceholders.isUnreleased
 import nox.kiwami.setAnimation
 import nox.kiwami.util.customAlertDialog
 import nox.kiwami.util.SizeFormatter
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.model.GlideUrl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import android.widget.NumberPicker
@@ -188,17 +188,11 @@ class EpisodeAdapter(
                 val binding = holder.binding
                 setAnimation(fragment.requireContext(), holder.binding.root)
 
-                val thumb = ep.thumb?.let {
-                    if (it.url.isNotEmpty()) {
-                        if (it.url.startsWith("content://") || it.url.startsWith("file://")) {
-                            it.url
-                        } else {
-                            GlideUrl(it.url) { it.headers }
-                        }
-                    } else null
+                val thumb = ep.thumb?.takeIf { it.url.isNotEmpty() }
+                binding.itemMediaImage.load(thumb?.url ?: media.cover) {
+                    size(coil3.size.Dimension.Pixels(400), coil3.size.Dimension.Undefined)
+                    if (thumb != null) withHeaders(thumb.headers)
                 }
-                Glide.with(binding.itemMediaImage).load(thumb ?: media.cover).override(400, 0)
-                    .into(binding.itemMediaImage)
                 binding.itemEpisodeNumber.text = ep.number
                 binding.itemEpisodeTitle.text = if (ep.number == title) "Episode $title" else title
 
@@ -255,17 +249,11 @@ class EpisodeAdapter(
                 val binding = holder.binding
                 setAnimation(fragment.requireContext(), holder.binding.root)
 
-                val thumb = ep.thumb?.let {
-                    if (it.url.isNotEmpty()) {
-                        if (it.url.startsWith("content://") || it.url.startsWith("file://")) {
-                            it.url
-                        } else {
-                            GlideUrl(it.url) { it.headers }
-                        }
-                    } else null
+                val thumb = ep.thumb?.takeIf { it.url.isNotEmpty() }
+                binding.itemMediaImage.load(thumb?.url ?: media.cover) {
+                    size(coil3.size.Dimension.Pixels(400), coil3.size.Dimension.Undefined)
+                    if (thumb != null) withHeaders(thumb.headers)
                 }
-                Glide.with(binding.itemMediaImage).load(thumb ?: media.cover).override(400, 0)
-                    .into(binding.itemMediaImage)
 
                 binding.itemEpisodeNumber.text = ep.number
                 binding.itemEpisodeTitle.text = title

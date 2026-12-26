@@ -1,8 +1,8 @@
 package nox.kiwami.parsers
 
+import coil3.transform.Transformation
 import nox.kiwami.FileUrl
 import nox.kiwami.media.MediaNameAdapter
-import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
@@ -32,7 +32,7 @@ abstract class MangaParser : BaseParser() {
     abstract suspend fun loadImages(chapterLink: String, sChapter: SChapter): List<MangaImage>
 
 
-    open fun getTransformation(): BitmapTransformation? = null
+    open fun getTransformation(): Transformation? = null
 }
 
 class EmptyMangaParser : MangaParser() {

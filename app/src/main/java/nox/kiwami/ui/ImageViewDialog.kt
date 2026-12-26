@@ -1,5 +1,6 @@
 package nox.kiwami.ui
 
+import coil3.transform.Transformation
 import android.animation.ObjectAnimator
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -24,7 +25,6 @@ import nox.kiwami.snackString
 import nox.kiwami.toast
 import nox.kiwami.util.StoragePermissions.Companion.downloadsPermission
 import nox.kiwami.util.getSerialized
-import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.davemorrissey.labs.subscaleview.ImageSource
 import kotlinx.coroutines.launch
 import uy.kohesive.injekt.Injekt
@@ -45,8 +45,8 @@ class ImageViewDialog : BottomSheetDialogFragment() {
     var onChangeImage: ((ImageViewDialog) -> Unit)? = null
 
     var onResetImage: ((ImageViewDialog) -> Unit)? = null
-    var trans1: List<BitmapTransformation>? = null
-    var trans2: List<BitmapTransformation>? = null
+    var trans1: List<Transformation>? = null
+    var trans2: List<Transformation>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

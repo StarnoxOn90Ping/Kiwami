@@ -1,5 +1,7 @@
 package nox.kiwami.media
 
+import coil3.load
+import coil3.dispose
 import android.animation.ValueAnimator
 import android.content.Intent
 import android.graphics.Bitmap
@@ -26,7 +28,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import com.bumptech.glide.Glide
 import com.flaviofaria.kenburnsview.KenBurnsView
 import com.flaviofaria.kenburnsview.RandomTransitionGenerator
 import java.io.File
@@ -161,7 +162,7 @@ class MediaAdaptor(
         holder.coverJob?.cancel()
         val target = holder.cover
         if (holder.boundCover != url || url.isNullOrBlank()) {
-            Glide.with(activity.applicationContext).clear(target)
+            target.dispose()
             target.setImageDrawable(null)
         }
         holder.boundCover = url
@@ -190,9 +191,10 @@ class MediaAdaptor(
             1 -> 160
             else -> 128
         }
-        Glide.with(activity).load(model)
-            .override((width * density).roundToInt(), (height * density).roundToInt())
-            .centerCrop().dontAnimate().into(target)
+        target.load(model) {
+            size((width * density).roundToInt(), (height * density).roundToInt())
+            scale(coil3.size.Scale.FILL)
+        }
     }
 
     override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
@@ -215,10 +217,9 @@ class MediaAdaptor(
         tile.boundCover = null
         tile.card = null
         tile.hero = null
-        val glide = Glide.with(activity.applicationContext)
-        glide.clear(tile.cover)
-        tile.banner?.let { glide.clear(it) }
-        tile.still?.let { glide.clear(it) }
+        tile.cover.dispose()
+        tile.banner?.dispose()
+        tile.still?.dispose()
         super.onViewRecycled(holder)
     }
 

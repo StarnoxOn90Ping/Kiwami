@@ -112,7 +112,6 @@ import nox.kiwami.themes.ThemeManager
 import nox.kiwami.toast
 import nox.kiwami.util.Logger
 import nox.kiwami.util.customAlertDialog
-import com.bumptech.glide.Glide
 import com.google.android.material.slider.Slider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -201,6 +200,12 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
     private lateinit var binding: ActivityExoplayerBinding
     private lateinit var playerView: PlayerView
     private lateinit var exoPlay: ImageButton
+
+    private fun showPlaybackIcon(icon: Int) {
+        exoPlay.setImageResource(icon)
+        (exoPlay.drawable as? android.graphics.drawable.Animatable)?.start()
+    }
+
     private lateinit var exoSource: ImageButton
     private lateinit var exoSettings: ImageButton
     private lateinit var exoSubtitle: ImageButton
@@ -447,9 +452,7 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
             isPlayerPlaying = isPlaying
             playerView.keepScreenOn = isPlaying
             if (!isDestroyed) {
-                Glide.with(this)
-                    .load(if (isPlaying) R.drawable.anim_play_to_pause else R.drawable.anim_pause_to_play)
-                    .into(exoPlay)
+                showPlaybackIcon(if (isPlaying) R.drawable.anim_play_to_pause else R.drawable.anim_pause_to_play)
             }
             if (initialized && this::episode.isInitialized) {
                 discordManager.updatePresence(media, episode, playerManager.exoPlayer, isPlaying)
@@ -580,15 +583,15 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
                 isPlayerPlaying = player?.isPlaying == true
                 (exoPlay.drawable as? Animatable)?.start()
                 if (isPlayerPlaying || castManager.isCasting()) {
-                    Glide.with(this).load(R.drawable.anim_play_to_pause).into(exoPlay)
+                    showPlaybackIcon(R.drawable.anim_play_to_pause)
                     player?.pause()
                     castManager.pause()
                 } else {
                     if (castManager.castPlayer?.isPlaying == false && castManager.castPlayer?.currentMediaItem != null) {
-                        Glide.with(this).load(R.drawable.anim_pause_to_play).into(exoPlay)
+                        showPlaybackIcon(R.drawable.anim_pause_to_play)
                         castManager.play()
                     } else if (!isPlayerPlaying) {
-                        Glide.with(this).load(R.drawable.anim_pause_to_play).into(exoPlay)
+                        showPlaybackIcon(R.drawable.anim_pause_to_play)
                         player?.play()
                     }
                 }
@@ -1502,9 +1505,7 @@ class ExoplayerView : AppCompatActivity(), Player.Listener {
             playerView.keepScreenOn = isPlaying
             (exoPlay.drawable as? Animatable)?.start()
             if (!isDestroyed) {
-                Glide.with(this)
-                    .load(if (isPlaying) R.drawable.anim_play_to_pause else R.drawable.anim_pause_to_play)
-                    .into(exoPlay)
+                showPlaybackIcon(if (isPlaying) R.drawable.anim_play_to_pause else R.drawable.anim_pause_to_play)
             }
             discordManager.updatePresence(media, episode, playerManager.exoPlayer, isPlaying)
             updatePipActions(isPlaying)

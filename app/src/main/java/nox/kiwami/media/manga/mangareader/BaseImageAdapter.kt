@@ -1,5 +1,11 @@
 package nox.kiwami.media.manga.mangareader
 
+import coil3.transform.Transformation
+import coil3.imageLoader
+import coil3.request.*
+import coil3.size.Size
+import coil3.toBitmap
+import nox.kiwami.media.images.withHeaders
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -24,10 +30,6 @@ import nox.kiwami.px
 import nox.kiwami.settings.CurrentReaderSettings
 import nox.kiwami.tryWithSuspend
 import com.alexvasilkov.gestures.views.GestureFrameLayout
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.bumptech.glide.load.model.GlideUrl
-import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import nox.kiwami.parsers.MangaImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -320,39 +322,32 @@ abstract class BaseImageAdapter(
         const val VIEW_TYPE_IMAGE = 0
         const val VIEW_TYPE_TRANSITION = 1
 
+        private suspend fun Context.readPage(link: FileUrl): Bitmap? {
+            val request = ImageRequest.Builder(this)
+                .data(link.url)
+                .withHeaders(link.headers)
+                .size(Size.ORIGINAL)
+                .maxBitmapSize(Size.ORIGINAL)
+                .memoryCachePolicy(CachePolicy.DISABLED)
+                .allowHardware(false)
+                .build()
+            return (imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
+        }
+
         suspend fun Context.loadBitmapOld(
             link: FileUrl,
-            transforms: List<BitmapTransformation>
-        ): Bitmap? {
-            return tryWithSuspend {
-                withContext(Dispatchers.IO) {
-                    Glide.with(this@loadBitmapOld)
-                        .asBitmap()
-                        .let {
-                            if (link.url.startsWith("file://")) {
-                                it.load(link.url)
-                                    .skipMemoryCache(true)
-                                    .diskCacheStrategy(DiskCacheStrategy.NONE)
-                            } else {
-                                it.load(GlideUrl(link.url) { link.headers })
-                            }
-                        }
-                        .let {
-                            if (transforms.isNotEmpty()) {
-                                it.transform(*transforms.toTypedArray())
-                            } else {
-                                it
-                            }
-                        }
-                        .submit()
-                        .get()
+            transforms: List<Transformation>
+        ): Bitmap? = tryWithSuspend {
+            withContext(Dispatchers.IO) {
+                readPage(link)?.let { bitmap ->
+                    transforms.fold(bitmap) { image, step -> step.transform(image, Size.ORIGINAL) }
                 }
             }
         }
 
         suspend fun Context.loadBitmap(
             link: FileUrl,
-            transforms: List<BitmapTransformation>
+            transforms: List<Transformation>
         ): Bitmap? {
             return tryWithSuspend {
                 val mangaCache = uy.kohesive.injekt.Injekt.get<MangaCache>()
@@ -366,28 +361,12 @@ abstract class BaseImageAdapter(
                     val localFile = File(link.url)
                     val baseBitmap = when {
                         localFile.exists() -> {
-                            val glideBitmap = try {
-                                Glide.with(this@loadBitmap)
-                                    .asBitmap()
-                                    .load(localFile.absoluteFile)
-                                    .diskCacheStrategy(DiskCacheStrategy.NONE)
-                                    .submit()
-                                    .get()
-                            } catch (_: Exception) { null }
-                            glideBitmap ?: try {
+                            readPage(link) ?: try {
                                 localFile.inputStream().use { decodeWithLibvips(it) }
                             } catch (_: Exception) { null }
                         }
                         link.url.startsWith("content://") -> {
-                            val glideBitmap = try {
-                                Glide.with(this@loadBitmap)
-                                    .asBitmap()
-                                    .load(Uri.parse(link.url))
-                                    .diskCacheStrategy(DiskCacheStrategy.NONE)
-                                    .submit()
-                                    .get()
-                            } catch (_: Exception) { null }
-                            glideBitmap ?: try {
+                            readPage(link) ?: try {
                                 contentResolver.openInputStream(Uri.parse(link.url))?.use { decodeWithLibvips(it) }
                             } catch (_: Exception) { null }
                         }
@@ -399,17 +378,7 @@ abstract class BaseImageAdapter(
                                 (this@loadBitmap as? MangaReaderActivity)?.defaultSettings
                             )
                             cachedBitmap ?: run {
-                                val glideBitmap = try {
-                                    Glide.with(this@loadBitmap)
-                                        .asBitmap()
-                                        .load(GlideUrl(link.url) { link.headers })
-                                        .diskCacheStrategy(DiskCacheStrategy.DATA)
-                                        .submit()
-                                        .get()
-                                } catch (_: Exception) {
-                                    null
-                                }
-                                glideBitmap ?: run {
+                                readPage(link) ?: run {
                                     try {
                                         val okHttpClient = uy.kohesive.injekt.Injekt.get<OkHttpClient>()
                                         val requestBuilder = Request.Builder().url(link.url)
@@ -427,20 +396,8 @@ abstract class BaseImageAdapter(
                         }
                     } ?: return@withContext null
 
-                    val result = if (transforms.isEmpty()) {
-                        baseBitmap
-                    } else {
-                        val transformed = Glide.with(this@loadBitmap)
-                            .asBitmap()
-                            .load(baseBitmap)
-                            .diskCacheStrategy(DiskCacheStrategy.NONE)
-                            .transform(*transforms.toTypedArray())
-                            .submit()
-                            .get()
-                        if (transformed != null && transformed != baseBitmap && !baseBitmap.isRecycled) {
-                            baseBitmap.recycle()
-                        }
-                        transformed ?: baseBitmap
+                    val result = transforms.fold(baseBitmap) { image, step ->
+                        step.transform(image, Size.ORIGINAL)
                     }
 
                     if (!result.isRecycled) {

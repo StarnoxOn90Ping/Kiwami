@@ -1,5 +1,6 @@
 package nox.kiwami.settings.paging
 
+import coil3.load
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
@@ -21,7 +22,6 @@ import nox.kiwami.databinding.ItemExtensionAllBinding
 import nox.kiwami.util.LanguageMapper
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import com.bumptech.glide.Glide
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.tachiyomi.extension.manga.model.MangaExtension
 import kotlinx.coroutines.CoroutineScope
@@ -160,9 +160,7 @@ class MangaExtensionAdapter(private val clickListener: OnMangaInstallClickListen
         val extension = getItem(position)
         if (extension != null) {
             if (!skipIcons) {
-                Glide.with(holder.itemView.context)
-                    .load(extension.iconUrl)
-                    .into(holder.extensionIconImageView)
+                holder.extensionIconImageView.load(extension.iconUrl)
             }
             holder.bind(extension)
         }

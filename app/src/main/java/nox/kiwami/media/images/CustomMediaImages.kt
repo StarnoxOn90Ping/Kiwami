@@ -88,7 +88,6 @@ object CustomMediaImages {
     fun canCustomize(mediaId: Int, cover: String?, banner: String?): Boolean =
         mediaId != 0 && (idFromUrl(cover) == mediaId || idFromUrl(banner) == mediaId)
 
-    // Files get a unique name on every save so Glide never serves a stale cached copy.
     private fun prefix(mediaId: Int, kind: Kind) = "${mediaId}_${kind.tag}_"
 
     fun get(context: Context, mediaId: Int, kind: Kind): File? {

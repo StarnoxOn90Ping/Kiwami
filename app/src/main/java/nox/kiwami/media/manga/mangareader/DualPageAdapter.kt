@@ -1,11 +1,11 @@
 package nox.kiwami.media.manga.mangareader
 
+import coil3.transform.Transformation
 import android.graphics.Bitmap
 import android.view.View
 import nox.kiwami.media.manga.MangaChapter
 import nox.kiwami.settings.CurrentReaderSettings.Directions.LEFT_TO_RIGHT
 import nox.kiwami.settings.CurrentReaderSettings.Layouts.PAGED
-import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 
 class DualPageAdapter(
     activity: MangaReaderActivity,
@@ -132,10 +132,10 @@ class DualPageAdapter(
         val link2 = img2?.url
         if (link2?.url?.isEmpty() == true) return null
 
-        val transforms1 = mutableListOf<BitmapTransformation>()
+        val transforms1 = mutableListOf<Transformation>()
         val parserTransformation1 = activity.getTransformation(img1)
         if (parserTransformation1 != null) transforms1.add(parserTransformation1)
-        val transforms2 = mutableListOf<BitmapTransformation>()
+        val transforms2 = mutableListOf<Transformation>()
         if (img2 != null) {
             val parserTransformation2 = activity.getTransformation(img2)
             if (parserTransformation2 != null) transforms2.add(parserTransformation2)

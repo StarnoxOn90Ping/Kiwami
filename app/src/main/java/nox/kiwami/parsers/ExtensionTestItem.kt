@@ -1,5 +1,7 @@
 package nox.kiwami.parsers
 
+import coil3.load
+import coil3.dispose
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.View
@@ -7,7 +9,6 @@ import androidx.core.view.isVisible
 import nox.kiwami.R
 import nox.kiwami.databinding.ItemExtensionTestBinding
 import nox.kiwami.getThemeColor
-import com.bumptech.glide.Glide
 import com.xwray.groupie.viewbinding.BindableItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,14 +35,12 @@ class ExtensionTestItem(
         binding = viewBinding
         context = binding.root.context
         
-        Glide.with(context).clear(binding.extensionIconImageView)
+        binding.extensionIconImageView.dispose()
         binding.extensionIconImageView.setImageDrawable(null)
         if (extension.icon != null) {
             binding.extensionIconImageView.setImageDrawable(extension.icon)
         } else if (extension.iconUrl != null) {
-            Glide.with(context)
-                .load(extension.iconUrl)
-                .into(binding.extensionIconImageView)
+            binding.extensionIconImageView.load(extension.iconUrl)
         }
 
         binding.extensionNameTextView.text = extension.name

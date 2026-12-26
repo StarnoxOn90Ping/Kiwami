@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import coil3.load
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Bundle
@@ -30,7 +31,6 @@ import nox.kiwami.databinding.FragmentNovelExtensionsBinding
 import nox.kiwami.util.LanguageMapper
 import nox.kiwami.parsers.NovelSources
 import nox.kiwami.parsers.novel.NovelExtension
-import com.bumptech.glide.Glide
 import nox.kiwami.parsers.novel.NovelExtensionManager
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -334,9 +334,7 @@ class InstalledNovelExtensionsFragment : Fragment(), SearchQueryHandler {
                     val repoBadge = if (!repo.isNullOrBlank()) "@$repo" else ""
                     holder.extensionVersionTextView.text = listOf(lang, extension.versionName, repoBadge).filter { it.isNotBlank() }.joinToString(" ")
                     if (!skipIcons) {
-                        Glide.with(holder.itemView.context)
-                            .load(extension.iconUrl)
-                            .into(holder.extensionIconImageView)
+                        holder.extensionIconImageView.load(extension.iconUrl)
                     }
                     holder.updateView.isVisible = extension.hasUpdate
                 }

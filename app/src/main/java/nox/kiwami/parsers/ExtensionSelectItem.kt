@@ -1,10 +1,11 @@
 package nox.kiwami.parsers
 
+import coil3.load
+import coil3.dispose
 import android.graphics.drawable.Drawable
 import android.view.View
 import nox.kiwami.R
 import nox.kiwami.databinding.ItemExtensionSelectBinding
-import com.bumptech.glide.Glide
 import com.xwray.groupie.viewbinding.BindableItem
 
 class ExtensionSelectItem(
@@ -20,15 +21,13 @@ class ExtensionSelectItem(
         binding = viewBinding
         binding.extensionNameTextView.text = name
 
-        Glide.with(binding.root.context).clear(binding.extensionIconImageView)
+        binding.extensionIconImageView.dispose()
         binding.extensionIconImageView.setImageDrawable(null)
 
         if (image != null) {
             binding.extensionIconImageView.setImageDrawable(image)
         } else if (iconUrl != null) {
-            Glide.with(binding.root.context)
-                .load(iconUrl)
-                .into(binding.extensionIconImageView)
+            binding.extensionIconImageView.load(iconUrl)
         }
         binding.extensionCheckBox.setOnCheckedChangeListener(null)
         binding.extensionCheckBox.isChecked = isSelected

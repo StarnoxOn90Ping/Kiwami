@@ -1,20 +1,16 @@
 package nox.kiwami.onboarding
 
+import coil3.transform.Transformation
 import android.graphics.Bitmap
-import com.bumptech.glide.load.Key
-import com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool
-import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
-import java.security.MessageDigest
+import coil3.size.Size
 
-class SoftBlurTransformation(private val radius: Int = 4) : BitmapTransformation() {
+class SoftBlurTransformation(private val radius: Int = 4) : Transformation() {
 
-    override fun transform(
-        pool: BitmapPool, toTransform: Bitmap, outWidth: Int, outHeight: Int
-    ): Bitmap {
-        val w = toTransform.width
-        val h = toTransform.height
+    override suspend fun transform(input: Bitmap, size: Size): Bitmap {
+        val w = input.width
+        val h = input.height
         var pixels = IntArray(w * h)
-        toTransform.getPixels(pixels, 0, w, 0, 0, w, h)
+        input.getPixels(pixels, 0, w, 0, 0, w, h)
         repeat(2) { pixels = blur(pixels, w, h, radius) }
         return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
     }
@@ -62,11 +58,7 @@ class SoftBlurTransformation(private val radius: Int = 4) : BitmapTransformation
         return dst
     }
 
-    override fun equals(other: Any?) = other is SoftBlurTransformation && other.radius == radius
-    override fun hashCode() = ID.hashCode() + radius * 31
-    override fun updateDiskCacheKey(messageDigest: MessageDigest) {
-        messageDigest.update("$ID$radius".toByteArray(Key.CHARSET))
-    }
+    override val cacheKey = "$ID$radius"
 
     private companion object {
         const val ID = "nox.kiwami.onboarding.SoftBlurTransformation.v1"

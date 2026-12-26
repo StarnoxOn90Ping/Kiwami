@@ -1,5 +1,6 @@
 package nox.kiwami.media.novel
 
+import coil3.dispose
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.compose.foundation.combinedClickable
@@ -9,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import nox.kiwami.loadImage
 import nox.kiwami.media.NovelCard
 import nox.kiwami.parsers.ShowResponse
@@ -49,13 +49,13 @@ class NovelSearchResultAdapter(
         val item = results[position]
         holder.title = item.name
         holder.expanded = false
-        Glide.with(holder.itemView.context).clear(holder.cover)
+        holder.cover.dispose()
         holder.cover.setImageDrawable(null)
         holder.cover.loadImage(item.coverUrl, 200)
     }
 
     override fun onViewRecycled(holder: ViewHolder) {
-        Glide.with(holder.itemView.context.applicationContext).clear(holder.cover)
+        holder.cover.dispose()
         super.onViewRecycled(holder)
     }
 

@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import coil3.load
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -10,7 +11,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
-import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
 import nox.kiwami.R
 import nox.kiwami.settings.saving.PrefManager
@@ -58,7 +58,7 @@ internal class HomeSettingsPreview(context: Context) : LinearLayout(context) {
     }
 
     private fun art(res: Int) = ImageView(context).apply {
-        Glide.with(context).load(res).centerCrop().dontAnimate().into(this)
+        this.load(res)
         scaleType = ImageView.ScaleType.CENTER_CROP
         background = shape(surface)
         clipToOutline = true

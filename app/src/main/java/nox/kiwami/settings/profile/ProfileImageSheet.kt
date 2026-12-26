@@ -1,5 +1,8 @@
 package nox.kiwami.settings.profile
 
+import coil3.request.transformations
+import coil3.load
+import coil3.dispose
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -9,7 +12,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.ColorUtils
-import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.color.MaterialColors
 import nox.kiwami.BottomSheetDialogFragment
@@ -159,13 +161,13 @@ class ProfileImageSheet : BottomSheetDialogFragment() {
         val banner = LocalProfileImages.get(context, LocalProfileImages.Kind.BANNER)
         val avatar = LocalProfileImages.get(context, LocalProfileImages.Kind.AVATAR)
         if (banner != null) {
-            Glide.with(this).load(banner).into(binding.profileSheetBanner)
+            binding.profileSheetBanner.load(banner)
         } else {
-            Glide.with(this).clear(binding.profileSheetBanner)
+            binding.profileSheetBanner.dispose()
             binding.profileSheetBanner.setImageDrawable(defaultBanner())
         }
         val source: Any = avatar ?: Anilist.avatar ?: R.drawable.kiwami_icon_round
-        Glide.with(this).load(source).circleCrop().into(binding.profileSheetAvatar)
+        binding.profileSheetAvatar.load(source) { transformations(coil3.transform.CircleCropTransformation()) }
     }
 
     override fun onDestroyView() {

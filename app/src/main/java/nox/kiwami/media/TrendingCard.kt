@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import coil3.dispose
 import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,7 +19,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.bumptech.glide.Glide
 import nox.kiwami.R
 import nox.kiwami.loadLogoImage
 import nox.kiwami.ui.theme.Kiwami
@@ -55,7 +55,7 @@ private fun TrendingTitle(title: String, url: String?) {
                         }
                     },
                     onReset = null,
-                    onRelease = { Glide.with(it.context.applicationContext).clear(it) },
+                    onRelease = { it.dispose() },
                     update = { it.contentDescription = title }
                 )
             }

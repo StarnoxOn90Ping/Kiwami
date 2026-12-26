@@ -1,21 +1,19 @@
 package nox.kiwami
 
+import coil3.imageLoader
+import coil3.asDrawable
+import coil3.request.ImageRequest
+import coil3.request.Disposable
+import coil3.request.lifecycle
+import coil3.size.Scale
+import io.noties.markwon.image.AsyncDrawableLoader
+import android.graphics.drawable.Animatable
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.fragment.app.Fragment
 import nox.kiwami.ui.AlignTagHandler
 import nox.kiwami.ui.SpoilerPlugin
 import nox.kiwami.util.Logger
-import com.bumptech.glide.Glide
-import com.bumptech.glide.RequestBuilder
-import com.bumptech.glide.RequestManager
-import com.bumptech.glide.load.DataSource
-import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
-import com.bumptech.glide.load.resource.gif.GifDrawable
-import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.RequestOptions
-import com.bumptech.glide.request.target.Target
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
@@ -26,7 +24,6 @@ import io.noties.markwon.ext.tasklist.TaskListPlugin
 import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.html.TagHandlerNoOp
 import io.noties.markwon.image.AsyncDrawable
-import io.noties.markwon.image.glide.GlideImagesPlugin
 
 private const val MARKDOWN_IMAGE_MAX_SCREEN_SCALE_FACTOR = 2L
 
@@ -36,7 +33,6 @@ fun buildMarkwon(
     fragment: Fragment? = null,
     anilist: Boolean = false
 ): Markwon {
-    val glideContext = fragment?.let { Glide.with(it) } ?: Glide.with(activity)
     val metrics = activity.resources.displayMetrics
     // Allow modestly larger-than-screen markdown images while preventing oversized bitmap draw crashes.
     val maxImageWidth = (metrics.widthPixels.toLong() * MARKDOWN_IMAGE_MAX_SCREEN_SCALE_FACTOR)
@@ -45,12 +41,39 @@ fun buildMarkwon(
     val maxImageHeight = (metrics.heightPixels.toLong() * MARKDOWN_IMAGE_MAX_SCREEN_SCALE_FACTOR)
         .coerceAtMost(Int.MAX_VALUE.toLong())
         .toInt()
-    val markdownImageRequestOptions = RequestOptions()
-        .downsample(DownsampleStrategy.AT_MOST)
-        .override(maxImageWidth, maxImageHeight)
+    val loader = object : AsyncDrawableLoader() {
+        private val requests = mutableMapOf<AsyncDrawable, Disposable>()
+
+        override fun placeholder(drawable: AsyncDrawable): Drawable? = null
+
+        override fun load(drawable: AsyncDrawable) {
+            cancel(drawable)
+            val request = ImageRequest.Builder(activity)
+                .data(drawable.destination)
+                .size(maxImageWidth, maxImageHeight)
+                .scale(Scale.FIT)
+                .apply { if (fragment != null) lifecycle(fragment) }
+                .target(onSuccess = { image ->
+                    if (drawable.isAttached) {
+                        val result = image.asDrawable(activity.resources)
+                        drawable.setResult(result)
+                        (result as? Animatable)?.start()
+                    }
+                })
+                .listener(onError = { _, result -> Logger.log(result.throwable.toString()) })
+                .build()
+            requests[drawable] = activity.imageLoader.enqueue(request)
+        }
+
+        override fun cancel(drawable: AsyncDrawable) {
+            requests.remove(drawable)?.dispose()
+            (drawable.result as? Animatable)?.stop()
+        }
+    }
     val markwon = Markwon.builder(activity)
         .usePlugin(object : AbstractMarkwonPlugin() {
             override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
+                builder.asyncDrawableLoader(loader)
                 builder.linkResolver { _, link ->
                     openOrCopyAnilistLink(link)
                 }
@@ -70,48 +93,6 @@ fun buildMarkwon(
             }
             plugin.addHandler(AlignTagHandler())
         })
-        .usePlugin(GlideImagesPlugin.create(object : GlideImagesPlugin.GlideStore {
-
-            private val requestManager: RequestManager = glideContext.apply {
-                addDefaultRequestListener(object : RequestListener<Any> {
-                    override fun onResourceReady(
-                        resource: Any,
-                        model: Any,
-                        target: Target<Any>,
-                        dataSource: DataSource,
-                        isFirstResource: Boolean
-                    ): Boolean {
-                        if (resource is GifDrawable) {
-                            resource.start()
-                        }
-                        return false
-                    }
-
-                    override fun onLoadFailed(
-                        e: GlideException?,
-                        model: Any?,
-                        target: Target<Any>,
-                        isFirstResource: Boolean
-                    ): Boolean {
-                        Logger.log("Image failed to load: $model")
-                        Logger.log(e as Exception)
-                        return false
-                    }
-                })
-            }
-
-            override fun load(drawable: AsyncDrawable): RequestBuilder<Drawable> {
-                Logger.log("Loading image: ${drawable.destination}")
-                return requestManager
-                    .load(drawable.destination)
-                    .apply(markdownImageRequestOptions)
-            }
-
-            override fun cancel(target: Target<*>) {
-                Logger.log("Cancelling image load")
-                requestManager.clear(target)
-            }
-        }))
         .build()
     return markwon
 }

@@ -1,5 +1,7 @@
 package nox.kiwami.onboarding
 
+import coil3.request.crossfade
+import coil3.load
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
@@ -12,9 +14,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import nox.kiwami.R
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.bitmap.CenterCrop
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade
 import kotlin.math.ceil
 import kotlin.math.hypot
 
@@ -91,12 +90,11 @@ class AnimeTileWall @JvmOverloads constructor(
         val w = tileWidth.coerceAtLeast(16)
         val h = tileHeight.coerceAtLeast(16)
         tiles.forEach { (view, index) ->
-            Glide.with(view)
-                .load(BUNDLED[index % BUNDLED.size])
-                .override(w, h)
-                .transform(CenterCrop())
-                .transition(withCrossFade(300))
-                .into(view)
+            view.load(BUNDLED[index % BUNDLED.size]) {
+                size(w, h)
+                scale(coil3.size.Scale.FILL)
+                crossfade(300)
+            }
         }
     }
 

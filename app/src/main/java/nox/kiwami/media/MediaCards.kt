@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import coil3.dispose
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.compose.foundation.background
@@ -25,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.bumptech.glide.Glide
 import nox.kiwami.R
 import nox.kiwami.blurImage
 import nox.kiwami.ui.components.KiwamiSkeleton
@@ -163,7 +163,7 @@ internal fun LargeCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
             AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
                 modifier = Modifier.fillMaxWidth().height(152.dp),
                 onReset = null,
-                onRelease = { Glide.with(it.context.applicationContext).clear(it) },
+                onRelease = { it.dispose() },
                 update = {
                     if (it.tag != info.banner) {
                         it.tag = info.banner

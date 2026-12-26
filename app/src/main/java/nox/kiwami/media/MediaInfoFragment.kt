@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import coil3.load
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -55,7 +56,6 @@ import nox.kiwami.databinding.ItemQuelsBinding
 import nox.kiwami.databinding.ItemTitleChipgroupBinding
 import nox.kiwami.databinding.ItemTitleRecyclerBinding
 import nox.kiwami.databinding.ItemTitleTextBinding
-import com.bumptech.glide.Glide
 import nox.kiwami.databinding.ItemTitleTrailerBinding
 import nox.kiwami.loadImage
 import nox.kiwami.navBarHeight
@@ -676,15 +676,10 @@ class MediaInfoFragment : Fragment() {
                     styleSectionHeading(bind.mediaInfoTrailerText)
                     val trailerId = media.trailer!!
                     val thumbBase = "https://img.youtube.com/vi/$trailerId/"
-                    Glide.with(bind.root.context)
-                        .load(thumbBase + "maxresdefault.jpg")
-                        .error(
-                            Glide.with(bind.root.context)
-                                .load(thumbBase + "hqdefault.jpg")
-                                .centerCrop()
-                        )
-                        .centerCrop()
-                        .into(bind.mediaInfoTrailerThumb)
+                    val thumbnail = bind.mediaInfoTrailerThumb
+                    thumbnail.load(thumbBase + "maxresdefault.jpg") {
+                        listener(onError = { _, _ -> thumbnail.load(thumbBase + "hqdefault.jpg") })
+                    }
 
                     bind.mediaInfoTrailerFrame.setOnClickListener { frame ->
                         frame.setOnClickListener(null)

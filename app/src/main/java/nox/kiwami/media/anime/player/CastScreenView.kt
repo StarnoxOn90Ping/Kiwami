@@ -1,5 +1,7 @@
 package nox.kiwami.media.anime.player
 
+import coil3.request.*
+import coil3.load
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.view.View
@@ -10,9 +12,6 @@ import nox.kiwami.databinding.LayoutCastScreenBinding
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.anime.Episode
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.bitmap.CenterCrop
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.google.android.material.slider.Slider
 import java.util.Locale
 
@@ -120,12 +119,12 @@ class CastScreenView(
 
         val coverUrl = media.cover ?: media.banner
         if (!activity.isDestroyed && !coverUrl.isNullOrBlank()) {
-            Glide.with(activity)
-                .load(coverUrl)
-                .transform(CenterCrop(), RoundedCorners(28))
-                .placeholder(R.drawable.ic_kiwami_round)
-                .error(R.drawable.ic_kiwami_round)
-                .into(binding.exoCastCover)
+            binding.exoCastCover.load(coverUrl) {
+                scale(coil3.size.Scale.FILL)
+                transformations(coil3.transform.RoundedCornersTransformation(28f))
+                placeholder(R.drawable.ic_kiwami_round)
+                error(R.drawable.ic_kiwami_round)
+            }
         }
     }
 

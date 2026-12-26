@@ -1,5 +1,6 @@
 package nox.kiwami.settings.paging
 
+import coil3.load
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
@@ -23,7 +24,6 @@ import nox.kiwami.parsers.novel.NovelExtension
 import nox.kiwami.parsers.novel.NovelExtensionManager
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import com.bumptech.glide.Glide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -196,9 +196,7 @@ class NovelExtensionAdapter(private val clickListener: OnNovelInstallClickListen
         val extension = getItem(position)
         if (extension != null) {
             if (!skipIcons) {
-                Glide.with(holder.itemView.context)
-                    .load(extension.iconUrl)
-                    .into(holder.extensionIconImageView)
+                holder.extensionIconImageView.load(extension.iconUrl)
             }
             holder.bind(extension)
         }

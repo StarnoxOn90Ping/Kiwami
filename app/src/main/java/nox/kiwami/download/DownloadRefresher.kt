@@ -1,5 +1,6 @@
 package nox.kiwami.download
 
+import coil3.imageLoader
 import android.content.Context
 import androidx.documentfile.provider.DocumentFile
 import com.google.gson.GsonBuilder
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.bumptech.glide.Glide
 import nox.kiwami.FileUrl
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.AnilistGate
@@ -90,8 +90,8 @@ object DownloadRefresher {
                 }
             } finally {
                 runCatching {
-                    Glide.get(appContext).clearDiskCache()
-                    withContext(Dispatchers.Main) { Glide.get(appContext).clearMemory() }
+                    appContext.imageLoader.diskCache?.clear()
+                    withContext(Dispatchers.Main) { appContext.imageLoader.memoryCache?.clear() }
                 }
                 OfflineLibraryCache.clear()
                 val id = (_completed.value?.first ?: 0) + 1

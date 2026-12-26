@@ -1,5 +1,6 @@
 package nox.kiwami.media.manga.mangareader
 
+import coil3.transform.Transformation
 import android.animation.ObjectAnimator
 import android.content.res.Resources.getSystem
 import android.graphics.Bitmap
@@ -18,7 +19,6 @@ import nox.kiwami.settings.CurrentReaderSettings.Directions.RIGHT_TO_LEFT
 import nox.kiwami.settings.CurrentReaderSettings.Layouts.PAGED
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.davemorrissey.labs.subscaleview.ImageSource
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +84,7 @@ open class ImageAdapter(
         val link = pageItem.image.url
         if (link.url.isEmpty()) return null
 
-        val transforms = mutableListOf<BitmapTransformation>()
+        val transforms = mutableListOf<Transformation>()
         val parserTransformation = activity.getTransformation(pageItem.image)
 
         if (parserTransformation != null) transforms.add(parserTransformation)

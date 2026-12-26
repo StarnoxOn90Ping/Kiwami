@@ -1,5 +1,7 @@
 package nox.kiwami.media
 
+import coil3.request.crossfade
+import coil3.load
 import nox.kiwami.connections.tracking.TrackerAccounts
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
@@ -72,13 +74,6 @@ import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.LauncherWrapper
 import nox.kiwami.util.TabPageTransformer
 import nox.kiwami.util.switchTabSmoothly
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.DataSource
-import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.load.model.GlideUrl
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade
-import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.target.Target
 import com.google.android.material.appbar.AppBarLayout
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -903,33 +898,16 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             File(url).exists() -> File(url)
             else -> nox.kiwami.media.images.CustomMediaImages.overrideFor(url)
                 ?: nox.kiwami.media.images.PinnedImages.fileFor(url)
-                ?: GlideUrl(url)
+                ?: url
         }
         showStaticBanner()
-        Glide.with(this)
-            .load(source)
-            .override(Target.SIZE_ORIGINAL)
-            .transition(withCrossFade(400))
-            .listener(object : RequestListener<Drawable> {
-                override fun onResourceReady(
-                    resource: Drawable,
-                    model: Any,
-                    target: Target<Drawable>,
-                    dataSource: DataSource,
-                    isFirstResource: Boolean
-                ): Boolean {
-                    layoutBannerPan(resource.intrinsicWidth, resource.intrinsicHeight)
-                    return false
-                }
-
-                override fun onLoadFailed(
-                    e: GlideException?,
-                    model: Any?,
-                    target: Target<Drawable>,
-                    isFirstResource: Boolean
-                ): Boolean = false
+        binding.mediaBanner.load(source) {
+            size(coil3.size.Size.ORIGINAL)
+            crossfade(400)
+            listener(onSuccess = { _, result ->
+                layoutBannerPan(result.image.width, result.image.height)
             })
-            .into(binding.mediaBanner)
+        }
     }
 
     override fun onOffsetChanged(appBar: AppBarLayout, i: Int) {

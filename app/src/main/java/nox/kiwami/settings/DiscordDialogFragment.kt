@@ -1,5 +1,6 @@
 package nox.kiwami.settings
 
+import coil3.load
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -11,7 +12,6 @@ import nox.kiwami.connections.discord.RPCManager
 import nox.kiwami.databinding.BottomSheetDiscordRpcBinding
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import com.bumptech.glide.Glide
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -165,12 +165,12 @@ class DiscordDialogFragment : BottomSheetDialogFragment() {
             binding.previewState.text = "Episode : 1/??"
         }
 
-        Glide.with(this).load(R.mipmap.ic_launcher).into(binding.previewLargeImage)
+        binding.previewLargeImage.load(R.mipmap.ic_launcher)
 
         if (useIcon && mode != "nothing") {
             binding.previewSmallImage.visibility = View.VISIBLE
             val iconUrl = Discord.small_Image_AniList
-            Glide.with(this).load(iconUrl).into(binding.previewSmallImage)
+            binding.previewSmallImage.load(iconUrl)
         } else {
             binding.previewSmallImage.visibility = View.GONE
         }

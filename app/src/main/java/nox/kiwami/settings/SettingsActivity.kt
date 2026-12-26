@@ -1,5 +1,8 @@
 package nox.kiwami.settings
 
+import coil3.request.transformations
+import coil3.load
+import coil3.dispose
 import nox.kiwami.settings.saving.PrefName
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
@@ -23,7 +26,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
 import nox.kiwami.BuildConfig
 import nox.kiwami.R
@@ -205,9 +207,9 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     private fun loadBanner() {
         val banner = LocalProfileImages.get(this, LocalProfileImages.Kind.BANNER)
         if (banner != null) {
-            Glide.with(this).load(banner).centerCrop().into(binding.settingsBanner)
+            binding.settingsBanner.load(banner)
         } else {
-            Glide.with(this).clear(binding.settingsBanner)
+            binding.settingsBanner.dispose()
             binding.settingsBanner.setImageDrawable(defaultBanner())
         }
     }
@@ -413,7 +415,7 @@ class SettingsActivity : AppCompatActivity(), ProfileImageSheet.Listener {
     private fun loadProfileImage() {
         val custom = LocalProfileImages.get(this, LocalProfileImages.Kind.AVATAR)
         val source: Any = custom ?: Anilist.avatar ?: R.drawable.kiwami_icon_round
-        Glide.with(this).load(source).circleCrop().into(binding.settingsLogo)
+        binding.settingsLogo.load(source) { transformations(coil3.transform.CircleCropTransformation()) }
     }
 
     private fun pageRow(

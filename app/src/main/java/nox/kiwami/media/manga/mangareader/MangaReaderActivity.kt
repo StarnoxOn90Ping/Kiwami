@@ -1,5 +1,7 @@
 package nox.kiwami.media.manga.mangareader
 
+import coil3.transform.Transformation
+import coil3.imageLoader
 import nox.kiwami.connections.tracking.TrackerAccounts
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
@@ -102,8 +104,6 @@ import nox.kiwami.tryWith
 import nox.kiwami.util.Logger
 import nox.kiwami.util.customAlertDialog
 import com.alexvasilkov.gestures.views.GestureFrameLayout
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import nox.kiwami.media.manga.mangareader.BaseImageAdapter.Companion.loadBitmap
@@ -246,7 +246,7 @@ class MangaReaderActivity : AppCompatActivity() {
         }
         imageAdapter = null
         try {
-            Glide.get(this).clearMemory()
+            this.imageLoader.memoryCache?.clear()
         } catch (_: Exception) {}
         super.onDestroy()
     }
@@ -482,7 +482,7 @@ class MangaReaderActivity : AppCompatActivity() {
             if (currentImage != null) {
                 snackString(getString(R.string.translating_page))
                 scope.launch(Dispatchers.IO) {
-                    val loadedBitmap = loadBitmap(currentImage.url, emptyList<BitmapTransformation>())
+                    val loadedBitmap = loadBitmap(currentImage.url, emptyList<Transformation>())
                     if (loadedBitmap != null) {
                         val softwareBitmap = if (loadedBitmap.config == Bitmap.Config.HARDWARE) {
                             loadedBitmap.copy(Bitmap.Config.ARGB_8888, false)
@@ -1548,7 +1548,7 @@ class MangaReaderActivity : AppCompatActivity() {
     }
 
 
-    fun getTransformation(mangaImage: MangaImage): BitmapTransformation? {
+    fun getTransformation(mangaImage: MangaImage): Transformation? {
         return model.loadTransformation(mangaImage, media.selected!!.sourceIndex)
     }
 
@@ -1564,10 +1564,10 @@ class MangaReaderActivity : AppCompatActivity() {
         } [${media.userPreferredName}]"
 
         ImageViewDialog.newInstance(title, img1.url, true, img2?.url).apply {
-            val transforms1 = mutableListOf<BitmapTransformation>()
+            val transforms1 = mutableListOf<Transformation>()
             val parserTransformation1 = getTransformation(img1)
             if (parserTransformation1 != null) transforms1.add(parserTransformation1)
-            val transforms2 = mutableListOf<BitmapTransformation>()
+            val transforms2 = mutableListOf<Transformation>()
             if (img2 != null) {
                 val parserTransformation2 = getTransformation(img2)
                 if (parserTransformation2 != null) transforms2.add(parserTransformation2)
