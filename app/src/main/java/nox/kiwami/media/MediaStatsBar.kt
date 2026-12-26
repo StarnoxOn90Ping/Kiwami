@@ -1,10 +1,18 @@
 package nox.kiwami.media
 
-import android.util.TypedValue
-import android.view.View
-import androidx.core.view.doOnLayout
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import nox.kiwami.R
-import nox.kiwami.databinding.FragmentMediaInfoBinding
+import nox.kiwami.ui.theme.Kiwami
 import java.util.Locale
 
 private fun compact(n: Int?): String = when {
@@ -32,83 +40,37 @@ private fun remaining(seconds: Long): String {
     }
 }
 
-fun bindMediaStatsBar(binding: FragmentMediaInfoBinding, media: Media) {
-    binding.mediaStatScore.text = media.meanScore?.let { (it / 10.0).toString() } ?: "~"
-    binding.mediaStatPopularity.text = compact(media.popularity)
-    binding.mediaStatFavorites.text = compact(media.favourites)
-
-    if (media.anime != null) {
-        binding.mediaStatDurationColumn.visibility = View.VISIBLE
-        binding.mediaStatSpacer3.visibility = View.VISIBLE
-        binding.mediaStatSpacer4.visibility = View.VISIBLE
-        binding.mediaStatDuration.text = duration(media.anime.episodeDuration)
-    } else {
-        binding.mediaStatDurationColumn.visibility = View.GONE
-        binding.mediaStatSpacer3.visibility = View.GONE
-        binding.mediaStatSpacer4.visibility = View.VISIBLE
+@Composable
+internal fun MediaStats(media: Media) {
+    val colors = Kiwami.colors
+    val data = buildList {
+        add(R.string.stats_score to (media.meanScore?.let { (it / 10.0).toString() } ?: "~"))
+        add(R.string.popularity to compact(media.popularity))
+        add(R.string.favourites to compact(media.favourites))
+        media.anime?.let { add(R.string.stats_duration to duration(it.episodeDuration)) }
     }
-
-    equalizeStatValues(binding)
-
-    val row = binding.mediaAiringRow
-    val nextEp = media.anime?.nextAiringEpisode
-    val nextTime = media.anime?.nextAiringEpisodeTime
-    if (nextEp == null || nextTime == null) {
-        row.visibility = View.GONE
-        return
-    }
-    val airTick = object : Runnable {
-        override fun run() {
-            if (!row.isAttachedToWindow) return
-            val left = nextTime - System.currentTimeMillis() / 1000
-            if (left <= 0) {
-                row.visibility = View.GONE
-                return
+    Column(Modifier.fillMaxWidth().background(colors.background, RoundedCornerShape(16.dp)).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth()) {
+            data.forEach { (label, value) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(value, color = colors.onSurface, fontFamily = cardBold, fontSize = 17.sp, maxLines = 1)
+                    Text(stringResource(label), color = colors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                }
             }
-            row.visibility = View.VISIBLE
-            binding.mediaAiringText.text = row.context.getString(
-                R.string.stats_airing_in, nextEp + 1, remaining(left)
-            )
-            row.postDelayed(this, 1000)
+        }
+        val episode = media.anime?.nextAiringEpisode
+        val time = media.anime?.nextAiringEpisodeTime
+        if (episode != null && time != null) {
+            var left by remember(time) { mutableLongStateOf(time - System.currentTimeMillis() / 1000) }
+            LaunchedEffect(time) {
+                while (left > 0) {
+                    delay(1000)
+                    left = time - System.currentTimeMillis() / 1000
+                }
+            }
+            if (left > 0) Text(stringResource(R.string.stats_airing_in, episode + 1, remaining(left)),
+                Modifier.padding(top = 8.dp), color = colors.primary, fontFamily = cardSemi)
         }
     }
-    row.removeCallbacks(row.getTag(R.id.mediaAiringRow) as? Runnable)
-    row.setTag(R.id.mediaAiringRow, airTick)
-    airTick.run()
-}
-
-private const val STAT_MAX_SP = 18f
-private const val STAT_MIN_SP = 11f
-
-private fun equalizeStatValues(binding: FragmentMediaInfoBinding) {
-    val card = binding.mediaStatsCard
-    val columns = listOf(
-        binding.mediaStatScore to binding.mediaStatScoreColumn,
-        binding.mediaStatPopularity to binding.mediaStatPopularityColumn,
-        binding.mediaStatFavorites to binding.mediaStatFavoritesColumn,
-        binding.mediaStatDuration to binding.mediaStatDurationColumn
-    ).filter { it.second.visibility == View.VISIBLE }
-    val values = columns.map { it.first }
-    values.forEach { it.ellipsize = null }
-    fun fit() {
-        val available = card.width - card.paddingLeft - card.paddingRight
-        if (available <= 0 || values.isEmpty()) return
-        val density = card.resources.displayMetrics.density
-        val labelWidths = columns.map { (_, col) ->
-            val label = (col as android.view.ViewGroup).getChildAt(1) as android.widget.TextView
-            label.paint.measureText(label.text.toString())
-        }
-        val gaps = 10 * density * (values.size - 1) + 16 * density
-        var size = STAT_MAX_SP
-        while (size > STAT_MIN_SP) {
-            values.forEach { it.setTextSize(TypedValue.COMPLEX_UNIT_SP, size) }
-            val needed = values.indices.sumOf {
-                maxOf(values[it].paint.measureText(values[it].text.toString()), labelWidths[it]).toDouble()
-            } + gaps
-            if (needed <= available) break
-            size -= 0.5f
-        }
-    }
-    card.doOnLayout { fit() }
-    card.post { fit() }
 }

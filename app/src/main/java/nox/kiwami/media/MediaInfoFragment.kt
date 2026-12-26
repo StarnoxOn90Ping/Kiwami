@@ -1,1511 +1,683 @@
 package nox.kiwami.media
 
-import nox.kiwami.util.renderTrace
-import coil3.load
-import android.animation.ObjectAnimator
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.CountDownTimer
-import android.view.LayoutInflater
 import android.speech.tts.TextToSpeech
-import android.util.Log
-import android.view.View
-import io.noties.markwon.LinkResolverDef
-import io.noties.markwon.MarkwonConfiguration
-import io.noties.markwon.AbstractMarkwonPlugin
-import nox.kiwami.data.anime.ThemeSongs
-import nox.kiwami.data.anime.ThemeSong
-import nox.kiwami.databinding.ItemThemeSongBinding
-import androidx.core.graphics.ColorUtils
-import android.widget.LinearLayout
-import android.content.res.ColorStateList
-import android.text.StaticLayout
-import android.text.Layout
-import com.google.android.material.color.MaterialColors
-import android.view.animation.OvershootInterpolator
 import android.speech.tts.UtteranceProgressListener
-import android.animation.ValueAnimator
+import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
-import android.webkit.ConsoleMessage
-import android.webkit.WebChromeClient
 import android.webkit.WebView
-import android.widget.FrameLayout
-import android.widget.TextView
-import android.widget.Toast
-import androidx.core.content.ContextCompat
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.text.HtmlCompat
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
+import java.io.Serializable
+import java.util.Locale
+import kotlinx.coroutines.*
 import nox.kiwami.R
-import nox.kiwami.snackString
 import nox.kiwami.connections.anilist.Anilist
-import nox.kiwami.connections.anilist.GenresViewModel
+import nox.kiwami.connections.anilist.api.Query
 import nox.kiwami.copyToClipboard
-import nox.kiwami.currActivity
-import nox.kiwami.databinding.ActivityGenreBinding
-import nox.kiwami.databinding.FragmentMediaInfoBinding
-import nox.kiwami.databinding.ItemChipBinding
-import nox.kiwami.databinding.ItemQuelsBinding
-import nox.kiwami.databinding.ItemTitleChipgroupBinding
-import nox.kiwami.databinding.ItemTitleRecyclerBinding
-import nox.kiwami.databinding.ItemTitleTextBinding
-import nox.kiwami.databinding.ItemTitleTrailerBinding
-import nox.kiwami.loadImage
-import nox.kiwami.navBarHeight
-import nox.kiwami.setBaseline
+import nox.kiwami.data.anime.ThemeSong
+import nox.kiwami.data.anime.ThemeSongs
+import nox.kiwami.home.HomeEntry
+import nox.kiwami.home.HomeImage
+import nox.kiwami.home.HomeTile
+import nox.kiwami.home.rememberHomeBitmap
+import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.profile.User
-import nox.kiwami.setSafeOnClickListener
+import nox.kiwami.setBaseline
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
-import nox.kiwami.media.mangaupdates.MangaAnimeUtil
-import nox.kiwami.util.Logger
-import com.xwray.groupie.GroupieAdapter
-import io.noties.markwon.Markwon
-import io.noties.markwon.SoftBreakAddsNewLinePlugin
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.android.awaitFrame
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.Serializable
-import java.net.URLEncoder
-import java.util.Locale
-
+import nox.kiwami.snackString
+import nox.kiwami.ui.theme.Kiwami
+import nox.kiwami.ui.theme.KiwamiTheme
 
 class MediaInfoFragment : Fragment() {
-    private var _binding: FragmentMediaInfoBinding? = null
-    private val binding get() = _binding!!
-    private var timer: CountDownTimer? = null
+    private val model: MediaDetailsViewModel by activityViewModels()
     private var tts: TextToSpeech? = null
-    private var ttsPulse: ObjectAnimator? = null
-    private var themePlayer: ThemeSongPlayer? = null
-    private val themeRows = HashMap<ThemeSong, ThemeRowHolder>()
+    private var speaking by mutableStateOf(false)
+    private var currentSong by mutableStateOf<ThemeSong?>(null)
+    private var playback by mutableStateOf(ThemeSongPlayer.State.IDLE)
+    private var fraction by mutableFloatStateOf(0f)
+    private val player = ThemeSongPlayer({ song, state, progress ->
+        currentSong = song
+        playback = state
+        fraction = progress
+    }, { if (isAdded) snackString(getString(R.string.themes_cant_play)) })
+    private var trailer: WebView? = null
 
     override fun onPause() {
-        themePlayer?.stop()
+        player.stop()
+        trailer?.onPause()
         super.onPause()
     }
 
-    private fun tightTextSection(title: TextView, text: TextView) {
-        val d = resources.displayMetrics.density
-        (title.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-            it.bottomMargin = 0
-            title.layoutParams = it
-        }
-        (text.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-            it.topMargin = (3 * d).toInt()
-            text.layoutParams = it
-        }
-    }
-
-    private fun styleSectionHeading(tv: TextView) {
-        val d = resources.displayMetrics.density
-        tv.textSize = 20f
-        tv.setTextColor(MaterialColors.getColor(tv, androidx.appcompat.R.attr.colorPrimary))
-        tv.includeFontPadding = false
-        tv.translationX = -2f * d
-        tv.translationY = 3f * d
-        (tv.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-            it.topMargin = (18 * d).toInt()
-            it.bottomMargin = (10 * d).toInt()
-            tv.layoutParams = it
-        }
-    }
-    private var descLayoutListener: View.OnLayoutChangeListener? = null
-
-    private fun speakSynopsis(engine: TextToSpeech, text: String) {
-        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {
-                _binding?.mediaInfoTts?.post { setTtsActive(true) }
-            }
-
-            override fun onDone(utteranceId: String?) {
-                _binding?.mediaInfoTts?.post { setTtsActive(false) }
-            }
-
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                _binding?.mediaInfoTts?.post { setTtsActive(false) }
-            }
-        })
-        setTtsActive(true)
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "synopsis_tts")
-    }
-
-    private fun setTtsActive(active: Boolean) {
-        val button = _binding?.mediaInfoTts ?: return
-        ttsPulse?.cancel()
-        ttsPulse = null
-        if (active) {
-            button.setColorFilter(
-                MaterialColors.getColor(button, androidx.appcompat.R.attr.colorPrimary)
-            )
-            ttsPulse = ObjectAnimator.ofFloat(button, "alpha", 1f, 0.4f).apply {
-                duration = 650
-                repeatCount = ValueAnimator.INFINITE
-                repeatMode = ValueAnimator.REVERSE
-                start()
-            }
-        } else {
-            button.clearColorFilter()
-            button.alpha = 0.7f
-        }
-    }
-    private var loaded = false
-    private var entrancePlayed = false
-    private var type = "ANIME"
-    private val genreModel: GenresViewModel by activityViewModels()
-
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentMediaInfoBinding.inflate(inflater, container, false)
-        return binding.root
+    override fun onResume() {
+        super.onResume()
+        trailer?.onResume()
     }
 
     override fun onDestroyView() {
-        _binding?.mediaInfoContainer?.let { InfoEntranceAnimator.cancel(it) }
-        entrancePlayed = false
-        themePlayer?.stop()
-        themePlayer = null
-        themeRows.clear()
-        timer?.cancel()
-        timer = null
-        ttsPulse?.cancel()
-        ttsPulse = null
+        player.stop()
         tts?.stop()
         tts?.shutdown()
         tts = null
+        speaking = false
         super.onDestroyView()
-        _binding = null
     }
 
-    private fun displayAnimeAdaptation(adaptation: MangaAnimeUtil.AnimeAdaptation) {
-        if (adaptation.hasAdaptation) {
-            val adaptationText = buildString {
-                append("Start: ${adaptation.animeStart ?: "Unknown"}\n")
-                append("End: ${adaptation.animeEnd ?: "Ongoing"}")
-            }
-
-            binding.mediaAnimeAdaptation.text = adaptationText
-
-            binding.mediaAnimeAdaptationText.fadeIn()
-            binding.mediaAnimeAdaptation.fadeIn()
-        } else {
-            binding.mediaAnimeAdaptationText.fadeOut()
-            binding.mediaAnimeAdaptation.fadeOut()
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?) =
+        ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         }
-    }
-    private fun displayNextChapterPrediction(prediction: MangaAnimeUtil.NextRelease) {
-        if (prediction.error == null && prediction.nextReleaseDate != null) {
-            val dateFormat = java.text.SimpleDateFormat("d MMMM", java.util.Locale.US)
 
-            val predictionText = buildString {
-                append("Current: ${prediction.latestChapter ?: "Unknown"}\n")
-                append("${prediction.nextChapter ?: "Next chapter"} releases on ${
-                    dateFormat.format(prediction.nextReleaseDate)
-                }")
-            }
-
-            binding.mediaNextChapterPrediction.text = predictionText
-
-            binding.mediaNextChapterPredictionText.fadeIn()
-            binding.mediaNextChapterPrediction.fadeIn()
-        } else {
-            binding.mediaNextChapterPredictionText.fadeOut()
-            binding.mediaNextChapterPrediction.fadeOut()
-
-            if (prediction.error != null) {
-                Logger.log("Next chapter prediction error: ${prediction.error}")
-            }
-        }
-    }
-    fun View.fadeIn(duration: Long = 250) {
-        if (isVisible) return
-        alpha = 0f
-        translationY = 20f
-        visibility = View.VISIBLE
-        animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(duration)
-            .start()
-    }
-
-    fun View.fadeOut(duration: Long = 200) {
-        if (visibility != View.VISIBLE) return
-        animate()
-            .alpha(0f)
-            .translationY(20f)
-            .setDuration(duration)
-            .withEndAction {
-                visibility = View.GONE
-                alpha = 1f
-                translationY = 0f
-            }
-            .start()
-    }
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val model: MediaDetailsViewModel by activityViewModels()
-        binding.mediaInfoProgressBar.isGone = loaded
-        binding.mediaInfoContainer.isVisible = loaded
-        val activity = requireActivity() as MediaDetailsActivity
-        // The host can be mid-bail after a process death; it has no views to anchor to.
-        if (!activity.bindingReady) return
-        val baselineAnchor = activity.binding.mediaBottomBarContainer ?: activity.binding.commentMessageContainer
-        baselineAnchor.let {
-            // If it's the unified container, it already has navBarHeight padding, so don't include it again.
-            val includeSystemPaddings = it != activity.binding.mediaBottomBarContainer
-            binding.mediaInfoScroll.setBaseline(it, includeSystemNavBar = includeSystemPaddings)
-            binding.mediaInfoScroll.clipToPadding = false
+        val host = requireActivity() as MediaDetailsActivity
+        if (!host.bindingReady) return
+        val bar = host.binding.mediaBottomBarContainer
+        val root = view as ComposeView
+        root.setBaseline(bar ?: host.binding.commentMessageContainer, includeSystemNavBar = bar == null)
+        val cards = MediaAdaptor(0, null, host)
+        var content by mutableStateOf<Media?>(null, neverEqualPolicy())
+        var revision by mutableIntStateOf(0)
+        var top by mutableIntStateOf(0)
+        var adaptation by mutableStateOf("")
+        var next by mutableStateOf("")
+        model.scrolledToTop.observe(viewLifecycleOwner) { if (it == true) top++ }
+        model.adaptation.observe(viewLifecycleOwner) {
+            adaptation = if (it?.hasAdaptation == true)
+                "Start: ${it.animeStart ?: "Unknown"}\nEnd: ${it.animeEnd ?: "Ongoing"}" else ""
         }
-
-        model.scrolledToTop.observe(viewLifecycleOwner) {
-            if (it) binding.mediaInfoScroll.scrollTo(0, 0)
+        model.nextRelease.observe(viewLifecycleOwner) {
+            val date = it?.nextReleaseDate
+            next = if (it != null && it.error == null && date != null) {
+                val day = java.text.SimpleDateFormat("d MMMM", Locale.US).format(date)
+                "Current: ${it.latestChapter ?: "Unknown"}\n${it.nextChapter ?: "Next chapter"} releases on $day"
+            } else ""
         }
-
-        val detailCells = (0 until binding.mediaInfoDetailsGrid.childCount)
-            .map { binding.mediaInfoDetailsGrid.getChildAt(it) }
-
-        fun packDetailCells() {
-            val grid = binding.mediaInfoDetailsGrid
-            grid.removeAllViews()
-            detailCells.filter { it.visibility != View.GONE }.forEach { grid.addView(it) }
+        model.getMedia().observe(viewLifecycleOwner) {
+            if (it != null) {
+                content = it
+                revision++
+                if (it.manga != null) model.loadMangaExtras(it)
+            }
         }
+        root.setContent {
+            KiwamiTheme {
+                SearchPrompt()
+                val media = content
+                val scroll = rememberLazyListState()
+                LaunchedEffect(top) { if (top > 0) scroll.scrollToItem(0) }
+                if (media == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Kiwami.colors.primary)
+                } else InfoList(media, cards, scroll, revision, adaptation, next)
+            }
+        }
+    }
 
-        val viewScope = viewLifecycleOwner.lifecycleScope
-        var pendingSections: Job? = null
-        model.getMedia().observe(viewLifecycleOwner) { media ->
-            pendingSections?.cancel()
-            if (media != null) {
-                loaded = true
-
-                bindMediaStatsBar(binding, media)
-                binding.mediaInfoProgressBar.visibility = View.GONE
-                binding.mediaInfoContainer.visibility = View.VISIBLE
-                binding.mediaInfoCountry.text = media.countryOfOrigin ?: "~"
-
-                fun bindName(container: View, valueView: TextView, value: String?) {
-                    if (value.isNullOrBlank()) {
-                        container.visibility = View.GONE
-                    } else {
-                        container.visibility = View.VISIBLE
-                        valueView.text = value
-                        valueView.setOnLongClickListener { copyToClipboard(value); true }
+    @Composable
+    private fun InfoList(media: Media, cards: MediaAdaptor, scroll: LazyListState, revision: Int, adaptation: String, next: String) {
+        val colors = Kiwami.colors
+        var followers by remember(revision) { mutableStateOf<List<User>>(media.users.orEmpty()) }
+        var songs by remember(media.id) { mutableStateOf<List<ThemeSong>>(emptyList()) }
+        LaunchedEffect(media.id, revision) {
+            if (Anilist.token != null && media.id != 0) {
+                val loaded = withContext(Dispatchers.IO) { runCatching { Anilist.query.getMediaFollowers(media) }.getOrNull() }
+                if (!loaded.isNullOrEmpty()) followers = loaded
+            }
+        }
+        LaunchedEffect(media.id) {
+            if (media.anime != null && media.id != 0) songs = withContext(Dispatchers.IO) {
+                runCatching { ThemeSongs.loadAnimeThemes(media) }.getOrDefault(emptyList())
+            }
+        }
+        val atTop by remember { derivedStateOf { !scroll.canScrollBackward } }
+        LazyColumn(Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection())
+            .clip(RoundedCornerShape(topStart = if (atTop) 24.dp else 0.dp, topEnd = if (atTop) 24.dp else 0.dp))
+            .background(colors.surface), state = scroll, contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            item("stats") { MediaStats(media) }
+            item("description") { Synopsis(media) }
+            item("details") { Details(media) }
+            item("names") {
+                Column {
+                    Heading(R.string.names)
+                    Field(R.string.name, media.name)
+                    Field(R.string.name_romaji, media.nameRomaji)
+                    Field(R.string.name_preferred, media.userPreferredName.takeIf { it != media.name && it != media.nameRomaji })
+                    Field(R.string.next_chapter_prediction, next)
+                    Field(R.string.anime_adaptation, adaptation)
+                }
+            }
+            media.anime?.producers?.filter { it.id != "null" }?.takeIf { it.isNotEmpty() }?.let { producers ->
+                item("producers") {
+                    Chips(R.string.producers) {
+                        producers.forEach { studio -> Chip(studio.name.orEmpty()) { open(StudioActivity::class.java, "studio", studio) } }
                     }
                 }
-                bindName(binding.mediaInfoNameContainer, binding.mediaInfoName, media.name)
-                bindName(
-                    binding.mediaInfoNameRomajiContainer,
-                    binding.mediaInfoNameRomaji,
-                    media.nameRomaji
-                )
-                bindName(
-                    binding.mediaInfoNamePreferredContainer,
-                    binding.mediaInfoNamePreferred,
-                    media.userPreferredName.takeIf { it != media.name && it != media.nameRomaji }
-                )
-                binding.mediaInfoFormat.text = media.format
-                binding.mediaInfoFormatContainer.isGone = media.format.isNullOrBlank()
-                binding.mediaInfoSource.text = media.source
-                binding.mediaInfoSourceContainer.isGone = media.source.isNullOrBlank()
-                binding.mediaInfoStart.text = media.startDate?.toString() ?: "~"
-                if (media.anime != null) {
-                    binding.mediaInfoSeasonContainer.visibility = View.VISIBLE
-                    val seasonInfo =
-                        "${(media.anime.season ?: "??")} ${(media.anime.seasonYear ?: "??")}"
-                    binding.mediaInfoSeason.text = seasonInfo
-
-                    if (media.anime.mainStudio != null) {
-                        binding.mediaInfoStudioContainer.visibility = View.VISIBLE
-                        binding.mediaInfoStudio.text = media.anime.mainStudio!!.name
-                        binding.mediaInfoStudioContainer.setOnClickListener {
-                            ContextCompat.startActivity(
-                                requireActivity(),
-                                Intent(requireContext(), StudioActivity::class.java).putExtra(
-                                    "studio",
-                                    media.anime.mainStudio!! as Serializable
-                                ),
-                                null
-                            )
+            }
+            if (media.synonyms.isNotEmpty()) item("synonyms") {
+                Chips(R.string.synonyms) { media.synonyms.forEach { Chip(it) { copyToClipboard(it) } } }
+            }
+            if (followers.isNotEmpty()) item("social") { Social(media, followers, cards) }
+            media.trailer?.takeIf { it.matches(Regex("[A-Za-z0-9_-]+")) }?.let { id ->
+                item("trailer") { Trailer(id, cards) }
+            }
+            media.anime?.let { anime ->
+                for (opening in listOf(true, false)) {
+                    val group = songs.filter { it.isOpening == opening }
+                    val legacy = if (opening) anime.op else anime.ed
+                    if (group.isNotEmpty() || legacy.isNotEmpty()) item("songs$opening") {
+                        SongList(media, opening, group, legacy)
+                    }
+                }
+            }
+            if (media.genres.isNotEmpty()) item("genres") {
+                Chips(R.string.genres) { media.genres.forEach { Chip(it) { search(media, "genre", it) } } }
+            }
+            if (media.tags.isNotEmpty()) item("tags") { Tags(media) }
+            if (!media.rankings.isNullOrEmpty()) item("rankings") {
+                Chips(R.string.media_rankings) {
+                    media.rankings.orEmpty().forEach { rank ->
+                        val context = rank.context?.takeIf { it.isNotBlank() } ?: when (rank.type) {
+                            "POPULAR" -> "Most Popular"
+                            "RATED" -> "Highest Rated"
+                            else -> ""
                         }
-                    }
-                    if (!media.anime.producers.isNullOrEmpty()) {
-                        val validProducers = media.anime.producers!!.filter { it.id != "null" }
-                        if (validProducers.isNotEmpty()) {
-                            val bind = ItemTitleChipgroupBinding.inflate(
-                                LayoutInflater.from(context),
-                                binding.mediaInfoContainer,
-                                false
-                            )
-                            bind.itemTitle.text = getString(R.string.producers)
-                            bind.root.tag = "dynamic_view"
-                            binding.mediaInfoContainer.addView(
-                                bind.root,
-                                binding.mediaInfoContainer.indexOfChild(binding.mediaInfoNamesSection) + 1
-                            )
-
-                            validProducers.forEach { producer ->
-                                val chip = ItemChipBinding.inflate(
-                                    LayoutInflater.from(context),
-                                    bind.itemChipGroup,
-                                    false
-                                ).root
-                                chip.text = producer.name ?: ""
-                                chip.setSafeOnClickListener {
-                                    ContextCompat.startActivity(
-                                        requireActivity(),
-                                        Intent(activity, StudioActivity::class.java).putExtra(
-                                            "studio",
-                                            producer as Serializable
-                                        ),
-                                        null
-                                    )
-                                }
-                                bind.itemChipGroup.addView(chip)
-                            }
-                        }
-                    }
-                    if (media.anime.author != null) {
-                        binding.mediaInfoAuthorContainer.visibility = View.VISIBLE
-                        binding.mediaInfoAuthor.text = media.anime.author!!.name
-                        binding.mediaInfoAuthorContainer.setOnClickListener {
-                            ContextCompat.startActivity(
-                                requireActivity(),
-                                Intent(requireContext(), AuthorActivity::class.java).putExtra(
-                                    "author",
-                                    media.anime.author!! as Serializable
-                                ),
-                                null
-                            )
-                        }
-                    }
-                    binding.mediaInfoTotalTitle.setText(R.string.details_episodes)
-                    val infoTotal = if (media.anime.nextAiringEpisode != null)
-                        "${media.anime.nextAiringEpisode} | ${media.anime.totalEpisodes ?: "~"}"
-                    else
-                        (media.anime.totalEpisodes ?: "~").toString()
-                    binding.mediaInfoTotal.text = infoTotal
-
-                } else if (media.manga != null) {
-                    type = "MANGA"
-                    binding.mediaInfoTotalTitle.setText(R.string.details_chapters)
-                    binding.mediaInfoTotal.text = (media.manga.totalChapters ?: "~").toString()
-                    if (media.manga.author != null) {
-                        binding.mediaInfoAuthorContainer.visibility = View.VISIBLE
-                        binding.mediaInfoAuthor.text = media.manga.author!!.name
-                        binding.mediaInfoAuthorContainer.setOnClickListener {
-                            ContextCompat.startActivity(
-                                requireActivity(),
-                                Intent(activity, AuthorActivity::class.java).putExtra(
-                                    "author",
-                                    media.manga.author!! as Serializable
-                                ),
-                                null
-                            )
-                        }
+                        val period = if (rank.allTime == true) {
+                            if (context.contains("All Time", true)) "" else "All Time"
+                        } else listOfNotNull(rank.season?.name?.lowercase()?.replaceFirstChar(Char::titlecase), rank.year).joinToString(" ")
+                        Chip("#${rank.rank} $context $period".trim())
                     }
                 }
-
-                packDetailCells()
-
-                val desc = HtmlCompat.fromHtml(
-                    (media.description ?: "null").replace("\\n", "<br>").replace("\\\"", "\""),
-                    HtmlCompat.FROM_HTML_MODE_LEGACY
-                )
-                val infoDesc =
-                    if (desc.toString() != "null") desc else getString(R.string.no_description_available)
-                binding.mediaInfoDescription.text = infoDesc
-
-                val collapsedLines = 5
-                val descView = binding.mediaInfoDescription
-                var expanded = false
-                var lastWidth = -1
-                var truncated = false
-                descView.fadeAnimator?.cancel()
-                descView.heightAnimator?.cancel()
-                descView.fadeAmount = 0f
-                binding.mediaInfoReadMore.text = getString(R.string.read_more)
-                descView.maxLines = collapsedLines
-                binding.mediaInfoReadMore.visibility = View.GONE
-
-                fun animateFade(to: Float, duration: Long) {
-                    descView.fadeAnimator?.cancel()
-                    descView.fadeAnimator = ValueAnimator.ofFloat(descView.fadeAmount, to).apply {
-                        this.duration = duration
-                        addUpdateListener { descView.fadeAmount = it.animatedValue as Float }
-                        start()
+            }
+            if (!media.externalLinks.isNullOrEmpty()) item("links") {
+                Chips(R.string.external_links) {
+                    media.externalLinks.orEmpty().forEach { link ->
+                        link.url?.let { url -> Chip(link.site.orEmpty()) { nox.kiwami.openLinkInBrowser(url) } }
                     }
                 }
-
-                // Measures the full text at the current width. Never runs inside a layout pass:
-                // changing visibility while the parent is being laid out can get the request dropped,
-                // which is why the button used to stay hidden until the synopsis was toggled.
-                fun updateReadMore() {
-                    val b = _binding ?: return
-                    val tv = b.mediaInfoDescription
-                    val w = tv.width - tv.paddingLeft - tv.paddingRight
-                    if (w <= 0) return
-                    if (w != lastWidth) {
-                        lastWidth = w
-                        val full = if (Build.VERSION.SDK_INT >= 23) {
-                            StaticLayout.Builder.obtain(infoDesc, 0, infoDesc.length, tv.paint, w)
-                                .setLineSpacing(tv.lineSpacingExtra, tv.lineSpacingMultiplier)
-                                .setIncludePad(tv.includeFontPadding)
-                                .setBreakStrategy(tv.breakStrategy)
-                                .setHyphenationFrequency(tv.hyphenationFrequency)
-                                .build()
-                        } else {
-                            @Suppress("DEPRECATION")
-                            StaticLayout(
-                                infoDesc, tv.paint, w, Layout.Alignment.ALIGN_NORMAL,
-                                tv.lineSpacingMultiplier, tv.lineSpacingExtra, tv.includeFontPadding
-                            )
-                        }
-                        truncated = full.lineCount > collapsedLines
+            }
+            if (media.prequel != null || media.sequel != null) item("sequels") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    media.prequel?.let { Feature(it.banner ?: it.cover, R.string.prequel, cards) { open(MediaDetailsActivity::class.java, "media", it) } }
+                    media.sequel?.let { Feature(it.banner ?: it.cover, R.string.sequel, cards) { open(MediaDetailsActivity::class.java, "media", it) } }
+                }
+            }
+            item("news") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (media.anime != null) Feature(media.banner ?: media.cover, R.string.watch_order, cards) {
+                        MediaContentBottomSheet.newWatchOrderInstance(media).show(childFragmentManager, "watch_order")
                     }
-                    val target = if (truncated) View.VISIBLE else View.GONE
-                    if (b.mediaInfoReadMore.visibility != target) b.mediaInfoReadMore.visibility = target
-                    if (!expanded && descView.fadeAnimator?.isRunning != true) {
-                        tv.fadeAmount = if (truncated) 1f else 0f
+                    val art = media.relations?.firstOrNull { it.cover != null && it.cover != media.cover }?.cover
+                        ?: media.characters?.firstOrNull()?.image ?: media.cover ?: media.banner
+                    Feature(art, R.string.news, cards) {
+                        MediaContentBottomSheet.newNewsInstance(media).show(childFragmentManager, "news")
                     }
                 }
-                descLayoutListener?.let { descView.removeOnLayoutChangeListener(it) }
-                descLayoutListener = View.OnLayoutChangeListener { v, left, _, right, _, oldLeft, _, oldRight, _ ->
-                    if (right - left != oldRight - oldLeft) v.post { updateReadMore() }
+            }
+            if (!media.review.isNullOrEmpty()) item("reviews") {
+                Column {
+                    Heading(R.string.reviews, Modifier.clickable {
+                        startActivity(Intent(requireContext(), ReviewActivity::class.java).putExtra("mediaId", media.id))
+                    })
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(media.review.orEmpty()) { Review(it, cards) }
+                    }
                 }
-                descView.addOnLayoutChangeListener(descLayoutListener)
-                descView.post { updateReadMore() }
-                val toggleSynopsis = View.OnClickListener {
-                    if (!truncated) return@OnClickListener
-                    expanded = !expanded
-                    SynopsisAnimator.toggle(
-                        descView,
-                        expanded,
-                        collapsedLines,
-                        binding.mediaInfoReadMore,
-                        getString(if (expanded) R.string.read_less else R.string.read_more)
-                    )
-                }
-                descView.setOnClickListener(toggleSynopsis)
-                binding.mediaInfoReadMore.setOnClickListener(toggleSynopsis)
-
-                binding.mediaInfoTts.setOnClickListener { button ->
-                    button.animate().cancel()
-                    button.animate().scaleX(0.78f).scaleY(0.78f).setDuration(90).withEndAction {
-                        button.animate().scaleX(1f).scaleY(1f)
-                            .setInterpolator(OvershootInterpolator(2.2f)).setDuration(260).start()
-                    }.start()
-
-                    val text = infoDesc.toString()
-                    val engine = tts
-                    if (engine != null && engine.isSpeaking) {
-                        engine.stop()
-                        setTtsActive(false)
-                    } else if (engine != null) {
-                        speakSynopsis(engine, text)
-                    } else {
-                        tts = TextToSpeech(requireContext().applicationContext) { status ->
-                            val created = tts
-                            if (status == TextToSpeech.SUCCESS && created != null) {
-                                created.language = Locale.getDefault()
-                                speakSynopsis(created, text)
-                            } else {
-                                snackString("TTS is not available")
+            }
+            shelf("relations", R.string.relations, media.relations, cards)
+            if (!media.characters.isNullOrEmpty()) item("characters") {
+                Column {
+                    Heading(R.string.characters)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(media.characters.orEmpty()) {
+                            Person(cards, it.image, it.name, it.role.takeUnless { role -> role.equals("null", true) }) {
+                                open(CharacterDetailsActivity::class.java, "character", it)
                             }
                         }
                     }
                 }
-                val parent = _binding?.mediaInfoContainer!!
-                for (i in parent.childCount - 1 downTo 0) {
-                    val child = parent.getChildAt(i)
-                    if (child.tag == "dynamic_view") {
-                        parent.removeViewAt(i)
-                    }
-                }
-
-                val screenWidth = resources.displayMetrics.run { widthPixels / density }
-
-                if (media.manga != null) {
-                    model.loadMangaExtras(media)
-
-                    model.adaptation.observe(viewLifecycleOwner) {
-                        it?.let { displayAnimeAdaptation(it) }
-                    }
-
-                    model.nextRelease.observe(viewLifecycleOwner) {
-                        it?.let { displayNextChapterPrediction(it) }
-                    }
-                }
-                if (media.synonyms.isNotEmpty()) {
-                    val bind = ItemTitleChipgroupBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    )
-                    styleSectionHeading(bind.itemTitle)
-                    bind.root.tag = "dynamic_view"
-                    for (position in media.synonyms.indices) {
-                        val chip = ItemChipBinding.inflate(
-                            LayoutInflater.from(context),
-                            bind.itemChipGroup,
-                            false
-                        ).root
-                        chip.text = media.synonyms[position]
-                        chip.setOnLongClickListener { copyToClipboard(media.synonyms[position]);true }
-                        bind.itemChipGroup.addView(chip)
-                    }
-                    parent.addView(bind.root)
-                }
-                val usersSlot = FrameLayout(requireContext()).apply {
-                    tag = "dynamic_view"
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                }
-                parent.addView(usersSlot)
-                fun showUsers(found: List<User>) {
-                    if (found.isEmpty() || _binding == null) return
-                    val users = ArrayList(found)
-                    val currentUserId = Anilist.userid
-                    if (Anilist.token != null && currentUserId != null && media.userStatus != null) {
-                        users.add(
-                            0,
-                            User(
-                                id = currentUserId,
-                                name = getString(R.string.you),
-                                pfp = Anilist.avatar,
-                                banner = "",
-                                status = media.userStatus,
-                                score = media.userScore.toFloat(),
-                                progress = media.userProgress,
-                                totalEpisodes = media.anime?.totalEpisodes
-                                    ?: media.manga?.totalChapters,
-                                nextAiringEpisode = media.anime?.nextAiringEpisode
-                            )
-                        )
-                    }
-                    usersSlot.removeAllViews()
-                    ItemTitleRecyclerBinding.inflate(
-                        LayoutInflater.from(context),
-                        usersSlot,
-                        false
-                    ).apply {
-                        itemTitle.visibility = View.GONE
-                        itemRecycler.adapter =
-                            MediaSocialAdapter(users, type, requireActivity())
-                        itemRecycler.layoutManager = LinearLayoutManager(
-                            requireContext(),
-                            LinearLayoutManager.HORIZONTAL,
-                            false
-                        )
-                        usersSlot.addView(root)
-                    }
-                }
-                media.users?.let { showUsers(it) }
-                if (Anilist.token != null && media.id != 0) {
-                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                        val fresh = runCatching { Anilist.query.getMediaFollowers(media) }
-                            .getOrDefault(arrayListOf())
-                        withContext(Dispatchers.Main) { showUsers(fresh) }
-                    }
-                }
-
-                if (media.trailer != null) {
-                    @Suppress("DEPRECATION")
-                    class MyChrome : WebChromeClient() {
-                        private var mCustomView: View? = null
-                        private var mCustomViewCallback: CustomViewCallback? = null
-                        private var mOriginalSystemUiVisibility = 0
-
-                        override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                            if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                                Logger.log(
-                                    Log.WARN,
-                                    "Trailer WebView: ${message.message()} (${message.sourceId()}:${message.lineNumber()})"
-                                )
-                            }
-                            return true
-                        }
-
-                        override fun onHideCustomView() {
-                            (requireActivity().window.decorView as FrameLayout).removeView(
-                                mCustomView
-                            )
-                            mCustomView = null
-                            requireActivity().window.decorView.systemUiVisibility =
-                                mOriginalSystemUiVisibility
-                            mCustomViewCallback!!.onCustomViewHidden()
-                            mCustomViewCallback = null
-                        }
-
-                        override fun onShowCustomView(
-                            paramView: View,
-                            paramCustomViewCallback: CustomViewCallback
-                        ) {
-                            if (mCustomView != null) {
-                                onHideCustomView()
-                                return
-                            }
-                            mCustomView = paramView
-                            mOriginalSystemUiVisibility =
-                                requireActivity().window.decorView.systemUiVisibility
-                            mCustomViewCallback = paramCustomViewCallback
-                            (requireActivity().window.decorView as FrameLayout).addView(
-                                mCustomView,
-                                FrameLayout.LayoutParams(-1, -1)
-                            )
-                            requireActivity().window.decorView.systemUiVisibility =
-                                3846 or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            }
+            if (!media.staff.isNullOrEmpty()) item("staff") {
+                Column {
+                    Heading(R.string.staff)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(media.staff.orEmpty()) {
+                            Person(cards, it.image, it.name, it.role) { open(AuthorActivity::class.java, "author", it) }
                         }
                     }
+                }
+            }
+            shelf("recommended", R.string.recommended, media.recommendations, cards)
+        }
+    }
 
-                    val bind = ItemTitleTrailerBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    )
-                    styleSectionHeading(bind.mediaInfoTrailerText)
-                    val trailerId = media.trailer!!
-                    val thumbBase = "https://img.youtube.com/vi/$trailerId/"
-                    val thumbnail = bind.mediaInfoTrailerThumb
-                    thumbnail.load(thumbBase + "maxresdefault.jpg") {
-                        listener(onError = { _, _ -> thumbnail.load(thumbBase + "hqdefault.jpg") })
+    private fun LazyListScope.shelf(key: String, title: Int, list: List<Media>?, cards: MediaAdaptor) {
+        if (list.isNullOrEmpty()) return
+        item(key) {
+            Column {
+                Heading(title)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    itemsIndexed(list) { i, entry ->
+                        HomeTile(remember(entry.id, i) { HomeEntry(i.toLong(), entry) }, cards, null)
                     }
+                }
+            }
+        }
+    }
 
-                    bind.mediaInfoTrailerFrame.setOnClickListener { frame ->
-                        frame.setOnClickListener(null)
-                        frame.isClickable = false
-                        val trailerView = WebView(requireContext()).apply {
-                            layoutParams = FrameLayout.LayoutParams(-1, -1)
+    private fun open(destination: Class<*>, key: String, value: Serializable) {
+        startActivity(Intent(requireContext(), destination).putExtra(key, value))
+    }
+
+    @Composable
+    private fun Heading(title: Int, modifier: Modifier = Modifier) {
+        Text(stringResource(title), modifier.padding(bottom = 6.dp), color = Kiwami.colors.onSurface,
+            fontFamily = cardBold, fontSize = 20.sp)
+    }
+
+    @Composable
+    private fun Field(label: Int, text: String?, modifier: Modifier = Modifier, action: (() -> Unit)? = null) {
+        if (text.isNullOrBlank()) return
+        Column(modifier.combinedClickable(onLongClick = { copyToClipboard(text) }, onClick = { action?.invoke() })
+            .padding(vertical = 5.dp)) {
+            Text(stringResource(label), fontSize = 12.sp, color = Kiwami.colors.onSurfaceVariant)
+            Text(text, fontSize = 14.sp, fontFamily = cardSemi,
+                color = if (action == null) Kiwami.colors.onSurface else Kiwami.colors.primary)
+        }
+    }
+
+    @Composable
+    private fun Details(media: Media) {
+        val anime = media.anime
+        val studio = anime?.mainStudio
+        val author = anime?.author ?: media.manga?.author
+        val fields = buildList<Pair<Int, String?>> {
+            if (anime == null) add(R.string.details_chapters to (media.manga?.totalChapters ?: "~").toString())
+            else {
+                val total = (anime.totalEpisodes ?: "~").toString()
+                add(R.string.details_episodes to (anime.nextAiringEpisode?.let { "$it | $total" } ?: total))
+            }
+            add(R.string.format to media.format)
+            add(R.string.source to media.source)
+            add(R.string.main_studio to studio?.name)
+            add(R.string.author to author?.name)
+            if (anime != null) add(R.string.season to "${anime.season ?: "??"} ${anime.seasonYear ?: "??"}")
+            add(R.string.country to (media.countryOfOrigin ?: "~"))
+            add(R.string.aired to (media.startDate?.toString() ?: "~"))
+        }.filterNot { it.second.isNullOrBlank() }
+        Column {
+            Heading(R.string.details)
+            fields.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEach { (id, value) ->
+                        val action: (() -> Unit)? = when (id) {
+                            R.string.main_studio -> ({ if (studio != null) open(StudioActivity::class.java, "studio", studio) })
+                            R.string.author -> ({ if (author != null) open(AuthorActivity::class.java, "author", author) })
+                            else -> null
+                        }
+                        Field(id, value, Modifier.weight(1f), action)
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Synopsis(media: Media) {
+        val text = remember(media.description) {
+            media.description?.let {
+                HtmlCompat.fromHtml(it.replace("\\n", "<br>").replace("\\\"", "\""), HtmlCompat.FROM_HTML_MODE_COMPACT)
+                    .toString().trim().takeUnless { value -> value.isEmpty() || value == "null" }
+            } ?: getString(R.string.no_description_available)
+        }
+        var expanded by rememberSaveable(media.id) { mutableStateOf(false) }
+        var more by remember(text) { mutableStateOf(false) }
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Heading(R.string.description, Modifier.weight(1f))
+                IconButton(onClick = { speak(text) }) {
+                    Icon(painterResource(R.drawable.ic_record_voice_over), stringResource(R.string.media_speak),
+                        tint = if (speaking) Kiwami.colors.primary else Kiwami.colors.onSurface)
+                }
+            }
+            Text(text, Modifier.animateContentSize().clickable(enabled = more) { expanded = !expanded },
+                fontSize = 14.sp, lineHeight = 21.sp, color = Kiwami.colors.onSurface,
+                maxLines = if (expanded) Int.MAX_VALUE else 5, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) more = it.hasVisualOverflow })
+            if (more) Text(stringResource(if (expanded) R.string.read_less else R.string.read_more),
+                Modifier.clickable { expanded = !expanded }.padding(vertical = 6.dp),
+                color = Kiwami.colors.primary, fontFamily = cardSemi)
+        }
+    }
+
+    private fun speak(text: String) {
+        val engine = tts
+        if (engine == null) {
+            tts = TextToSpeech(requireContext().applicationContext) { status ->
+                val created = tts ?: return@TextToSpeech
+                if (status == TextToSpeech.SUCCESS) {
+                    created.language = Locale.getDefault()
+                    speak(text)
+                } else {
+                    created.shutdown()
+                    tts = null
+                    snackString("TTS is not available")
+                }
+            }
+        } else if (engine.isSpeaking) {
+            engine.stop()
+            speaking = false
+        } else {
+            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) { view?.post { speaking = true } }
+                override fun onDone(utteranceId: String?) { view?.post { speaking = false } }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) { view?.post { speaking = false } }
+            })
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "synopsis_tts")
+        }
+    }
+
+    @OptIn(ExperimentalLayoutApi::class)
+    @Composable
+    private fun Chips(title: Int, content: @Composable () -> Unit) {
+        Column {
+            Heading(title)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                content()
+            }
+        }
+    }
+
+    @Composable
+    private fun Chip(text: String, longPress: (() -> Unit)? = null, click: (() -> Unit)? = null) {
+        Text(text, Modifier.clip(RoundedCornerShape(16.dp)).background(Kiwami.colors.primary.copy(alpha = .12f))
+            .combinedClickable(onLongClick = longPress ?: { copyToClipboard(text) }, onClick = { click?.invoke() })
+            .padding(horizontal = 12.dp, vertical = 7.dp), color = Kiwami.colors.onSurface, fontSize = 13.sp)
+    }
+
+    private fun search(media: Media, key: String, value: String) {
+        val intent = Intent(requireContext(), SearchActivity::class.java)
+            .putExtra("type", if (media.anime != null) "ANIME" else "MANGA")
+            .putExtra("sortBy", Anilist.sortBy[2]).putExtra(key, value).putExtra("search", true)
+        if (media.isAdult) {
+            if (!Anilist.adult) snackString(getString(R.string.content_18))
+            intent.putExtra("hentai", true)
+        }
+        startActivity(intent)
+    }
+
+    @Composable
+    private fun Tags(media: Media) {
+        val hide = remember { PrefManager.getVal<Boolean>(PrefName.HideSpoilerTags) }
+        var all by rememberSaveable(media.id) { mutableStateOf(false) }
+        Chips(R.string.tags) {
+            if (hide && media.tagsIsSpoiler.any { it }) {
+                Chip(stringResource(if (all) R.string.hide_spoilers else R.string.show_spoilers)) { all = !all }
+            }
+            media.tags.forEachIndexed { i, tag ->
+                val spoiler = hide && media.tagsIsSpoiler.getOrNull(i) == true
+                var revealed by remember(tag, all) { mutableStateOf(!spoiler || all) }
+                Chip(if (revealed) tag else stringResource(R.string.spoiler_tag_placeholder),
+                    longPress = { if (spoiler) revealed = false else copyToClipboard(tag) }) {
+                    if (revealed) search(media, "tag", tag.substringBefore(" :")) else revealed = true
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun RowScope.Feature(url: String?, title: Int, cards: MediaAdaptor, action: () -> Unit) {
+        Box(Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = action),
+            contentAlignment = Alignment.Center) {
+            HomeImage(rememberHomeBitmap(cards, url, 180.dp, 86.dp), Modifier.fillMaxSize())
+            Spacer(Modifier.fillMaxSize().background(Kiwami.colors.background.copy(alpha = .62f)))
+            Text(stringResource(title), color = Kiwami.colors.onSurface, fontFamily = cardBold)
+        }
+    }
+
+    @Composable
+    private fun Person(cards: MediaAdaptor, url: String?, name: String?, role: String?, action: () -> Unit) {
+        Column(Modifier.width(102.dp).clickable(onClick = action)) {
+            HomeImage(rememberHomeBitmap(cards, url, 102.dp, 146.dp),
+                Modifier.size(102.dp, 146.dp).clip(RoundedCornerShape(12.dp)))
+            Text(name.orEmpty(), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                fontFamily = cardSemi, fontSize = 13.sp, color = Kiwami.colors.onSurface)
+            if (!role.isNullOrBlank()) Text(role, maxLines = 2, color = Kiwami.colors.onSurfaceVariant, fontSize = 11.sp)
+        }
+    }
+
+    @Composable
+    private fun Social(media: Media, found: List<User>, cards: MediaAdaptor) {
+        val users = found.toMutableList()
+        val id = Anilist.userid
+        if (Anilist.token != null && id != null && media.userStatus != null) {
+            users.add(0, User(id = id, name = getString(R.string.you), pfp = Anilist.avatar, banner = "",
+                status = media.userStatus, score = media.userScore.toFloat(), progress = media.userProgress,
+                totalEpisodes = media.anime?.totalEpisodes ?: media.manga?.totalChapters,
+                nextAiringEpisode = media.anime?.nextAiringEpisode))
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(users) { user ->
+                Row(Modifier.clip(RoundedCornerShape(16.dp)).background(Kiwami.colors.background).clickable {
+                    startActivity(Intent(requireContext(), ProfileActivity::class.java).putExtra("userId", user.id))
+                }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HomeImage(rememberHomeBitmap(cards, user.pfp, 42.dp, 42.dp),
+                        Modifier.size(42.dp).clip(RoundedCornerShape(50)))
+                    Column(Modifier.padding(start = 10.dp)) {
+                        Text(user.name, color = Kiwami.colors.onSurface, fontFamily = cardSemi)
+                        Text("${user.progress ?: 0} | ${user.totalEpisodes ?: "~"}    ${user.score ?: "~"}",
+                            color = Kiwami.colors.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Review(review: Query.Review, cards: MediaAdaptor) {
+        var rating by remember(review.id) { mutableStateOf(review.rating) }
+        var vote by remember(review.id) { mutableStateOf(review.userRating) }
+        var pending by remember(review.id) { mutableStateOf(false) }
+        fun rate(direction: String) {
+            if (pending) return
+            pending = true
+            val choice = if (vote == direction) "NO_VOTE" else direction
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    val result = withContext(Dispatchers.IO) { Anilist.mutation.rateReview(review.id, choice) }
+                    if (result != null) {
+                        val response = result.data.rateReview
+                        review.rating = response.rating
+                        review.ratingAmount = response.ratingAmount
+                        review.userRating = response.userRating
+                        rating = review.rating
+                        vote = review.userRating
+                    } else snackString(getString(R.string.error_message, "response is null"))
+                } finally {
+                    pending = false
+                }
+            }
+        }
+        Column(Modifier.width(280.dp).clip(RoundedCornerShape(16.dp)).background(Kiwami.colors.background)
+            .clickable { startActivity(Intent(requireContext(), ReviewViewActivity::class.java).putExtra("review", review)) }
+            .padding(12.dp)) {
+            Row(Modifier.clickable {
+                startActivity(Intent(requireContext(), ProfileActivity::class.java).putExtra("userId", review.user?.id))
+            }, verticalAlignment = Alignment.CenterVertically) {
+                HomeImage(rememberHomeBitmap(cards, review.user?.avatar?.medium, 32.dp, 32.dp),
+                    Modifier.size(32.dp).clip(RoundedCornerShape(50)))
+                Text("  ${review.user?.name.orEmpty()}   [${review.score / 10f}]", color = Kiwami.colors.primary)
+            }
+            Text(review.summary.orEmpty(), Modifier.padding(vertical = 6.dp), maxLines = 4,
+                overflow = TextOverflow.Ellipsis, color = Kiwami.colors.onSurface)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                for (direction in listOf("UP_VOTE", "DOWN_VOTE")) {
+                    val up = direction == "UP_VOTE"
+                    IconButton(onClick = { rate(direction) }, enabled = !pending) {
+                        Icon(painterResource(if (vote == direction) R.drawable.ic_round_upvote_active_24
+                            else R.drawable.ic_round_upvote_inactive_24),
+                            stringResource(if (up) R.string.media_vote_up else R.string.media_vote_down),
+                            Modifier.rotate(if (up) 0f else 180f), tint = Kiwami.colors.primary)
+                    }
+                    if (up) Text(rating.toString(), color = Kiwami.colors.onSurface)
+                }
+            }
+        }
+    }
+
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    @Composable
+    private fun Trailer(id: String, cards: MediaAdaptor) {
+        var playing by remember(id) { mutableStateOf(false) }
+        Column {
+            Heading(R.string.trailer)
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center) {
+                if (!playing) {
+                    val url = "https://img.youtube.com/vi/$id/"
+                    val thumbnail = rememberHomeBitmap(cards, url + "maxresdefault.jpg", 400.dp, 225.dp)
+                    val fallback = if (thumbnail.value == null)
+                        rememberHomeBitmap(cards, url + "hqdefault.jpg", 400.dp, 225.dp) else thumbnail
+                    HomeImage(fallback, Modifier.fillMaxSize().clickable { playing = true })
+                    Icon(painterResource(R.drawable.ic_theme_play), stringResource(R.string.play_yt),
+                        Modifier.size(52.dp).background(Kiwami.colors.surface, RoundedCornerShape(50)).padding(12.dp),
+                        tint = Kiwami.colors.primary)
+                } else {
+                    AndroidView(factory = { context ->
+                        WebView(context).apply {
+                            trailer = this
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
-                            settings.databaseEnabled = true
-                            settings.useWideViewPort = true
-                            settings.loadWithOverviewMode = true
                             settings.mediaPlaybackRequiresUserGesture = false
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                            }
-                            settings.userAgentString = null
-                            isSoundEffectsEnabled = true
-                            webChromeClient = MyChrome()
+                            webChromeClient = android.webkit.WebChromeClient()
+                            val html = """<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+                                <body style="margin:0"><iframe width="100%" height="100%" frameborder="0"
+                                src="https://www.youtube-nocookie.com/embed/$id?autoplay=1&rel=0&controls=1&fs=0"
+                                allow="autoplay; encrypted-media; picture-in-picture"></iframe></body></html>"""
+                            loadDataWithBaseURL("https://${context.packageName}", html, "text/html", "utf-8", null)
                         }
-                        bind.mediaInfoTrailerFrame.addView(trailerView)
-                        bind.mediaInfoTrailerThumb.visibility = View.GONE
-                        bind.mediaInfoTrailerPlay.visibility = View.GONE
-                        val trailerHtml = """
-                            <!DOCTYPE html>
-                            <html>
-                            <head>
-                                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                                <style>
-                                    * {
-                                        margin: 0;
-                                        padding: 0;
-                                        box-sizing: border-box;
-                                        -webkit-tap-highlight-color: transparent;
-                                    }
-                                    html, body {
-                                        width: 100%;
-                                        height: 100%;
-                                        background: #000;
-                                        overflow: hidden;
-                                    }
-                                    iframe {
-                                        width: 100%;
-                                        height: 100%;
-                                        border: none;
-                                        display: block;
-                                    }
-                                </style>
-                            </head>
-                            <body>
-                                <iframe
-                                    src="https://www.youtube-nocookie.com/embed/$trailerId?autoplay=1&rel=0&modestbranding=1&controls=1&fs=0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    frameborder="0">
-                                </iframe>
-                            </body>
-                            </html>
-                        """.trimIndent()
-                        // load once the WebView is attached to the window, so it starts rendering right away.
-                        // YouTube refuses embeds that don't identify the embedder (error 153) and ones whose
-                        // page claims to be youtube.com (error 152), so the page is loaded as coming from the app
-                        trailerView.post {
-                            trailerView.loadDataWithBaseURL(
-                                "https://${trailerView.context.packageName}",
-                                trailerHtml,
-                                "text/html",
-                                "utf-8",
-                                null
-                            )
-                        }
-                    }
-                    bind.root.tag = "dynamic_view"
-                    parent.addView(bind.root)
-                }
-                if (media.anime != null) {
-                    val anime = media.anime
-                    themePlayer?.stop()
-                    themeRows.clear()
-                    val themesSlot = LinearLayout(requireContext()).apply {
-                        orientation = LinearLayout.VERTICAL
-                        tag = "dynamic_view"
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
-                    }
-                    parent.addView(themesSlot)
-
-                    fun openThemeLink(link: String) {
-                        val uri = Uri.parse(link)
-                        val type = uri.getQueryParameter("type") ?: "OP"
-                        val number = uri.getQueryParameter("index")?.toIntOrNull() ?: 1
-                        val title = uri.getQueryParameter("title") ?: ""
-                        val ctx = requireContext()
-                        android.widget.Toast.makeText(
-                            ctx, R.string.themes_finding, android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            val songs = withContext(Dispatchers.IO) {
-                                runCatching { ThemeSongs.loadAnimeThemes(media) }
-                                    .getOrDefault(emptyList())
-                            }
-                            val hit = ThemeSongs.match(songs, type, number, title)
-                            if (hit != null && _binding != null) {
-                                themePlayer?.stop()
-                                ThemeVideoActivity.open(ctx, hit, media.mainName())
-                                return@launch
-                            }
-                            val reason = ThemeSongs.lastError
-
-                            val word = if (type.equals("OP", true)) "opening" else "ending"
-                            val query = "${media.mainName()} $word $title"
-                            val ytId = withContext(Dispatchers.IO) {
-                                runCatching { ThemeSongs.findYoutubeId(query) }.getOrNull()
-                            }
-                            val searchUrl = "https://www.youtube.com/results?search_query=" +
-                                    java.net.URLEncoder.encode(query, "utf-8")
-                            if (_binding == null) return@launch
-                            if (ytId != null) {
-                                themePlayer?.stop()
-                                ThemeVideoActivity.openYoutube(
-                                    ctx, ytId, title.ifBlank { word }, media.mainName(), searchUrl
-                                )
-                                return@launch
-                            }
-
-                            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
-                                .setTitle(R.string.themes_failed_title)
-                                .setMessage(
-                                    getString(
-                                        R.string.themes_failed_message,
-                                        reason?.let { " ($it)" } ?: ""
-                                    )
-                                )
-                                .setPositiveButton(R.string.themes_search_youtube) { _, _ ->
-                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)))
-                                }
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .show()
-                        }
-                    }
-
-                    fun showLegacySongs() {
-                        val markWon = Markwon.builder(requireContext())
-                            .usePlugin(SoftBreakAddsNewLinePlugin.create())
-                            .usePlugin(object : AbstractMarkwonPlugin() {
-                                override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
-                                    builder.linkResolver { view, link ->
-                                        if (link.startsWith("theme://")) openThemeLink(link)
-                                        else LinkResolverDef().resolve(view, link)
-                                    }
-                                }
-                            }).build()
-
-                        fun makeLink(a: String, type: String, number: Int): String {
-                            val first = a.indexOf('"').let { if (it != -1) it else return a } + 1
-                            val end = a.indexOf('"', first).let { if (it != -1) it else return a }
-                            val name = a.subSequence(first, end).toString()
-                            val enc = { s: String -> URLEncoder.encode(s, "utf-8") }
-                            val youtube =
-                                "https://www.youtube.com/results?search_query=${enc(name)}"
-                            val link = "theme://play?type=$type&index=$number" +
-                                    "&title=${enc(name)}&yt=${enc(youtube)}"
-                            return "${a.subSequence(0, first)}" +
-                                    "[$name]($link)" +
-                                    "${a.subSequence(end, a.length)}"
-                        }
-
-                        fun makeText(textView: TextView, arr: ArrayList<String>, type: String) {
-                            var op = ""
-                            arr.forEachIndexed { i, line ->
-                                op += "\n"
-                                val number = Regex("^#?(\\d+)").find(line.trim())
-                                    ?.groupValues?.get(1)?.toIntOrNull() ?: (i + 1)
-                                op += makeLink(line, type, number)
-                            }
-                            op = op.removePrefix("\n")
-                            textView.setOnClickListener {
-                                if (textView.maxLines == 4) {
-                                    ObjectAnimator.ofInt(textView, "maxLines", 100)
-                                        .setDuration(950).start()
-                                } else {
-                                    ObjectAnimator.ofInt(textView, "maxLines", 4)
-                                        .setDuration(400).start()
-                                }
-                            }
-                            markWon.setMarkdown(textView, op)
-                        }
-
-                        if (anime.op.isNotEmpty()) {
-                            val bind = ItemTitleTextBinding.inflate(
-                                LayoutInflater.from(context),
-                                themesSlot,
-                                false
-                            )
-                            bind.itemTitle.setText(R.string.opening)
-                            styleSectionHeading(bind.itemTitle)
-                            tightTextSection(bind.itemTitle, bind.itemText)
-                            makeText(bind.itemText, anime.op, "OP")
-                            bind.root.tag = "dynamic_view"
-                            themesSlot.addView(bind.root)
-                        }
-
-
-                        if (anime.ed.isNotEmpty()) {
-                            val bind = ItemTitleTextBinding.inflate(
-                                LayoutInflater.from(context),
-                                themesSlot,
-                                false
-                            )
-                            bind.itemTitle.setText(R.string.ending)
-                            styleSectionHeading(bind.itemTitle)
-                            tightTextSection(bind.itemTitle, bind.itemText)
-                            makeText(bind.itemText, anime.ed, "ED")
-                            bind.root.tag = "dynamic_view"
-                            themesSlot.addView(bind.root)
-                        }
-                    }
-
-                    fun showPlayableThemes(songs: List<ThemeSong>) {
-                        themesSlot.removeAllViews()
-                        val inflater = LayoutInflater.from(context)
-                        val d = resources.displayMetrics.density
-                        val primary = MaterialColors.getColor(
-                            themesSlot,
-                            androidx.appcompat.R.attr.colorPrimary
-                        )
-                        val tint = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 0x2A))
-                        val player = themePlayer ?: ThemeSongPlayer(
-                            onChange = { song, state, progress ->
-                                themeRows.forEach { (s, row) ->
-                                    if (s == song) row.render(state, progress)
-                                    else row.render(ThemeSongPlayer.State.IDLE, 0f)
-                                }
-                            },
-                            onFail = { snackString(getString(R.string.themes_cant_play)) }
-                        ).also { themePlayer = it }
-
-                        fun addGroup(titleRes: Int, group: List<ThemeSong>) {
-                            if (group.isEmpty()) return
-                            val head = ItemTitleTextBinding.inflate(inflater, themesSlot, false)
-                            head.itemTitle.setText(titleRes)
-                            styleSectionHeading(head.itemTitle)
-                            (head.itemTitle.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-                                it.bottomMargin = (2 * d).toInt()
-                                head.itemTitle.layoutParams = it
-                            }
-                            head.itemText.visibility = View.GONE
-                            themesSlot.addView(head.root)
-
-                            val list = LinearLayout(requireContext()).apply {
-                                orientation = LinearLayout.VERTICAL
-                            }
-                            themesSlot.addView(list)
-
-                            fun fill(all: Boolean) {
-                                list.removeAllViews()
-                                (if (all) group else group.take(4)).forEach { song ->
-                                    val rb = ItemThemeSongBinding.inflate(inflater, list, false)
-                                    rb.themeBadge.text = song.slug.ifEmpty { song.type }
-                                    rb.themeBadge.backgroundTintList = tint
-                                    rb.themePlay.backgroundTintList = tint
-                                    rb.themeTitle.text = song.title.ifEmpty { song.slug }
-                                    val meta = listOfNotNull(
-                                        song.artists.joinToString(", ").takeIf { it.isNotBlank() },
-                                        song.episodes?.let { getString(R.string.themes_episodes, it) }
-                                    ).joinToString(" · ")
-                                    rb.themeMeta.text = meta
-                                    rb.themeMeta.visibility =
-                                        if (meta.isBlank()) View.GONE else View.VISIBLE
-                                    themeRows[song] = ThemeRowHolder(rb)
-                                    rb.themePlay.setOnClickListener { player.toggle(song) }
-                                    rb.root.setOnClickListener {
-                                        player.stop()
-                                        ThemeVideoActivity.open(
-                                            requireContext(), song, media.mainName()
-                                        )
-                                    }
-                                    list.addView(rb.root)
-                                }
-                            }
-                            fill(false)
-
-                            if (group.size > 4) {
-                                var expanded = false
-                                val more = TextView(requireContext()).apply {
-                                    text = getString(R.string.themes_show_all)
-                                    setTextColor(primary)
-                                    textSize = 14f
-                                    typeface = androidx.core.content.res.ResourcesCompat
-                                        .getFont(requireContext(), R.font.poppins_bold)
-                                    setPadding((32 * d).toInt(), (6 * d).toInt(), (32 * d).toInt(), (6 * d).toInt())
-                                    setOnClickListener {
-                                        expanded = !expanded
-                                        text = getString(
-                                            if (expanded) R.string.themes_show_less
-                                            else R.string.themes_show_all
-                                        )
-                                        fill(expanded)
-                                    }
-                                }
-                                themesSlot.addView(more)
-                            }
-                        }
-
-                        addGroup(R.string.opening, songs.filter { it.isOpening })
-                        addGroup(R.string.ending, songs.filter { !it.isOpening })
-                    }
-
-                    if (anime.op.isNotEmpty() || anime.ed.isNotEmpty()) showLegacySongs()
-                    if (media.id != 0) {
-                        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                            val songs = runCatching { ThemeSongs.loadAnimeThemes(media) }
-                                .getOrDefault(emptyList())
-                            withContext(Dispatchers.Main) {
-                                if (songs.isNotEmpty() && _binding != null) showPlayableThemes(songs)
-                            }
-                        }
-                    }
-                }
-
-                fun bindGenresAndTags() {
-                    if (media.genres.isNotEmpty()) {
-                        val bind = ActivityGenreBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        )
-                        bind.root.tag = "dynamic_view"
-                        val adapter = GenreAdapter(type)
-
-                        bind.mediaInfoGenresRecyclerView.adapter = adapter
-                        bind.mediaInfoGenresRecyclerView.layoutManager =
-                            GridLayoutManager(requireActivity(), (screenWidth / 156f).toInt())
-
-                        genreModel.doneListener = {
-                            viewScope.launch {
-                                bind.mediaInfoGenresProgressBar.visibility = View.GONE
-                            }
-                        }
-                        if (genreModel.genres != null) {
-                            adapter.genres = genreModel.genres!!
-                            adapter.pos = ArrayList(genreModel.genres!!.keys)
-                            if (genreModel.done) genreModel.doneListener?.invoke()
-                        }
-                        viewScope.launch(Dispatchers.IO) {
-                            genreModel.loadGenres(media.genres) {
-                                viewScope.launch {
-                                    adapter.addGenre(it)
-                                }
-                            }
-                        }
-                        parent.addView(bind.root)
-                    }
-
-                    if (media.tags.isNotEmpty()) {
-                        val bind = ItemTitleChipgroupBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        )
-                        bind.root.tag = "dynamic_view"
-                        val hideSpoilerTags = PrefManager.getVal<Boolean>(PrefName.HideSpoilerTags)
-                        val hasSpoilers = media.tagsIsSpoiler.any { it }
-                        var allSpoilersRevealed = false
-                        val spoilerChipUpdaters = mutableListOf<(Boolean) -> Unit>()
-
-                        bind.itemTitle.setText(R.string.tags)
-                        if (hasSpoilers && hideSpoilerTags) {
-                            bind.itemTitle.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.format_spoiler_24, 0)
-                            bind.itemTitle.compoundDrawablePadding = 8
-                            bind.itemTitle.setSafeOnClickListener {
-                                allSpoilersRevealed = !allSpoilersRevealed
-                                spoilerChipUpdaters.forEach { it(allSpoilersRevealed) }
-                                val msg = if (allSpoilersRevealed) R.string.show_spoilers else R.string.hide_spoilers
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-
-                        for (position in media.tags.indices) {
-                            val chip = ItemChipBinding.inflate(
-                                LayoutInflater.from(context),
-                                bind.itemChipGroup,
-                                false
-                            ).root
-                            val isSpoiler = media.tagsIsSpoiler.getOrNull(position) == true
-                            var isRevealed = !hideSpoilerTags || !isSpoiler
-
-                            fun updateChipAppearance() {
-                                if (isSpoiler && !isRevealed) {
-                                    chip.text = chip.context.getString(R.string.spoiler_tag_placeholder)
-                                    chip.setChipIconResource(R.drawable.format_spoiler_24)
-                                    chip.isChipIconVisible = true
-                                    chip.alpha = 0.75f
-                                } else {
-                                    chip.text = media.tags[position]
-                                    chip.isChipIconVisible = false
-                                    chip.alpha = 1.0f
-                                }
-                            }
-
-                            updateChipAppearance()
-
-                            if (isSpoiler && hideSpoilerTags) {
-                                spoilerChipUpdaters.add { reveal ->
-                                    isRevealed = reveal
-                                    updateChipAppearance()
-                                }
-                            }
-
-                            chip.setSafeOnClickListener {
-                                if (isSpoiler && !isRevealed) {
-                                    isRevealed = true
-                                    updateChipAppearance()
-                                } else {
-                                    ContextCompat.startActivity(
-                                        chip.context,
-                                        Intent(chip.context, SearchActivity::class.java)
-                                            .putExtra("type", type)
-                                            .putExtra("sortBy", Anilist.sortBy[2])
-                                            .putExtra("tag", media.tags[position].substringBefore(" :"))
-                                            .putExtra("search", true)
-                                            .also {
-                                                if (media.isAdult) {
-                                                    if (!Anilist.adult) Toast.makeText(
-                                                        chip.context,
-                                                        currActivity()?.getString(R.string.content_18),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                    it.putExtra("hentai", true)
-                                                }
-                                            },
-                                        null
-                                    )
-                                }
-                            }
-                            chip.setOnLongClickListener {
-                                if (isSpoiler && isRevealed && hideSpoilerTags) {
-                                    isRevealed = false
-                                    updateChipAppearance()
-                                    true
-                                } else {
-                                    copyToClipboard(media.tags[position])
-                                    true
-                                }
-                            }
-                            bind.itemChipGroup.addView(chip)
-                        }
-                        parent.addView(bind.root)
-                    }
-                }
-
-                fun bindLinksAndRelatedTitles() {
-                    if (!media.rankings.isNullOrEmpty()) {
-                        val bind = ItemTitleChipgroupBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        )
-                        bind.root.tag = "dynamic_view"
-                        bind.itemTitle.text = "Rankings"
-                        media.rankings?.forEach { rank ->
-                            val chip = ItemChipBinding.inflate(
-                                LayoutInflater.from(context),
-                                bind.itemChipGroup,
-                                false
-                            ).root
-                            val rawContext = rank.context?.takeIf { it.isNotBlank() }
-                                ?: when (rank.type) {
-                                    "POPULAR" -> "most popular"
-                                    "RATED" -> "highest rated"
-                                    else -> ""
-                                }
-                            val formattedContext = rawContext.split(" ")
-                                .filter { it.isNotBlank() }
-                                .joinToString(" ") { word -> word.replaceFirstChar(Char::titlecase) }
-
-                            val isAllTime = rank.allTime == true || formattedContext.contains("All Time", ignoreCase = true)
-                            val seasonName = rank.season?.name?.lowercase()?.replaceFirstChar(Char::titlecase)
-
-                            val timePeriod = when {
-                                isAllTime -> if (formattedContext.contains("All Time", ignoreCase = true)) "" else "All Time"
-                                seasonName != null && rank.year != null -> "$seasonName ${rank.year}"
-                                rank.year != null -> "${rank.year}"
-                                seasonName != null -> seasonName
-                                else -> ""
-                            }
-
-                            val rankingText = if (timePeriod.isNotEmpty()) {
-                                "$formattedContext $timePeriod"
-                            } else {
-                                formattedContext
-                            }
-
-                            chip.text = "#${rank.rank} $rankingText"
-                            bind.itemChipGroup.addView(chip)
-                        }
-                        parent.addView(bind.root)
-                    }
-
-                    if (!media.externalLinks.isNullOrEmpty()) {
-                        val bind = ItemTitleChipgroupBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        )
-                        bind.itemTitle.setText(R.string.external_links)
-                        for (link in media.externalLinks!!) {
-                            val url = link.url ?: continue
-                            val chip = ItemChipBinding.inflate(
-                                LayoutInflater.from(context),
-                                bind.itemChipGroup,
-                                false
-                            ).root
-                            chip.text = link.site
-                            chip.setSafeOnClickListener {
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                            }
-                            chip.setOnLongClickListener { copyToClipboard(url); true }
-                            bind.itemChipGroup.addView(chip)
-                        }
-                        bind.root.tag = "dynamic_view"
-                        parent.addView(bind.root)
-                    }
-
-                    if ((!media.relations.isNullOrEmpty() || media.sequel != null || media.prequel != null)) {
-                        if (media.sequel != null || media.prequel != null) {
-                            ItemQuelsBinding.inflate(
-                                LayoutInflater.from(context),
-                                parent,
-                                false
-                            ).apply {
-
-                                if (media.sequel != null) {
-                                    mediaInfoSequel.visibility = View.VISIBLE
-                                    mediaInfoSequelImage.loadImage(
-                                        media.sequel!!.banner ?: media.sequel!!.cover
-                                    )
-                                    mediaInfoSequel.setSafeOnClickListener {
-                                        ContextCompat.startActivity(
-                                            requireContext(),
-                                            Intent(
-                                                requireContext(),
-                                                MediaDetailsActivity::class.java
-                                            ).putExtra(
-                                                "media",
-                                                media.sequel as Serializable
-                                            ), null
-                                        )
-                                    }
-                                }
-                                if (media.prequel != null) {
-                                    mediaInfoPrequel.visibility = View.VISIBLE
-                                    mediaInfoPrequelImage.loadImage(
-                                        media.prequel!!.banner ?: media.prequel!!.cover
-                                    )
-                                    mediaInfoPrequel.setSafeOnClickListener {
-                                        ContextCompat.startActivity(
-                                            requireContext(),
-                                            Intent(
-                                                requireContext(),
-                                                MediaDetailsActivity::class.java
-                                            ).putExtra(
-                                                "media",
-                                                media.prequel as Serializable
-                                            ), null
-                                        )
-                                    }
-                                }
-                                root.tag = "dynamic_view"
-                                parent.addView(root)
-                            }
-                        }
-                    }
-
-                    val isAnimeMedia = media.anime != null
-                    ItemQuelsBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    ).apply {
-                        if (isAnimeMedia) {
-                            val watchOrderImage = media.banner ?: media.cover
-                            val newsImage = media.relations?.firstOrNull { it.cover != null && it.cover != media.cover }?.cover
-                                ?: media.characters?.firstOrNull()?.image
-                                ?: media.relations?.firstOrNull { it.banner != null && it.banner != media.banner }?.banner
-                                ?: media.cover?.takeIf { it != watchOrderImage }
-                                ?: media.banner
-                                ?: media.cover
-
-                            mediaInfoPrequel.visibility = View.VISIBLE
-                            mediaInfoPrequelTitle.text = getString(R.string.watch_order)
-                            mediaInfoPrequelImage.loadImage(watchOrderImage)
-                            mediaInfoPrequel.setSafeOnClickListener {
-                                if (!isAdded || context == null) return@setSafeOnClickListener
-                                if (childFragmentManager.findFragmentByTag("watch_order") == null) {
-                                    MediaContentBottomSheet.newWatchOrderInstance(media)
-                                        .show(childFragmentManager, "watch_order")
-                                }
-                            }
-
-                            mediaInfoSequel.visibility = View.VISIBLE
-                            mediaInfoSequelTitle.text = getString(R.string.news)
-                            mediaInfoSequelImage.loadImage(newsImage)
-                            mediaInfoSequel.setSafeOnClickListener {
-                                if (!isAdded || context == null) return@setSafeOnClickListener
-                                if (childFragmentManager.findFragmentByTag("news") == null) {
-                                    MediaContentBottomSheet.newNewsInstance(media)
-                                        .show(childFragmentManager, "news")
-                                }
-                            }
-                        } else {
-                            val newsImage = media.banner ?: media.cover
-                            mediaInfoPrequel.visibility = View.VISIBLE
-                            mediaInfoPrequelTitle.text = getString(R.string.news)
-                            mediaInfoPrequelImage.loadImage(newsImage)
-                            mediaInfoPrequel.setSafeOnClickListener {
-                                if (!isAdded || context == null) return@setSafeOnClickListener
-                                if (childFragmentManager.findFragmentByTag("news") == null) {
-                                    MediaContentBottomSheet.newNewsInstance(media)
-                                        .show(childFragmentManager, "news")
-                                }
-                            }
-                        }
-
-                        root.tag = "dynamic_view"
-                        parent.addView(root)
-                    }
-                }
-
-                fun bindLowerShelves() {
-                    if (!media.review.isNullOrEmpty()) {
-                        ItemTitleRecyclerBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        ).apply {
-                            val adapter = GroupieAdapter()
-                            media.review!!.forEach { adapter.add(ReviewAdapter(it)) }
-                            itemTitle.setText(R.string.reviews)
-                            itemRecycler.adapter = adapter
-                            itemRecycler.layoutManager = LinearLayoutManager(requireContext())
-                            itemMore.visibility = View.VISIBLE
-                            itemMore.setSafeOnClickListener {
-                                startActivity(
-                                    Intent(requireContext(), ReviewActivity::class.java)
-                                        .putExtra("mediaId", media.id)
-                                )
-                            }
-                            root.tag = "dynamic_view"
-                            parent.addView(root)
-                        }
-                    }
-
-                    if (!media.relations.isNullOrEmpty()) {
-                        ItemTitleRecyclerBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        ).apply {
-                            itemRecycler.adapter =
-                                MediaAdaptor(0, media.relations!!, requireActivity())
-                            itemRecycler.layoutManager = LinearLayoutManager(
-                                requireContext(),
-                                LinearLayoutManager.HORIZONTAL,
-                                false
-                            )
-                            root.tag = "dynamic_view"
-                            parent.addView(root)
-                        }
-                    }
-                    if (!media.characters.isNullOrEmpty()) {
-                        ItemTitleRecyclerBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        ).apply {
-                            itemTitle.setText(R.string.characters)
-                            itemRecycler.adapter =
-                                CharacterAdapter(media.characters!!)
-                            itemRecycler.layoutManager = LinearLayoutManager(
-                                requireContext(),
-                                LinearLayoutManager.HORIZONTAL,
-                                false
-                            )
-                            root.tag = "dynamic_view"
-                            parent.addView(root)
-                        }
-                    }
-                    if (!media.staff.isNullOrEmpty()) {
-                        ItemTitleRecyclerBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        ).apply {
-                            itemTitle.setText(R.string.staff)
-                            itemRecycler.adapter =
-                                AuthorAdapter(media.staff!!)
-                            itemRecycler.layoutManager = LinearLayoutManager(
-                                requireContext(),
-                                LinearLayoutManager.HORIZONTAL,
-                                false
-                            )
-                            root.tag = "dynamic_view"
-                            parent.addView(root)
-                        }
-                    }
-
-                    if (!media.recommendations.isNullOrEmpty()) {
-                        ItemTitleRecyclerBinding.inflate(
-                            LayoutInflater.from(context),
-                            parent,
-                            false
-                        ).apply {
-                            itemTitle.setText(R.string.recommended)
-                            itemRecycler.adapter =
-                                MediaAdaptor(0, media.recommendations!!, requireActivity())
-                            itemRecycler.layoutManager = LinearLayoutManager(
-                                requireContext(),
-                                LinearLayoutManager.HORIZONTAL,
-                                false
-                            )
-                            root.tag = "dynamic_view"
-                            parent.addView(root)
-                        }
-                    }
-                }
-
-                if (!entrancePlayed) {
-                    entrancePlayed = true
-                    InfoEntranceAnimator.play(parent)
-                }
-                pendingSections = viewScope.launch {
-                    awaitFrame()
-                    renderTrace("Kiwami.details.bindGenresAndTags") { bindGenresAndTags() }
-                    awaitFrame()
-                    renderTrace("Kiwami.details.bindLinksAndRelatedTitles") { bindLinksAndRelatedTitles() }
-                    awaitFrame()
-                    renderTrace("Kiwami.details.bindLowerShelves") { bindLowerShelves() }
+                    }, modifier = Modifier.fillMaxSize(), onRelease = {
+                        if (trailer === it) trailer = null
+                        it.stopLoading()
+                        it.destroy()
+                    })
                 }
             }
         }
+    }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val cornerTop = ObjectAnimator.ofFloat(binding.root, "radius", 0f, 32f).setDuration(200)
-            val cornerNotTop =
-                ObjectAnimator.ofFloat(binding.root, "radius", 32f, 0f).setDuration(200)
-            var cornered = true
-            cornerTop.start()
-            binding.mediaInfoScroll.setOnScrollChangeListener { v, _, _, _, _ ->
-                if (!v.canScrollVertically(-1)) {
-                    if (!cornered) {
-                        cornered = true
-                        cornerTop.start()
-                    }
-                } else {
-                    if (cornered) {
-                        cornered = false
-                        cornerNotTop.start()
+    @Composable
+    private fun SongList(media: Media, opening: Boolean, songs: List<ThemeSong>, legacy: List<String>) {
+        var expanded by rememberSaveable(media.id, opening) { mutableStateOf(false) }
+        Column {
+            Heading(if (opening) R.string.opening else R.string.ending)
+            if (songs.isEmpty()) {
+                legacy.forEachIndexed { i, title ->
+                    Text(title, Modifier.fillMaxWidth().clickable {
+                        findSong(media, if (opening) "OP" else "ED", i + 1, title)
+                    }.padding(vertical = 8.dp), color = Kiwami.colors.primary)
+                }
+            } else {
+                (if (expanded) songs else songs.take(4)).forEach { song ->
+                    Row(Modifier.fillMaxWidth().clickable {
+                        player.stop()
+                        ThemeVideoActivity.open(requireContext(), song, media.mainName())
+                    }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(song.slug.ifEmpty { song.type }, color = Kiwami.colors.primary, fontFamily = cardBold)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(song.title.ifEmpty { song.slug }, color = Kiwami.colors.onSurface, fontFamily = cardSemi)
+                            val meta = listOfNotNull(song.artists.joinToString(", ").takeIf { it.isNotBlank() },
+                                song.episodes?.let { getString(R.string.themes_episodes, it) }).joinToString(" \u00b7 ")
+                            if (meta.isNotBlank()) Text(meta, color = Kiwami.colors.onSurfaceVariant, fontSize = 12.sp)
+                        }
+                        val state = if (song == currentSong) playback else ThemeSongPlayer.State.IDLE
+                        IconButton(onClick = { player.toggle(song) }) {
+                            if (state == ThemeSongPlayer.State.LOADING) CircularProgressIndicator(Modifier.size(28.dp))
+                            else {
+                                if (state != ThemeSongPlayer.State.IDLE)
+                                    CircularProgressIndicator(progress = { fraction }, modifier = Modifier.size(36.dp))
+                                Icon(painterResource(if (state == ThemeSongPlayer.State.PLAYING) R.drawable.ic_theme_pause
+                                    else R.drawable.ic_theme_play), song.title, Modifier.size(18.dp), tint = Kiwami.colors.primary)
+                            }
+                        }
                     }
                 }
-            }
-        }
-
-        super.onViewCreated(view, null)
-    }
-
-    override fun onResume() {
-        binding.mediaInfoProgressBar.isGone = loaded
-        super.onResume()
-    }
-
-    override fun onDestroy() {
-        timer?.cancel()
-        super.onDestroy()
-    }
-}
-
-private class ThemeRowHolder(private val b: ItemThemeSongBinding) {
-    private var showingPause = false
-
-    fun render(state: ThemeSongPlayer.State, progress: Float) {
-        val p = b.themeProgress
-        when (state) {
-            ThemeSongPlayer.State.IDLE -> {
-                p.visibility = View.GONE
-                setIcon(false)
-            }
-
-            ThemeSongPlayer.State.LOADING -> {
-                setIndeterminate(true)
-                p.visibility = View.VISIBLE
-                setIcon(false)
-            }
-
-            ThemeSongPlayer.State.PLAYING, ThemeSongPlayer.State.PAUSED -> {
-                setIndeterminate(false)
-                p.setProgressCompat((progress * 1000).toInt(), false)
-                p.visibility = View.VISIBLE
-                setIcon(state == ThemeSongPlayer.State.PLAYING)
+                if (songs.size > 4) TextButton(onClick = { expanded = !expanded }) {
+                    Text(stringResource(if (expanded) R.string.themes_show_less else R.string.themes_show_all))
+                }
             }
         }
     }
 
-    private fun setIndeterminate(on: Boolean) {
-        val p = b.themeProgress
-        if (p.isIndeterminate == on) return
-        p.visibility = View.INVISIBLE
-        p.isIndeterminate = on
-        p.visibility = View.VISIBLE
+    private fun findSong(media: Media, type: String, number: Int, title: String) {
+        val ctx = requireContext()
+        snackString(getString(R.string.themes_finding))
+        viewLifecycleOwner.lifecycleScope.launch {
+            val songs = withContext(Dispatchers.IO) {
+                runCatching { ThemeSongs.loadAnimeThemes(media) }.getOrDefault(emptyList())
+            }
+            val hit = ThemeSongs.match(songs, type, number, title)
+            if (hit != null) {
+                player.stop()
+                ThemeVideoActivity.open(ctx, hit, media.mainName())
+                return@launch
+            }
+            val word = if (type == "OP") "opening" else "ending"
+            val query = "${media.mainName()} $word $title"
+            val ytId = withContext(Dispatchers.IO) { runCatching { ThemeSongs.findYoutubeId(query) }.getOrNull() }
+            val searchUrl = "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode(query, "utf-8")
+            if (ytId != null) {
+                player.stop()
+                ThemeVideoActivity.openYoutube(ctx, ytId, title.ifBlank { word }, media.mainName(), searchUrl)
+            } else {
+                fallbackSearch = searchUrl
+            }
+        }
     }
 
-    private fun setIcon(pause: Boolean) {
-        if (pause == showingPause) return
-        showingPause = pause
-        val icon = b.themePlay
-        icon.animate().cancel()
-        icon.animate().scaleX(0.6f).scaleY(0.6f).setDuration(80).withEndAction {
-            icon.setImageResource(if (pause) R.drawable.ic_theme_pause else R.drawable.ic_theme_play)
-            icon.animate().scaleX(1f).scaleY(1f)
-                .setInterpolator(OvershootInterpolator(2f)).setDuration(180).start()
-        }.start()
+    private var fallbackSearch by mutableStateOf<String?>(null)
+
+    @Composable
+    private fun SearchPrompt() {
+        val url = fallbackSearch ?: return
+        AlertDialog(onDismissRequest = { fallbackSearch = null },
+            title = { Text(stringResource(R.string.themes_failed_title)) },
+            text = { Text(stringResource(R.string.themes_failed_message, ThemeSongs.lastError?.let { " ($it)" }.orEmpty())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    fallbackSearch = null
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }) { Text(stringResource(R.string.themes_search_youtube)) }
+            }, dismissButton = {
+                TextButton(onClick = { fallbackSearch = null }) { Text(stringResource(android.R.string.cancel)) }
+            })
     }
 }

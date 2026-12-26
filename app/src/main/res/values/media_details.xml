@@ -1,0 +1,6 @@
+<resources>
+    <string name="media_rankings">Rankings</string>
+    <string name="media_vote_up">Upvote review</string>
+    <string name="media_vote_down">Downvote review</string>
+    <string name="media_speak">Read synopsis aloud</string>
+</resources>
