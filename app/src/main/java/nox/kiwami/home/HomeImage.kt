@@ -31,13 +31,14 @@ internal fun rememberHomeBitmap(
     height: Dp,
     version: Long = 0,
     blurred: Boolean = false,
-    fit: Boolean = false
+    fit: Boolean = false,
+    fallbackUrl: String? = null
 ): State<Bitmap?> {
     val context = LocalContext.current.applicationContext
     val density = LocalDensity.current
     val w = with(density) { width.roundToPx().coerceIn(1, 1440) }
     val h = with(density) { height.roundToPx().coerceIn(1, 1080) }
-    val result = remember(url, w, h, version, blurred, fit) { mutableStateOf<Bitmap?>(null) }
+    val result = remember(url, w, h, version, blurred, fit, fallbackUrl) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(result) {
         if (url.isNullOrBlank()) return@LaunchedEffect
         val source = withContext(Dispatchers.IO) {
@@ -57,7 +58,10 @@ internal fun rememberHomeBitmap(
             .build()
         result.value = withContext(Dispatchers.IO) {
             val loaded = context.imageLoader.execute(request) as? SuccessResult
-            loaded?.image?.toBitmap()
+            loaded?.image?.toBitmap() ?: fallbackUrl?.let { fallback ->
+                val retry = request.newBuilder().data(fallback).build()
+                (context.imageLoader.execute(retry) as? SuccessResult)?.image?.toBitmap()
+            }
         }
     }
     return result

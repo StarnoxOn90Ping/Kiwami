@@ -547,10 +547,9 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
                 contentAlignment = Alignment.Center) {
                 if (!playing) {
                     val url = "https://img.youtube.com/vi/$id/"
-                    val thumbnail = rememberHomeBitmap(cards, url + "maxresdefault.jpg", 400.dp, 225.dp)
-                    val fallback = if (thumbnail.value == null)
-                        rememberHomeBitmap(cards, url + "hqdefault.jpg", 400.dp, 225.dp) else thumbnail
-                    HomeImage(fallback, Modifier.fillMaxSize().clickable { playing = true })
+                    val thumbnail = rememberHomeBitmap(cards, url + "maxresdefault.jpg", 400.dp, 225.dp,
+                        fallbackUrl = url + "hqdefault.jpg")
+                    HomeImage(thumbnail, Modifier.fillMaxSize().clickable { playing = true })
                     Icon(painterResource(R.drawable.ic_theme_play), stringResource(R.string.play_yt),
                         Modifier.size(52.dp).background(Kiwami.colors.surface, RoundedCornerShape(50)).padding(12.dp),
                         tint = Kiwami.colors.primary)
