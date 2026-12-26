@@ -70,7 +70,8 @@ import com.xwray.groupie.GroupieAdapter
 import io.noties.markwon.Markwon
 import io.noties.markwon.SoftBreakAddsNewLinePlugin
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.Serializable
@@ -283,7 +284,10 @@ class MediaInfoFragment : Fragment() {
             detailCells.filter { it.visibility != View.GONE }.forEach { grid.addView(it) }
         }
 
+        val viewScope = viewLifecycleOwner.lifecycleScope
+        var pendingSections: Job? = null
         model.getMedia().observe(viewLifecycleOwner) { media ->
+            pendingSections?.cancel()
             if (media != null) {
                 loaded = true
 
@@ -1001,410 +1005,424 @@ class MediaInfoFragment : Fragment() {
                     }
                 }
 
-                if (media.genres.isNotEmpty()) {
-                    val bind = ActivityGenreBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    )
-                    bind.root.tag = "dynamic_view"
-                    val adapter = GenreAdapter(type)
-                    
-                    bind.mediaInfoGenresRecyclerView.adapter = adapter
-                    bind.mediaInfoGenresRecyclerView.layoutManager =
-                        GridLayoutManager(requireActivity(), (screenWidth / 156f).toInt())
+                fun bindGenresAndTags() {
+                    if (media.genres.isNotEmpty()) {
+                        val bind = ActivityGenreBinding.inflate(
+                            LayoutInflater.from(context),
+                            parent,
+                            false
+                        )
+                        bind.root.tag = "dynamic_view"
+                        val adapter = GenreAdapter(type)
 
-                    genreModel.doneListener = {
-                        MainScope().launch {
-                            bind.mediaInfoGenresProgressBar.visibility = View.GONE
-                        }
-                    }
-                    if (genreModel.genres != null) {
-                        adapter.genres = genreModel.genres!!
-                        adapter.pos = ArrayList(genreModel.genres!!.keys)
-                        if (genreModel.done) genreModel.doneListener?.invoke()
-                    }
-                    lifecycleScope.launch(Dispatchers.IO) {
-                        genreModel.loadGenres(media.genres) {
-                            MainScope().launch {
-                                adapter.addGenre(it)
+                        bind.mediaInfoGenresRecyclerView.adapter = adapter
+                        bind.mediaInfoGenresRecyclerView.layoutManager =
+                            GridLayoutManager(requireActivity(), (screenWidth / 156f).toInt())
+
+                        genreModel.doneListener = {
+                            viewScope.launch {
+                                bind.mediaInfoGenresProgressBar.visibility = View.GONE
                             }
                         }
+                        if (genreModel.genres != null) {
+                            adapter.genres = genreModel.genres!!
+                            adapter.pos = ArrayList(genreModel.genres!!.keys)
+                            if (genreModel.done) genreModel.doneListener?.invoke()
+                        }
+                        viewScope.launch(Dispatchers.IO) {
+                            genreModel.loadGenres(media.genres) {
+                                viewScope.launch {
+                                    adapter.addGenre(it)
+                                }
+                            }
+                        }
+                        parent.addView(bind.root)
                     }
-                    parent.addView(bind.root)
+
+                    if (media.tags.isNotEmpty()) {
+                        val bind = ItemTitleChipgroupBinding.inflate(
+                            LayoutInflater.from(context),
+                            parent,
+                            false
+                        )
+                        bind.root.tag = "dynamic_view"
+                        val hideSpoilerTags = PrefManager.getVal<Boolean>(PrefName.HideSpoilerTags)
+                        val hasSpoilers = media.tagsIsSpoiler.any { it }
+                        var allSpoilersRevealed = false
+                        val spoilerChipUpdaters = mutableListOf<(Boolean) -> Unit>()
+
+                        bind.itemTitle.setText(R.string.tags)
+                        if (hasSpoilers && hideSpoilerTags) {
+                            bind.itemTitle.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.format_spoiler_24, 0)
+                            bind.itemTitle.compoundDrawablePadding = 8
+                            bind.itemTitle.setSafeOnClickListener {
+                                allSpoilersRevealed = !allSpoilersRevealed
+                                spoilerChipUpdaters.forEach { it(allSpoilersRevealed) }
+                                val msg = if (allSpoilersRevealed) R.string.show_spoilers else R.string.hide_spoilers
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+
+                        for (position in media.tags.indices) {
+                            val chip = ItemChipBinding.inflate(
+                                LayoutInflater.from(context),
+                                bind.itemChipGroup,
+                                false
+                            ).root
+                            val isSpoiler = media.tagsIsSpoiler.getOrNull(position) == true
+                            var isRevealed = !hideSpoilerTags || !isSpoiler
+
+                            fun updateChipAppearance() {
+                                if (isSpoiler && !isRevealed) {
+                                    chip.text = chip.context.getString(R.string.spoiler_tag_placeholder)
+                                    chip.setChipIconResource(R.drawable.format_spoiler_24)
+                                    chip.isChipIconVisible = true
+                                    chip.alpha = 0.75f
+                                } else {
+                                    chip.text = media.tags[position]
+                                    chip.isChipIconVisible = false
+                                    chip.alpha = 1.0f
+                                }
+                            }
+
+                            updateChipAppearance()
+
+                            if (isSpoiler && hideSpoilerTags) {
+                                spoilerChipUpdaters.add { reveal ->
+                                    isRevealed = reveal
+                                    updateChipAppearance()
+                                }
+                            }
+
+                            chip.setSafeOnClickListener {
+                                if (isSpoiler && !isRevealed) {
+                                    isRevealed = true
+                                    updateChipAppearance()
+                                } else {
+                                    ContextCompat.startActivity(
+                                        chip.context,
+                                        Intent(chip.context, SearchActivity::class.java)
+                                            .putExtra("type", type)
+                                            .putExtra("sortBy", Anilist.sortBy[2])
+                                            .putExtra("tag", media.tags[position].substringBefore(" :"))
+                                            .putExtra("search", true)
+                                            .also {
+                                                if (media.isAdult) {
+                                                    if (!Anilist.adult) Toast.makeText(
+                                                        chip.context,
+                                                        currActivity()?.getString(R.string.content_18),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                    it.putExtra("hentai", true)
+                                                }
+                                            },
+                                        null
+                                    )
+                                }
+                            }
+                            chip.setOnLongClickListener {
+                                if (isSpoiler && isRevealed && hideSpoilerTags) {
+                                    isRevealed = false
+                                    updateChipAppearance()
+                                    true
+                                } else {
+                                    copyToClipboard(media.tags[position])
+                                    true
+                                }
+                            }
+                            bind.itemChipGroup.addView(chip)
+                        }
+                        parent.addView(bind.root)
+                    }
                 }
 
-                if (media.tags.isNotEmpty()) {
-                    val bind = ItemTitleChipgroupBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    )
-                    bind.root.tag = "dynamic_view"
-                    val hideSpoilerTags = PrefManager.getVal<Boolean>(PrefName.HideSpoilerTags)
-                    val hasSpoilers = media.tagsIsSpoiler.any { it }
-                    var allSpoilersRevealed = false
-                    val spoilerChipUpdaters = mutableListOf<(Boolean) -> Unit>()
-
-                    bind.itemTitle.setText(R.string.tags)
-                    if (hasSpoilers && hideSpoilerTags) {
-                        bind.itemTitle.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.format_spoiler_24, 0)
-                        bind.itemTitle.compoundDrawablePadding = 8
-                        bind.itemTitle.setSafeOnClickListener {
-                            allSpoilersRevealed = !allSpoilersRevealed
-                            spoilerChipUpdaters.forEach { it(allSpoilersRevealed) }
-                            val msg = if (allSpoilersRevealed) R.string.show_spoilers else R.string.hide_spoilers
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                        }
-                    }
-
-                    for (position in media.tags.indices) {
-                        val chip = ItemChipBinding.inflate(
+                fun bindLinksAndRelatedTitles() {
+                    if (!media.rankings.isNullOrEmpty()) {
+                        val bind = ItemTitleChipgroupBinding.inflate(
                             LayoutInflater.from(context),
-                            bind.itemChipGroup,
+                            parent,
                             false
-                        ).root
-                        val isSpoiler = media.tagsIsSpoiler.getOrNull(position) == true
-                        var isRevealed = !hideSpoilerTags || !isSpoiler
+                        )
+                        bind.root.tag = "dynamic_view"
+                        bind.itemTitle.text = "Rankings"
+                        media.rankings?.forEach { rank ->
+                            val chip = ItemChipBinding.inflate(
+                                LayoutInflater.from(context),
+                                bind.itemChipGroup,
+                                false
+                            ).root
+                            val rawContext = rank.context?.takeIf { it.isNotBlank() }
+                                ?: when (rank.type) {
+                                    "POPULAR" -> "most popular"
+                                    "RATED" -> "highest rated"
+                                    else -> ""
+                                }
+                            val formattedContext = rawContext.split(" ")
+                                .filter { it.isNotBlank() }
+                                .joinToString(" ") { word -> word.replaceFirstChar(Char::titlecase) }
 
-                        fun updateChipAppearance() {
-                            if (isSpoiler && !isRevealed) {
-                                chip.text = chip.context.getString(R.string.spoiler_tag_placeholder)
-                                chip.setChipIconResource(R.drawable.format_spoiler_24)
-                                chip.isChipIconVisible = true
-                                chip.alpha = 0.75f
-                            } else {
-                                chip.text = media.tags[position]
-                                chip.isChipIconVisible = false
-                                chip.alpha = 1.0f
-                            }
-                        }
+                            val isAllTime = rank.allTime == true || formattedContext.contains("All Time", ignoreCase = true)
+                            val seasonName = rank.season?.name?.lowercase()?.replaceFirstChar(Char::titlecase)
 
-                        updateChipAppearance()
-
-                        if (isSpoiler && hideSpoilerTags) {
-                            spoilerChipUpdaters.add { reveal ->
-                                isRevealed = reveal
-                                updateChipAppearance()
-                            }
-                        }
-
-                        chip.setSafeOnClickListener {
-                            if (isSpoiler && !isRevealed) {
-                                isRevealed = true
-                                updateChipAppearance()
-                            } else {
-                                ContextCompat.startActivity(
-                                    chip.context,
-                                    Intent(chip.context, SearchActivity::class.java)
-                                        .putExtra("type", type)
-                                        .putExtra("sortBy", Anilist.sortBy[2])
-                                        .putExtra("tag", media.tags[position].substringBefore(" :"))
-                                        .putExtra("search", true)
-                                        .also {
-                                            if (media.isAdult) {
-                                                if (!Anilist.adult) Toast.makeText(
-                                                    chip.context,
-                                                    currActivity()?.getString(R.string.content_18),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                                it.putExtra("hentai", true)
-                                            }
-                                        },
-                                    null
-                                )
-                            }
-                        }
-                        chip.setOnLongClickListener {
-                            if (isSpoiler && isRevealed && hideSpoilerTags) {
-                                isRevealed = false
-                                updateChipAppearance()
-                                true
-                            } else {
-                                copyToClipboard(media.tags[position])
-                                true
-                            }
-                        }
-                        bind.itemChipGroup.addView(chip)
-                    }
-                    parent.addView(bind.root)
-                }
-
-                if (!media.rankings.isNullOrEmpty()) {
-                    val bind = ItemTitleChipgroupBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    )
-                    bind.root.tag = "dynamic_view"
-                    bind.itemTitle.text = "Rankings"
-                    media.rankings?.forEach { rank ->
-                        val chip = ItemChipBinding.inflate(
-                            LayoutInflater.from(context),
-                            bind.itemChipGroup,
-                            false
-                        ).root
-                        val rawContext = rank.context?.takeIf { it.isNotBlank() }
-                            ?: when (rank.type) {
-                                "POPULAR" -> "most popular"
-                                "RATED" -> "highest rated"
+                            val timePeriod = when {
+                                isAllTime -> if (formattedContext.contains("All Time", ignoreCase = true)) "" else "All Time"
+                                seasonName != null && rank.year != null -> "$seasonName ${rank.year}"
+                                rank.year != null -> "${rank.year}"
+                                seasonName != null -> seasonName
                                 else -> ""
                             }
-                        val formattedContext = rawContext.split(" ")
-                            .filter { it.isNotBlank() }
-                            .joinToString(" ") { word -> word.replaceFirstChar(Char::titlecase) }
 
-                        val isAllTime = rank.allTime == true || formattedContext.contains("All Time", ignoreCase = true)
-                        val seasonName = rank.season?.name?.lowercase()?.replaceFirstChar(Char::titlecase)
+                            val rankingText = if (timePeriod.isNotEmpty()) {
+                                "$formattedContext $timePeriod"
+                            } else {
+                                formattedContext
+                            }
 
-                        val timePeriod = when {
-                            isAllTime -> if (formattedContext.contains("All Time", ignoreCase = true)) "" else "All Time"
-                            seasonName != null && rank.year != null -> "$seasonName ${rank.year}"
-                            rank.year != null -> "${rank.year}"
-                            seasonName != null -> seasonName
-                            else -> ""
+                            chip.text = "#${rank.rank} $rankingText"
+                            bind.itemChipGroup.addView(chip)
                         }
-
-                        val rankingText = if (timePeriod.isNotEmpty()) {
-                            "$formattedContext $timePeriod"
-                        } else {
-                            formattedContext
-                        }
-
-                        chip.text = "#${rank.rank} $rankingText"
-                        bind.itemChipGroup.addView(chip)
+                        parent.addView(bind.root)
                     }
-                    parent.addView(bind.root)
-                }
 
-                if (!media.externalLinks.isNullOrEmpty()) {
-                    val bind = ItemTitleChipgroupBinding.inflate(
+                    if (!media.externalLinks.isNullOrEmpty()) {
+                        val bind = ItemTitleChipgroupBinding.inflate(
+                            LayoutInflater.from(context),
+                            parent,
+                            false
+                        )
+                        bind.itemTitle.setText(R.string.external_links)
+                        for (link in media.externalLinks!!) {
+                            val url = link.url ?: continue
+                            val chip = ItemChipBinding.inflate(
+                                LayoutInflater.from(context),
+                                bind.itemChipGroup,
+                                false
+                            ).root
+                            chip.text = link.site
+                            chip.setSafeOnClickListener {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }
+                            chip.setOnLongClickListener { copyToClipboard(url); true }
+                            bind.itemChipGroup.addView(chip)
+                        }
+                        bind.root.tag = "dynamic_view"
+                        parent.addView(bind.root)
+                    }
+
+                    if ((!media.relations.isNullOrEmpty() || media.sequel != null || media.prequel != null)) {
+                        if (media.sequel != null || media.prequel != null) {
+                            ItemQuelsBinding.inflate(
+                                LayoutInflater.from(context),
+                                parent,
+                                false
+                            ).apply {
+
+                                if (media.sequel != null) {
+                                    mediaInfoSequel.visibility = View.VISIBLE
+                                    mediaInfoSequelImage.loadImage(
+                                        media.sequel!!.banner ?: media.sequel!!.cover
+                                    )
+                                    mediaInfoSequel.setSafeOnClickListener {
+                                        ContextCompat.startActivity(
+                                            requireContext(),
+                                            Intent(
+                                                requireContext(),
+                                                MediaDetailsActivity::class.java
+                                            ).putExtra(
+                                                "media",
+                                                media.sequel as Serializable
+                                            ), null
+                                        )
+                                    }
+                                }
+                                if (media.prequel != null) {
+                                    mediaInfoPrequel.visibility = View.VISIBLE
+                                    mediaInfoPrequelImage.loadImage(
+                                        media.prequel!!.banner ?: media.prequel!!.cover
+                                    )
+                                    mediaInfoPrequel.setSafeOnClickListener {
+                                        ContextCompat.startActivity(
+                                            requireContext(),
+                                            Intent(
+                                                requireContext(),
+                                                MediaDetailsActivity::class.java
+                                            ).putExtra(
+                                                "media",
+                                                media.prequel as Serializable
+                                            ), null
+                                        )
+                                    }
+                                }
+                                root.tag = "dynamic_view"
+                                parent.addView(root)
+                            }
+                        }
+                    }
+
+                    val isAnimeMedia = media.anime != null
+                    ItemQuelsBinding.inflate(
                         LayoutInflater.from(context),
                         parent,
                         false
-                    )
-                    bind.itemTitle.setText(R.string.external_links)
-                    for (link in media.externalLinks!!) {
-                        val url = link.url ?: continue
-                        val chip = ItemChipBinding.inflate(
-                            LayoutInflater.from(context),
-                            bind.itemChipGroup,
-                            false
-                        ).root
-                        chip.text = link.site
-                        chip.setSafeOnClickListener {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    ).apply {
+                        if (isAnimeMedia) {
+                            val watchOrderImage = media.banner ?: media.cover
+                            val newsImage = media.relations?.firstOrNull { it.cover != null && it.cover != media.cover }?.cover
+                                ?: media.characters?.firstOrNull()?.image
+                                ?: media.relations?.firstOrNull { it.banner != null && it.banner != media.banner }?.banner
+                                ?: media.cover?.takeIf { it != watchOrderImage }
+                                ?: media.banner
+                                ?: media.cover
+
+                            mediaInfoPrequel.visibility = View.VISIBLE
+                            mediaInfoPrequelTitle.text = getString(R.string.watch_order)
+                            mediaInfoPrequelImage.loadImage(watchOrderImage)
+                            mediaInfoPrequel.setSafeOnClickListener {
+                                if (!isAdded || context == null) return@setSafeOnClickListener
+                                if (childFragmentManager.findFragmentByTag("watch_order") == null) {
+                                    MediaContentBottomSheet.newWatchOrderInstance(media)
+                                        .show(childFragmentManager, "watch_order")
+                                }
+                            }
+
+                            mediaInfoSequel.visibility = View.VISIBLE
+                            mediaInfoSequelTitle.text = getString(R.string.news)
+                            mediaInfoSequelImage.loadImage(newsImage)
+                            mediaInfoSequel.setSafeOnClickListener {
+                                if (!isAdded || context == null) return@setSafeOnClickListener
+                                if (childFragmentManager.findFragmentByTag("news") == null) {
+                                    MediaContentBottomSheet.newNewsInstance(media)
+                                        .show(childFragmentManager, "news")
+                                }
+                            }
+                        } else {
+                            val newsImage = media.banner ?: media.cover
+                            mediaInfoPrequel.visibility = View.VISIBLE
+                            mediaInfoPrequelTitle.text = getString(R.string.news)
+                            mediaInfoPrequelImage.loadImage(newsImage)
+                            mediaInfoPrequel.setSafeOnClickListener {
+                                if (!isAdded || context == null) return@setSafeOnClickListener
+                                if (childFragmentManager.findFragmentByTag("news") == null) {
+                                    MediaContentBottomSheet.newNewsInstance(media)
+                                        .show(childFragmentManager, "news")
+                                }
+                            }
                         }
-                        chip.setOnLongClickListener { copyToClipboard(url); true }
-                        bind.itemChipGroup.addView(chip)
+
+                        root.tag = "dynamic_view"
+                        parent.addView(root)
                     }
-                    bind.root.tag = "dynamic_view"
-                    parent.addView(bind.root)
                 }
 
-                if ((!media.relations.isNullOrEmpty() || media.sequel != null || media.prequel != null)) {
-                    if (media.sequel != null || media.prequel != null) {
-                        ItemQuelsBinding.inflate(
+                fun bindLowerShelves() {
+                    if (!media.review.isNullOrEmpty()) {
+                        ItemTitleRecyclerBinding.inflate(
                             LayoutInflater.from(context),
                             parent,
                             false
                         ).apply {
+                            val adapter = GroupieAdapter()
+                            media.review!!.forEach { adapter.add(ReviewAdapter(it)) }
+                            itemTitle.setText(R.string.reviews)
+                            itemRecycler.adapter = adapter
+                            itemRecycler.layoutManager = LinearLayoutManager(requireContext())
+                            itemMore.visibility = View.VISIBLE
+                            itemMore.setSafeOnClickListener {
+                                startActivity(
+                                    Intent(requireContext(), ReviewActivity::class.java)
+                                        .putExtra("mediaId", media.id)
+                                )
+                            }
+                            root.tag = "dynamic_view"
+                            parent.addView(root)
+                        }
+                    }
 
-                            if (media.sequel != null) {
-                                mediaInfoSequel.visibility = View.VISIBLE
-                                mediaInfoSequelImage.loadImage(
-                                    media.sequel!!.banner ?: media.sequel!!.cover
-                                )
-                                mediaInfoSequel.setSafeOnClickListener {
-                                    ContextCompat.startActivity(
-                                        requireContext(),
-                                        Intent(
-                                            requireContext(),
-                                            MediaDetailsActivity::class.java
-                                        ).putExtra(
-                                            "media",
-                                            media.sequel as Serializable
-                                        ), null
-                                    )
-                                }
-                            }
-                            if (media.prequel != null) {
-                                mediaInfoPrequel.visibility = View.VISIBLE
-                                mediaInfoPrequelImage.loadImage(
-                                    media.prequel!!.banner ?: media.prequel!!.cover
-                                )
-                                mediaInfoPrequel.setSafeOnClickListener {
-                                    ContextCompat.startActivity(
-                                        requireContext(),
-                                        Intent(
-                                            requireContext(),
-                                            MediaDetailsActivity::class.java
-                                        ).putExtra(
-                                            "media",
-                                            media.prequel as Serializable
-                                        ), null
-                                    )
-                                }
-                            }
+                    if (!media.relations.isNullOrEmpty()) {
+                        ItemTitleRecyclerBinding.inflate(
+                            LayoutInflater.from(context),
+                            parent,
+                            false
+                        ).apply {
+                            itemRecycler.adapter =
+                                MediaAdaptor(0, media.relations!!, requireActivity())
+                            itemRecycler.layoutManager = LinearLayoutManager(
+                                requireContext(),
+                                LinearLayoutManager.HORIZONTAL,
+                                false
+                            )
+                            root.tag = "dynamic_view"
+                            parent.addView(root)
+                        }
+                    }
+                    if (!media.characters.isNullOrEmpty()) {
+                        ItemTitleRecyclerBinding.inflate(
+                            LayoutInflater.from(context),
+                            parent,
+                            false
+                        ).apply {
+                            itemTitle.setText(R.string.characters)
+                            itemRecycler.adapter =
+                                CharacterAdapter(media.characters!!)
+                            itemRecycler.layoutManager = LinearLayoutManager(
+                                requireContext(),
+                                LinearLayoutManager.HORIZONTAL,
+                                false
+                            )
+                            root.tag = "dynamic_view"
+                            parent.addView(root)
+                        }
+                    }
+                    if (!media.staff.isNullOrEmpty()) {
+                        ItemTitleRecyclerBinding.inflate(
+                            LayoutInflater.from(context),
+                            parent,
+                            false
+                        ).apply {
+                            itemTitle.setText(R.string.staff)
+                            itemRecycler.adapter =
+                                AuthorAdapter(media.staff!!)
+                            itemRecycler.layoutManager = LinearLayoutManager(
+                                requireContext(),
+                                LinearLayoutManager.HORIZONTAL,
+                                false
+                            )
+                            root.tag = "dynamic_view"
+                            parent.addView(root)
+                        }
+                    }
+
+                    if (!media.recommendations.isNullOrEmpty()) {
+                        ItemTitleRecyclerBinding.inflate(
+                            LayoutInflater.from(context),
+                            parent,
+                            false
+                        ).apply {
+                            itemTitle.setText(R.string.recommended)
+                            itemRecycler.adapter =
+                                MediaAdaptor(0, media.recommendations!!, requireActivity())
+                            itemRecycler.layoutManager = LinearLayoutManager(
+                                requireContext(),
+                                LinearLayoutManager.HORIZONTAL,
+                                false
+                            )
                             root.tag = "dynamic_view"
                             parent.addView(root)
                         }
                     }
                 }
 
-                val isAnimeMedia = media.anime != null
-                ItemQuelsBinding.inflate(
-                    LayoutInflater.from(context),
-                    parent,
-                    false
-                ).apply {
-                    if (isAnimeMedia) {
-                        val watchOrderImage = media.banner ?: media.cover
-                        val newsImage = media.relations?.firstOrNull { it.cover != null && it.cover != media.cover }?.cover
-                            ?: media.characters?.firstOrNull()?.image
-                            ?: media.relations?.firstOrNull { it.banner != null && it.banner != media.banner }?.banner
-                            ?: media.cover?.takeIf { it != watchOrderImage }
-                            ?: media.banner
-                            ?: media.cover
-
-                        mediaInfoPrequel.visibility = View.VISIBLE
-                        mediaInfoPrequelTitle.text = getString(R.string.watch_order)
-                        mediaInfoPrequelImage.loadImage(watchOrderImage)
-                        mediaInfoPrequel.setSafeOnClickListener {
-                            if (!isAdded || context == null) return@setSafeOnClickListener
-                            if (childFragmentManager.findFragmentByTag("watch_order") == null) {
-                                MediaContentBottomSheet.newWatchOrderInstance(media)
-                                    .show(childFragmentManager, "watch_order")
-                            }
-                        }
-
-                        mediaInfoSequel.visibility = View.VISIBLE
-                        mediaInfoSequelTitle.text = getString(R.string.news)
-                        mediaInfoSequelImage.loadImage(newsImage)
-                        mediaInfoSequel.setSafeOnClickListener {
-                            if (!isAdded || context == null) return@setSafeOnClickListener
-                            if (childFragmentManager.findFragmentByTag("news") == null) {
-                                MediaContentBottomSheet.newNewsInstance(media)
-                                    .show(childFragmentManager, "news")
-                            }
-                        }
-                    } else {
-                        val newsImage = media.banner ?: media.cover
-                        mediaInfoPrequel.visibility = View.VISIBLE
-                        mediaInfoPrequelTitle.text = getString(R.string.news)
-                        mediaInfoPrequelImage.loadImage(newsImage)
-                        mediaInfoPrequel.setSafeOnClickListener {
-                            if (!isAdded || context == null) return@setSafeOnClickListener
-                            if (childFragmentManager.findFragmentByTag("news") == null) {
-                                MediaContentBottomSheet.newNewsInstance(media)
-                                    .show(childFragmentManager, "news")
-                            }
-                        }
-                    }
-
-                    root.tag = "dynamic_view"
-                    parent.addView(root)
-                }
-
-                if (!media.review.isNullOrEmpty()) {
-                    ItemTitleRecyclerBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    ).apply {
-                        val adapter = GroupieAdapter()
-                        media.review!!.forEach { adapter.add(ReviewAdapter(it)) }
-                        itemTitle.setText(R.string.reviews)
-                        itemRecycler.adapter = adapter
-                        itemRecycler.layoutManager = LinearLayoutManager(requireContext())
-                        itemMore.visibility = View.VISIBLE
-                        itemMore.setSafeOnClickListener {
-                            startActivity(
-                                Intent(requireContext(), ReviewActivity::class.java)
-                                    .putExtra("mediaId", media.id)
-                            )
-                        }
-                        root.tag = "dynamic_view"
-                        parent.addView(root)
-                    }
-                }
-
-                if (!media.relations.isNullOrEmpty()) {
-                    ItemTitleRecyclerBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    ).apply {
-                        itemRecycler.adapter =
-                            MediaAdaptor(0, media.relations!!, requireActivity())
-                        itemRecycler.layoutManager = LinearLayoutManager(
-                            requireContext(),
-                            LinearLayoutManager.HORIZONTAL,
-                            false
-                        )
-                        root.tag = "dynamic_view"
-                        parent.addView(root)
-                    }
-                }
-                if (!media.characters.isNullOrEmpty()) {
-                    ItemTitleRecyclerBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    ).apply {
-                        itemTitle.setText(R.string.characters)
-                        itemRecycler.adapter =
-                            CharacterAdapter(media.characters!!)
-                        itemRecycler.layoutManager = LinearLayoutManager(
-                            requireContext(),
-                            LinearLayoutManager.HORIZONTAL,
-                            false
-                        )
-                        root.tag = "dynamic_view"
-                        parent.addView(root)
-                    }
-                }
-                if (!media.staff.isNullOrEmpty()) {
-                    ItemTitleRecyclerBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    ).apply {
-                        itemTitle.setText(R.string.staff)
-                        itemRecycler.adapter =
-                            AuthorAdapter(media.staff!!)
-                        itemRecycler.layoutManager = LinearLayoutManager(
-                            requireContext(),
-                            LinearLayoutManager.HORIZONTAL,
-                            false
-                        )
-                        root.tag = "dynamic_view"
-                        parent.addView(root)
-                    }
-                }
-
-                if (!media.recommendations.isNullOrEmpty()) {
-                    ItemTitleRecyclerBinding.inflate(
-                        LayoutInflater.from(context),
-                        parent,
-                        false
-                    ).apply {
-                        itemTitle.setText(R.string.recommended)
-                        itemRecycler.adapter =
-                            MediaAdaptor(0, media.recommendations!!, requireActivity())
-                        itemRecycler.layoutManager = LinearLayoutManager(
-                            requireContext(),
-                            LinearLayoutManager.HORIZONTAL,
-                            false
-                        )
-                        root.tag = "dynamic_view"
-                        parent.addView(root)
-                    }
-                }
-
                 if (!entrancePlayed) {
                     entrancePlayed = true
                     InfoEntranceAnimator.play(parent)
+                }
+                pendingSections = viewScope.launch {
+                    awaitFrame()
+                    bindGenresAndTags()
+                    awaitFrame()
+                    bindLinksAndRelatedTitles()
+                    awaitFrame()
+                    bindLowerShelves()
                 }
             }
         }
