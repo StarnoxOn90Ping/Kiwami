@@ -1,6 +1,18 @@
 <resources>
     <string name="media_rankings">Rankings</string>
-    <string name="media_vote_up">Upvote review</string>
-    <string name="media_vote_down">Downvote review</string>
+    <string name="media_vote_up">Upvote</string>
+    <string name="media_vote_down">Downvote</string>
     <string name="media_speak">Read synopsis aloud</string>
+    <string name="media_comments_offline">Comments are unavailable offline</string>
+    <string name="media_comments_failed">Could not update comments</string>
+    <string name="media_comments_empty">No comments yet</string>
+    <string name="media_more_replies">Show more replies</string>
+    <string name="media_replies">Replies (%1$d)</string>
+    <string name="media_send">Send</string>
+    <string name="media_banned">You are banned from commenting</string>
+    <string name="media_too_long">Comments can contain up to 300 characters</string>
+    <string name="media_comment_rules">Commenting Rules</string>
+    <string name="media_understand">I understand</string>
+    <string name="media_optional_tag">Tag an episode or chapter (optional)</string>
+    <string name="media_no_tag">No tag</string>
 </resources>

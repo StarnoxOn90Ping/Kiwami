@@ -28,7 +28,6 @@ import nox.kiwami.MainActivity
 import nox.kiwami.R
 import nox.kiwami.Refresh
 import nox.kiwami.connections.anilist.Anilist
-import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.connections.links.LinkActions
 import nox.kiwami.connections.links.TrackerListFragment
 import nox.kiwami.connections.links.LinkStateHolder
@@ -587,7 +586,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         if (viewPager.currentItem != selected) viewPager.post {
             viewPager.setCurrentItem(selected, false)
         }
-        binding.commentInputLayout.isVisible = selected == 2 && CommentsAPI.commentsEnabled
 
         if (selected == 2 && (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 1)) {
             selected = 1
@@ -600,7 +598,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                         viewPager.offscreenPageLimit = 1
                     }
                     selected = newIndex
-                    binding.commentInputLayout.isVisible = selected == 2 && CommentsAPI.commentsEnabled
                     viewPager.switchTabSmoothly(selected)
                     val sel = model.loadSelected(media, isDownload)
                     sel.window = selected
@@ -692,7 +689,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         binding.mediaViewPager.isVisible = !hasExtFragment
         binding.mediaCover.isVisible = !hasExtFragment
         binding.mediaClose.isVisible = !hasExtFragment
-        binding.commentInputLayout.isVisible = !hasExtFragment && selected == 2 && CommentsAPI.commentsEnabled
         if (::navBar.isInitialized) {
             navBar.isVisible = !hasExtFragment
         }
@@ -701,7 +697,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     fun leaveCommentsTab() {
         if (!::navBar.isInitialized) return
         selected = 1
-        binding.commentInputLayout.isVisible = false
         binding.mediaViewPager.switchTabSmoothly(1)
     }
 
