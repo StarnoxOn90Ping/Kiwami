@@ -258,13 +258,27 @@ class MainActivity : AppCompatActivity() {
             val pages = ViewPagerAdapter(supportFragmentManager, lifecycle, offlineMode)
             mainViewPager.adapter = pages
             mainViewPager.setPageTransformer(ZoomOutPageTransformer())
+            var visited = if (offlineMode) 0 else 1 shl selectedOption
+            val retainTabs = getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == false
             navbar.onTabSelected = { index ->
                 selectedOption = index
                 mainViewPager.setCurrentItem(index, false)
+                visited = visited or (1 shl index)
+                if (retainTabs && visited == 7 && mainViewPager.offscreenPageLimit < 2) {
+                    mainViewPager.post {
+                        if (!offlineMode && mainViewPager.adapter === pages && visited == 7) {
+                            mainViewPager.offscreenPageLimit = 2
+                        }
+                    }
+                }
             }
             mainViewPager.setCurrentItem(if (offlineMode) 0 else selectedOption, false)
             OfflinePill(this, binding.includedNavbar, offlineMode) { disconnected ->
                 offlineMode = disconnected
+                if (disconnected) {
+                    visited = 0
+                    mainViewPager.offscreenPageLimit = androidx.viewpager2.widget.ViewPager2.OFFSCREEN_PAGE_LIMIT_DEFAULT
+                }
                 pages.setDisconnected(disconnected)
                 mainViewPager.setCurrentItem(if (disconnected) 0 else selectedOption, false)
                 if (!disconnected) {
