@@ -15,8 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -63,9 +64,8 @@ internal fun CardImage(view: ImageView, modifier: Modifier) {
 internal fun Rating(info: CardInfo, hero: Boolean = false) {
     val shape = RoundedCornerShape(if (hero) 16.dp else 9.dp)
     val colors = Kiwami.colors
-    val dark = colors.surface.luminance() < colors.onSurface.luminance()
-    val ink = if (dark) colors.onSurface else colors.surface
-    val shade = if (dark) colors.surface else colors.onSurface
+    val ink = colorResource(android.R.color.white)
+    val shade = colorResource(android.R.color.black)
     val edge = if (info.personal) colors.tertiary else ink.copy(alpha = if (hero) .25f else .12f)
     Row(
         Modifier.background(shade.copy(alpha = if (hero) .4f else .6f), shape)
@@ -84,7 +84,7 @@ internal fun Rating(info: CardInfo, hero: Boolean = false) {
 private fun Poster(info: CardInfo, cover: ImageView, large: Boolean) {
     val shape = RoundedCornerShape(16.dp)
     Box(Modifier.size(if (large) 108.dp else 102.dp, if (large) 160.dp else 154.dp)) {
-        CardImage(cover, Modifier.matchParentSize().shadow(4.dp, shape).clip(shape).background(Kiwami.colors.card))
+        CardImage(cover, Modifier.matchParentSize().shadow(4.dp, shape).background(Kiwami.colors.card))
         if (!info.loading) {
             if (info.score.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { Rating(info) }
             if (info.ongoing) {
@@ -118,7 +118,8 @@ internal fun CompactCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
                             fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Text(info.title, style = Kiwami.typography.body, color = ink, maxLines = 2, fontSize = 14.sp, lineHeight = 19.sp,
+                Text(info.title, style = Kiwami.typography.body.copy(platformStyle = PlatformTextStyle(includeFontPadding = true)), color = ink, maxLines = 2, fontSize = with(LocalDensity.current) { 14.dp.toSp() },
+                    lineHeight = with(LocalDensity.current) { 17.dp.toSp() },
                     overflow = TextOverflow.Ellipsis)
                 if (info.showProgress) CardProgress(info.progress, info.style)
             }
@@ -151,7 +152,7 @@ internal fun LargeCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
                     KiwamiSkeleton(null, Modifier.fillMaxWidth().height(14.dp))
                 } else {
                     Text(info.title, color = Kiwami.colors.onSurface, fontFamily = cardBold,
-                        fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        fontSize = with(LocalDensity.current) { 14.dp.toSp() }, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(info.totals, color = Kiwami.colors.onSurfaceVariant, fontSize = 14.sp)
                 }
             }

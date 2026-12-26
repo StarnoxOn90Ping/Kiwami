@@ -14,6 +14,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nox.kiwami.R
@@ -33,12 +39,18 @@ internal fun CardProgress(n: EpisodeNumbers, style: Int) {
             val count = n.total ?: ((n.aired ?: n.watched ?: 0) + 3)
             val segments = style == 3 && count in 1..30
             ProgressTrack(n, if (segments) count else 0)
-            val left = if (segments) "$watched " + stringResource(R.string.numbers_of_total, total)
-                else "$watched / " + (aired ?: total)
+            val rest = if (segments) " " + stringResource(R.string.numbers_of_total, total)
+                else " / " + (aired ?: total)
+            val left = buildAnnotatedString {
+                withStyle(SpanStyle(color = ink, fontWeight = FontWeight.Bold)) { append(watched) }
+                append(rest)
+            }
+            val caption = TextStyle(color = muted, fontSize = 10.5.sp,
+                platformStyle = PlatformTextStyle(includeFontPadding = false))
             val right = if (segments) aired else if (aired != null) stringResource(R.string.numbers_total_count, total) else null
-            Row(Modifier.fillMaxWidth().padding(top = 3.dp), Arrangement.SpaceBetween) {
-                Text(left, color = ink, fontSize = 10.sp, maxLines = 1)
-                if (right != null) Text(right, color = muted, fontSize = 10.sp, maxLines = 1)
+            Row(Modifier.fillMaxWidth().padding(top = 5.dp)) {
+                Text(left, Modifier.weight(1f), style = caption, maxLines = 1)
+                if (right != null) Text(right, style = caption, maxLines = 1)
             }
         }
         2 -> Row(Modifier.fillMaxWidth().padding(top = 5.dp), Arrangement.spacedBy(5.dp)) {
@@ -79,8 +91,8 @@ internal fun CardProgress(n: EpisodeNumbers, style: Int) {
             }
         }
         else -> Row {
-            Text(watched, color = accent, fontSize = 14.sp)
-            Text(" | " + (n.aired?.let { "$it | " } ?: "") + (n.total ?: "~"), color = muted, fontSize = 14.sp)
+            Text(watched, color = accent, fontSize = with(LocalDensity.current) { 14.dp.toSp() })
+            Text(" | " + (n.aired?.let { "$it | " } ?: "") + (n.total ?: "~"), color = muted, fontSize = with(LocalDensity.current) { 14.dp.toSp() })
         }
     }
 }
@@ -93,11 +105,11 @@ private fun ProgressTrack(n: EpisodeNumbers, count: Int) {
         val watched = (n.watched ?: 0).coerceAtLeast(0)
         val aired = (n.aired ?: 0).coerceAtLeast(0)
         val reach = maxOf(watched, aired)
-        val radius = CornerRadius(2.dp.toPx())
+        val radius = CornerRadius(if (count == 0) size.height / 2 else 2.dp.toPx().toInt().toFloat())
         if (count > 0) {
-            val gap = 2.dp.toPx()
+            val gap = 2.dp.toPx().toInt().toFloat()
             val w = ((size.width - gap * (count - 1)) / count).coerceAtLeast(0f)
-            val stroke = Stroke(1.dp.toPx())
+            val stroke = Stroke(1.dp.toPx().toInt().coerceAtLeast(1).toFloat())
             repeat(count) { i ->
                 val start = Offset(i * (w + gap), 0f)
                 val cell = Size(w, size.height)
@@ -105,7 +117,9 @@ private fun ProgressTrack(n: EpisodeNumbers, count: Int) {
                     drawRoundRect(if (i < watched) accent else ink.copy(alpha = .3f), start, cell, radius)
                 } else {
                     val fade = if (n.total == null) (.9f - (i - reach) * .28f).coerceAtLeast(.1f) else 1f
-                    drawRoundRect(ink.copy(alpha = .3f * fade), start, cell, radius, style = stroke)
+                    val inset = stroke.width / 2
+                    drawRoundRect(ink.copy(alpha = .3f * fade), start + Offset(inset, inset),
+                        Size((w - stroke.width).coerceAtLeast(0f), size.height - stroke.width), radius, style = stroke)
                 }
             }
         } else {

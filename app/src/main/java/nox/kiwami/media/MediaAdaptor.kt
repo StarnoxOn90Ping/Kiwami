@@ -28,7 +28,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade
 import com.flaviofaria.kenburnsview.KenBurnsView
 import com.flaviofaria.kenburnsview.RandomTransitionGenerator
 import java.io.File
@@ -46,7 +45,6 @@ import nox.kiwami.home.syncBannerPlayback
 import nox.kiwami.loadBannerImage
 import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.media.images.PinnedImages
-import nox.kiwami.setAnimation
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.ui.theme.KiwamiTheme
@@ -102,7 +100,7 @@ class MediaAdaptor(
                 return@SafeClickListener
             }
             if (kind >= 2) adapter.clicked(pos, null)
-            else adapter.clicked(pos, cover, resizeBitmap(getBitmapFromImageView(cover), 100))
+            else adapter.openCard(selected, cover)
         }
         private val edit = SafeClickListener {
             (bindingAdapter as? MediaAdaptor)?.longClicked(bindingAdapterPosition)
@@ -169,32 +167,33 @@ class MediaAdaptor(
         }
         holder.boundCover = url
         if (url.isNullOrBlank()) return
-        holder.coverJob = activity.lifecycleScope.launch {
-            val model = withContext(Dispatchers.IO) {
-                try {
-                    coverModel(url)
-                } catch (error: Exception) {
-                    nox.kiwami.util.Logger.log(error)
-                    null
-                }
-            } ?: return@launch
-            if (!activity.isDestroyed) {
-                val density = target.resources.displayMetrics.density
-                val width = when (holder.kind) {
-                    0 -> 102
-                    1 -> 108
-                    else -> 88
-                }
-                val height = when (holder.kind) {
-                    0 -> 154
-                    1 -> 160
-                    else -> 128
-                }
-                Glide.with(activity).load(model)
-                    .override((width * density).roundToInt(), (height * density).roundToInt())
-                    .centerCrop().transition(withCrossFade()).into(target)
+        holder.coverJob = activity.lifecycleScope.launch { loadCover(target, url, holder.kind) }
+    }
+
+    internal suspend fun loadCover(target: ImageView, url: String, kind: Int = 0) {
+        val model = withContext(Dispatchers.IO) {
+            try {
+                coverModel(url)
+            } catch (error: Exception) {
+                nox.kiwami.util.Logger.log(error)
+                null
             }
+        } ?: return
+        if (activity.isDestroyed) return
+        val density = target.resources.displayMetrics.density
+        val width = when (kind) {
+            0 -> 102
+            1 -> 108
+            else -> 88
         }
+        val height = when (kind) {
+            0 -> 154
+            1 -> 160
+            else -> 128
+        }
+        Glide.with(activity).load(model)
+            .override((width * density).roundToInt(), (height * density).roundToInt())
+            .centerCrop().dontAnimate().into(target)
     }
 
     override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
@@ -228,36 +227,8 @@ class MediaAdaptor(
         val tile = holder as TileHolder
         val media = mediaAt(position) ?: return
         bindCover(tile, media.takeIf { it.id >= 0 }?.cover)
-        val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters
-        val aired = media.anime?.nextAiringEpisode
-        val units = when {
-            media.anime != null -> if (total == 1) episodeSingular else episodePlural
-            media.manga != null -> if (total == 1) chapterSingular else chapterPlural
-            else -> ""
-        }
-        val totals = if (units.isEmpty()) "" else (aired?.let { "$it / " } ?: "") + (total ?: "??") + " " + units
-        val personal = onPick == null && media.userScore != 0
-        val score = if (personal) media.userScore else media.meanScore ?: 0
-        val showProgress = type == 0 && !fav
-        tile.card = CardInfo(
-            title = media.userPreferredName,
-            score = if (onPick == null) (score / 10.0).toString() else media.meanScore?.let { "$it%" }.orEmpty(),
-            personal = personal,
-            ongoing = media.status == releasingText,
-            dotPosition = PrefManager.getVal(PrefName.AiringDotPosition),
-            relation = media.relation,
-            progress = EpisodeNumbers(media.userProgress, aired, total, media.manga != null),
-            style = if (showProgress) PrefManager.getVal<Int>(PrefName.EpisodeNumbersStyle) else 0,
-            totals = totals,
-            banner = media.banner ?: media.cover,
-            loading = media.id < 0,
-            editable = !isOtherUser && onPick == null,
-            showProgress = showProgress
-        )
-        if (type < 2) {
-            setAnimation(activity, tile.itemView)
-            return
-        }
+        tile.card = cardInfo(media)
+        if (type < 2) return
         val banner = requireNotNull(tile.banner)
         val still = requireNotNull(tile.still)
         val animate = PrefManager.getVal<Boolean>(PrefName.BannerAnimations) && ValueAnimator.areAnimatorsEnabled()
@@ -291,6 +262,36 @@ class MediaAdaptor(
                 }
             }
         }
+    }
+
+    internal fun cardInfo(media: Media): CardInfo {
+        val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters
+        val aired = media.anime?.nextAiringEpisode
+        val units = when {
+            type == 0 -> ""
+            media.anime != null -> if (total == 1) episodeSingular else episodePlural
+            media.manga != null -> if (total == 1) chapterSingular else chapterPlural
+            else -> ""
+        }
+        val totals = if (units.isEmpty()) "" else (aired?.let { "$it / " } ?: "") + (total ?: "??") + " " + units
+        val personal = onPick == null && media.userScore != 0
+        val score = if (personal) media.userScore else media.meanScore ?: 0
+        val showProgress = type == 0 && !fav
+        return CardInfo(
+            title = media.userPreferredName,
+            score = if (onPick == null) (score / 10.0).toString() else media.meanScore?.let { "$it%" }.orEmpty(),
+            personal = personal,
+            ongoing = media.status == releasingText,
+            dotPosition = PrefManager.getVal(PrefName.AiringDotPosition),
+            relation = media.relation,
+            progress = EpisodeNumbers(media.userProgress, aired, total, media.manga != null),
+            style = if (showProgress) PrefManager.getVal<Int>(PrefName.EpisodeNumbersStyle) else 0,
+            totals = totals,
+            banner = media.banner ?: media.cover,
+            loading = media.id < 0,
+            editable = !isOtherUser && onPick == null,
+            showProgress = showProgress
+        )
     }
 
     private fun bindHeroBanner(media: Media, target: ImageView) {
@@ -344,42 +345,45 @@ class MediaAdaptor(
     }
 
     fun clicked(position: Int, itemCompactImage: ImageView?, bitmap: Bitmap? = null) {
-        if (position in 0 until itemCount) {
-            val media = mediaAt(position) ?: return
-            if (media.id < 0) return
-            if (bitmap != null) MediaSingleton.bitmap = bitmap
-            ContextCompat.startActivity(
-                activity,
-                Intent(activity, MediaDetailsActivity::class.java).putExtra(
-                    "media",
-                    media as Serializable
-                ),
-                if (itemCompactImage != null) {
-                    ActivityOptionsCompat.makeSceneTransitionAnimation(
-                        activity,
-                        itemCompactImage,
-                        ViewCompat.getTransitionName(itemCompactImage)!!
-                    ).toBundle()
-                } else {
-                    null
-                }
-            )
-        }
+        openMedia(mediaAt(position) ?: return, itemCompactImage, bitmap)
     }
 
+    internal fun openCard(media: Media, cover: ImageView) {
+        val thumbnail = if (PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) {
+            resizeBitmap(getBitmapFromImageView(cover), 100)
+        } else null
+        openMedia(media, cover, thumbnail)
+    }
 
-    fun longClicked(position: Int): Boolean {
-        if (isOtherUser || onPick != null) return false
-        if (position in 0 until itemCount) {
-            val media = mediaAt(position) ?: return false
-            if (media.id < 0) return false
-            if (activity.supportFragmentManager.findFragmentByTag("list") == null) {
-                MediaListDialogSmallFragment.newInstance(media)
-                    .show(activity.supportFragmentManager, "list")
-                return true
+    private fun openMedia(media: Media, itemCompactImage: ImageView?, bitmap: Bitmap?) {
+        if (media.id < 0) return
+        if (bitmap != null) MediaSingleton.bitmap = bitmap
+        ContextCompat.startActivity(
+            activity,
+            Intent(activity, MediaDetailsActivity::class.java).putExtra(
+                "media",
+                media as Serializable
+            ),
+            if (itemCompactImage != null) {
+                ActivityOptionsCompat.makeSceneTransitionAnimation(
+                    activity,
+                    itemCompactImage,
+                    ViewCompat.getTransitionName(itemCompactImage)!!
+                ).toBundle()
+            } else {
+                null
             }
-        }
-        return false
+        )
+    }
+
+    fun longClicked(position: Int): Boolean = mediaAt(position)?.let { editCard(it) } ?: false
+
+    internal fun editCard(media: Media): Boolean {
+        if (isOtherUser || onPick != null || media.id < 0) return false
+        val manager = activity.supportFragmentManager
+        if (manager.isStateSaved || manager.findFragmentByTag("list") != null) return false
+        MediaListDialogSmallFragment.newInstance(media).show(manager, "list")
+        return true
     }
 
     fun getBitmapFromImageView(imageView: ImageView): Bitmap? {
