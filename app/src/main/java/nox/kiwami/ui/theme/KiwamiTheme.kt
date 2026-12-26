@@ -23,6 +23,8 @@ data class KiwamiColors(
     val primary: Color,
     val secondary: Color,
     val tertiary: Color,
+    val error: Color,
+    val onError: Color,
     val onPrimary: Color,
     val outline: Color
 ) {
@@ -42,6 +44,8 @@ private fun resolveColors(host: Context): KiwamiColors {
         primary = color(AppCompatR.attr.colorPrimary),
         secondary = color(MaterialR.attr.colorSecondary),
         tertiary = color(MaterialR.attr.colorTertiary),
+        error = color(AppCompatR.attr.colorError),
+        onError = color(MaterialR.attr.colorOnError),
         onPrimary = color(MaterialR.attr.colorOnPrimary),
         outline = color(MaterialR.attr.colorOutline)
     )

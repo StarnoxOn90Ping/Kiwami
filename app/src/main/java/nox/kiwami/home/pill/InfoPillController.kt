@@ -1,15 +1,10 @@
 package nox.kiwami.home.pill
 
 import android.content.Intent
-import android.view.Gravity
-import android.view.HapticFeedbackConstants
-import android.view.View
-import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
@@ -18,7 +13,6 @@ import nox.kiwami.calendar.CalendarPrefs
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
-import nox.kiwami.databinding.FragmentHomeBinding
 import nox.kiwami.home.pill.InfoPillStore.AiringItem
 import nox.kiwami.isOnline
 import nox.kiwami.media.Media
@@ -31,20 +25,15 @@ import java.io.Serializable
 import java.util.Calendar
 
 class InfoPillController(
-    private val b: FragmentHomeBinding,
+    private val ctx: Context,
     private val owner: LifecycleOwner,
     private val model: AnilistHomeViewModel
 ) {
 
-    private val ctx = b.root.context
-    private val d = ctx.resources.displayMetrics.density
-    private val pill = InfoPillView(ctx)
-    private val cat = SleepyCatView(ctx)
-
-    private val host = FrameLayout(ctx).apply {
-        clipChildren = false
-        clipToPadding = false
-    }
+    enum class Action { CALENDAR, DICE }
+    data class Page(val text: String, val index: Int, val count: Int, val action: Action?, val suffix: String)
+    var page by mutableStateOf<Page?>(null)
+        private set
 
     private sealed interface Card {
         val key: String
@@ -65,45 +54,9 @@ class InfoPillController(
     private var lastLuckyId = -1
 
     private var released = false
-    private var shownOnce = false
-    private var bannerExtra = 0
     private var ticks = 0
 
-    private val tickRunnable = object : Runnable {
-        override fun run() {
-            if (released) return
-            tick()
-            pill.postDelayed(this, 1000L)
-        }
-    }
-
     fun start() {
-        val parent = b.homeTopContainer
-        val at = parent.indexOfChild(b.homeListContainer) + 1
-        host.visibility = View.GONE
-        host.addView(pill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        host.addView(
-            cat,
-            FrameLayout.LayoutParams(dp(CAT_W_DP), dp(CAT_H_DP), Gravity.TOP or Gravity.END).apply {
-                topMargin = -(dp(CAT_H_DP) - dp(2))
-                marginEnd = dp(10)
-            }
-        )
-        parent.addView(
-            host, at,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(PILL_HEIGHT_DP)).apply {
-                marginStart = dp(32)
-                marginEnd = dp(32)
-                topMargin = 0
-                bottomMargin = dp(16)
-            }
-        )
-        pill.onTap = { cat.nudge(); next() }
-        pill.onAction = { runAction() }
-        pill.onSwipe = { forward -> cat.nudge(); if (forward) next() else previous() }
-        pill.onResized = { if (!released) rebuild() }
-        b.homeListContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> pill.post { alignGap() } }
-
         cachedAiring = InfoPillStore.loadAiring()?.items ?: emptyList()
         planned = InfoPillStore.loadPlanned()
 
@@ -112,16 +65,10 @@ class InfoPillController(
         model.getMangaPlanned().observe(owner) { onPlannedChanged(); rebuild() }
 
         rebuild()
-        pill.postDelayed(tickRunnable, 1000L)
     }
 
     fun release() {
         released = true
-        pill.removeCallbacks(tickRunnable)
-        pill.onTap = null
-        pill.onAction = null
-        pill.onSwipe = null
-        pill.onResized = null
     }
 
     fun onReturn() {
@@ -129,8 +76,6 @@ class InfoPillController(
         maybeRefreshAiring()
         rebuild()
     }
-
-    private fun dp(v: Int) = (v * d).toInt()
 
     private fun updatedSec(m: Media): Long {
         val v = m.userUpdatedAt ?: 0L
@@ -247,74 +192,29 @@ class InfoPillController(
         val previousKey = cards.getOrNull(index)?.key
         cards = buildCards()
         index = cards.indexOfFirst { it.key == previousKey }.takeIf { it >= 0 } ?: 0
-        val cardChanged = cards.getOrNull(index)?.key != previousKey
-        applyVisibility()
-        val card = cards.getOrNull(index) ?: return
-        pill.setPages(cards.size, index, animate = false)
-        syncAction()
-        val text = render(card)
-        pill.setReadableText(text)
-        if (cardChanged) pill.showText(text, animate = shownOnce && host.isVisible) else pill.updateText(text)
+        publish()
     }
 
-    private fun applyVisibility() {
-        val shouldShow = cards.isNotEmpty() && b.homeAnimeList.isVisible
-        if (shouldShow == host.isVisible) return
-        if (shouldShow) {
-            val card = cards.getOrNull(index)
-            if (card != null) pill.showText(render(card), animate = false)
-            host.visibility = View.VISIBLE
-            setBannerExtra(bannerNeeded())
-            if (!shownOnce) {
-                shownOnce = true
-                host.alpha = 0f
-                host.translationY = 8f * d
-                host.animate().alpha(1f).translationY(0f).setStartDelay(260).setDuration(380)
-                    .setInterpolator(DecelerateInterpolator()).start()
+    private fun publish() {
+        val card = cards.getOrNull(index)
+        page = if (card == null) null else {
+            val action = when (card) {
+                is Card.UpNext -> Action.CALENDAR
+                Card.Lucky -> Action.DICE
+                else -> null
             }
-        } else {
-            host.visibility = View.GONE
-            setBannerExtra(0)
+            val suffix = if (card is Card.UpNext) {
+                val left = card.item.airingAtSec - System.currentTimeMillis() / 1000
+                ctx.getString(R.string.pill_up_next_suffix, card.item.episode, countdown(left))
+            } else ""
+            Page(render(card).toString(), index, cards.size, action, suffix)
         }
-    }
-
-    private fun alignGap() {
-        if (released) return
-        val list = b.homeListContainer
-        if (list.height <= 0) return
-        val lowest = maxOf(b.homeAnimeList.bottom, b.homeMangaList.bottom)
-        val wanted = dp(GAP_DP) - (list.height - lowest)
-        val lp = host.layoutParams as LinearLayout.LayoutParams
-        if (lp.topMargin == wanted) return
-        lp.topMargin = wanted
-        host.layoutParams = lp
-        if (host.isVisible) setBannerExtra(bannerNeeded())
-    }
-
-    private fun bannerNeeded(): Int {
-        val lp = host.layoutParams as LinearLayout.LayoutParams
-        return lp.height + lp.topMargin + lp.bottomMargin
-    }
-
-    private fun setBannerExtra(extra: Int) {
-        val delta = extra - bannerExtra
-        if (delta == 0) return
-        bannerExtra = extra
-        b.homeUserBg.updateLayoutParams { height += delta }
-        b.homeUserBgNoKen.updateLayoutParams { height += delta }
     }
 
     private fun render(card: Card): CharSequence {
         val r = ctx.resources
         return when (card) {
-            is Card.UpNext -> {
-                val left = card.item.airingAtSec - System.currentTimeMillis() / 1000
-                pill.fitTitle(
-                    card.item.name,
-                    ctx.getString(R.string.pill_up_next_suffix, card.item.episode, countdown(left))
-                )
-            }
-
+            is Card.UpNext -> card.item.name
             is Card.AiringToday -> when {
                 card.aired == 0 -> r.getQuantityString(R.plurals.pill_airing_today, card.total, card.total)
                 card.aired >= card.total -> r.getQuantityString(R.plurals.pill_airing_today_done, card.total, card.total)
@@ -360,45 +260,23 @@ class InfoPillController(
         }
     }
 
-    private fun tick() {
-        if (!pill.isAttachedToWindow || pill.windowVisibility != View.VISIBLE) return
+    fun tick() {
+        if (released) return
         ticks++
         val card = cards.getOrNull(index)
-
-        if (!host.isVisible) {
-            if (cards.isNotEmpty()) applyVisibility() else if (ticks % 5 == 0) rebuild()
-            return
+        if (ticks % 30 == 0 || (card == null && ticks % 5 == 0)) rebuild()
+        else if (card is Card.UpNext) {
+            if (card.item.airingAtSec <= System.currentTimeMillis() / 1000) rebuild() else publish()
         }
-
-        if (card is Card.UpNext) {
-            val nowSec = System.currentTimeMillis() / 1000
-            if (card.item.airingAtSec <= nowSec) rebuild()
-            else pill.updateText(render(card))
-        }
-        if (ticks % 30 == 0) rebuild()
     }
 
-    private fun next() {
+    fun move(forward: Boolean) {
         if (cards.size < 2) return
-        index = (index + 1) % cards.size
-        pill.setPages(cards.size, index, animate = true)
-        syncAction()
-        val text = render(cards[index])
-        pill.setReadableText(text)
-        pill.showText(text, animate = true, forward = true)
+        index = (index + (if (forward) 1 else cards.size - 1)) % cards.size
+        publish()
     }
 
-    private fun previous() {
-        if (cards.size < 2) return
-        index = (index - 1 + cards.size) % cards.size
-        pill.setPages(cards.size, index, animate = true)
-        syncAction()
-        val text = render(cards[index])
-        pill.setReadableText(text)
-        pill.showText(text, animate = true, forward = false)
-    }
-
-    private fun runAction() {
+    fun runAction() {
         when (cards.getOrNull(index)) {
             is Card.UpNext -> ctx.startActivity(
                 Intent(ctx, AiringCalendarActivity::class.java)
@@ -407,16 +285,6 @@ class InfoPillController(
             Card.Lucky -> pickRandom()
             else -> Unit
         }
-    }
-
-    private fun syncAction() {
-        pill.setAction(
-            when (cards.getOrNull(index)) {
-                is Card.UpNext -> InfoPillView.Action.CALENDAR
-                Card.Lucky -> InfoPillView.Action.DICE
-                else -> null
-            }
-        )
     }
 
     private fun pickRandom() {
@@ -429,17 +297,12 @@ class InfoPillController(
         val choices = if (pool.size > 1) pool.filter { it.id != lastLuckyId } else pool
         val media = choices.random()
         lastLuckyId = media.id
-        pill.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         ctx.startActivity(
             Intent(ctx, MediaDetailsActivity::class.java).putExtra("media", media as Serializable)
         )
     }
 
     private companion object {
-        const val PILL_HEIGHT_DP = 24
-        const val CAT_W_DP = 56
-        const val CAT_H_DP = 32
-        const val GAP_DP = 16
         const val SOON_SECONDS = 3 * 3600L
         const val AIRING_REFRESH_MS = 30 * 60_000L
     }

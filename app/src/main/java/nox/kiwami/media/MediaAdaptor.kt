@@ -149,7 +149,7 @@ class MediaAdaptor(
         return TileHolder(root, root, viewType)
     }
 
-    private fun coverModel(url: String): Any {
+    internal fun coverModel(url: String): Any {
         CustomMediaImages.overrideFor(url)?.let { return it }
         if (!url.startsWith("http") && !url.startsWith("content://")) return File(url)
         val source = PrefManager.getVal<String>(PrefName.ImageUrl).ifEmpty { url }
@@ -353,6 +353,13 @@ class MediaAdaptor(
             resizeBitmap(getBitmapFromImageView(cover), 100)
         } else null
         openMedia(media, cover, thumbnail)
+    }
+
+    internal fun openBitmapCard(media: Media, image: Bitmap?) {
+        val thumbnail = if (PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) {
+            resizeBitmap(image, 100)
+        } else null
+        openMedia(media, null, thumbnail)
     }
 
     private fun openMedia(media: Media, itemCompactImage: ImageView?, bitmap: Bitmap?) {

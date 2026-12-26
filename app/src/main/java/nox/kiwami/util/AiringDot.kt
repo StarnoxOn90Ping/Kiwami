@@ -12,6 +12,8 @@ import android.widget.FrameLayout
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 
+internal const val LIVE_GREEN = 0xFF4ADE80.toInt()
+
 class AiringDot @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
@@ -70,7 +72,6 @@ class AiringDot @JvmOverloads constructor(
     }
 
     private companion object {
-        const val LIVE_GREEN = 0xFF4ADE80.toInt()
         const val PERIOD_MS = 1800L
         const val RIPPLE_ALPHA = 0.7f
         const val RIPPLE_GROWTH = 2.2f

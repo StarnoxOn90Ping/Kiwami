@@ -1,6 +1,5 @@
 package nox.kiwami.home.streak
 
-import android.content.Context
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -11,28 +10,21 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
-import android.util.AttributeSet
-import android.view.View
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-class FireView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null
-) : View(context, attrs) {
+internal class FirePainter(private val d: Float) {
 
     enum class Mode { ICON, EDGE, AURA }
 
-    private val d = resources.displayMetrics.density
     private var mode = Mode.ICON
     private var stage = 3
     private var intensity = ICON_INTENSITY[3]
     private var boost = 1f
     private var dim = 0f
     private var flareUntil = 0L
-    private var running = false
     private var animated = true
     private var sparksOn = true
     private var active = activeTongues(3)
@@ -48,8 +40,7 @@ class FireView @JvmOverloads constructor(
     private val rect = RectF()
     private val aura = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val shaderM = Matrix()
-    private var headroom = 36f * resources.displayMetrics.density
-    private var follow: View? = null
+    private var headroom = 36f * d
 
     private class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, var size: Float)
 
@@ -66,7 +57,6 @@ class FireView @JvmOverloads constructor(
         mode = m
         intensity = defaultIntensity()
         buildShaders()
-        invalidate()
     }
 
     fun setStage(value: Int, intensityOverride: Float? = null) {
@@ -74,7 +64,6 @@ class FireView @JvmOverloads constructor(
         active = activeTongues(stage)
         intensity = (intensityOverride ?: defaultIntensity()).coerceIn(0f, 1f)
         buildShaders()
-        invalidate()
     }
 
     private fun defaultIntensity() =
@@ -86,71 +75,29 @@ class FireView @JvmOverloads constructor(
         val filter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(sat) })
         outer.colorFilter = filter; mid.colorFilter = filter; inner.colorFilter = filter
         glow.colorFilter = filter; ember.colorFilter = filter; aura.colorFilter = filter
-        invalidate()
     }
 
     fun setBoost(value: Float) {
         boost = value.coerceIn(0.5f, 1.5f)
-        invalidate()
     }
 
     fun setAnimated(value: Boolean) {
         if (animated == value) return
         animated = value
         lastNanos = 0L
-        updateRunning()
-        invalidate()
     }
 
     fun setSparks(value: Boolean) {
         sparksOn = value
         if (!value) sparks.clear()
-        invalidate()
     }
 
     fun setHeadroom(px: Float) {
         headroom = px.coerceIn(0f, 80f * d)
-        invalidate()
-    }
-
-    fun setFollow(card: View?) {
-        follow = card
     }
 
     fun flare(durationMs: Long = 1400L) {
         flareUntil = System.currentTimeMillis() + durationMs
-        invalidate()
-    }
-
-    private fun updateRunning() {
-        val shouldRun = animated && isShown && isAttachedToWindow
-        if (shouldRun && !running) {
-            running = true
-            lastNanos = 0L
-            postInvalidateOnAnimation()
-        } else if (!shouldRun) {
-            running = false
-        }
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        updateRunning()
-    }
-
-    override fun onDetachedFromWindow() {
-        running = false
-        super.onDetachedFromWindow()
-    }
-
-    override fun onVisibilityAggregated(isVisible: Boolean) {
-        super.onVisibilityAggregated(isVisible)
-        updateRunning()
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        buildShaders()
     }
 
     private val baseY get() = height * 0.86f
@@ -206,8 +153,16 @@ class FireView @JvmOverloads constructor(
     private fun noise(t: Float, phase: Float): Float =
         (sin(t * 2.3f + phase) + 0.6f * sin(t * 3.9f + phase * 1.7f) + 0.35f * sin(t * 6.1f + phase * 0.6f)) / 1.95f
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
+    private var width = 0
+    private var height = 0
+
+    fun draw(canvas: Canvas, wPx: Int, hPx: Int) {
+        if (wPx <= 0 || hPx <= 0) return
+        if (width != wPx || height != hPx) {
+            width = wPx
+            height = hPx
+            buildShaders()
+        }
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
@@ -221,11 +176,6 @@ class FireView @JvmOverloads constructor(
         val i = (intensity * boost * (1f - 0.45f * dim) * (if (flaring) 1.18f else 1f)).coerceIn(0f, 1.2f)
         val t = time * (1f - 0.4f * dim)
 
-        if (mode == Mode.AURA && follow != null && follow?.visibility != VISIBLE) {
-            if (running) postInvalidateOnAnimation()
-            return
-        }
-
         if (mode == Mode.AURA) {
             canvas.save()
             canvas.clipRect(-4f * d, -headroom, w + 4f * d, 10f * d)
@@ -238,7 +188,6 @@ class FireView @JvmOverloads constructor(
         if (animated && sparksOn) updateSparks(canvas, w, h, dt, i)
         if (mode == Mode.AURA) canvas.restore()
 
-        if (running) postInvalidateOnAnimation()
     }
 
     private fun flame(canvas: Canvas, cx: Float, base: Float, w: Float, h: Float, t: Float, ph: Float, lean: Float, paint: Paint) {

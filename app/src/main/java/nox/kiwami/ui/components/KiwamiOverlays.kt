@@ -26,11 +26,12 @@ fun KiwamiConfirmDialog(
     confirmLabel: String,
     cancelLabel: String,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onCancel: () -> Unit = onDismiss
 ) {
     val colors = Kiwami.colors
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = onCancel,
         shape = Kiwami.shapes.card,
         containerColor = colors.surface,
         tonalElevation = Kiwami.elevation.flat,

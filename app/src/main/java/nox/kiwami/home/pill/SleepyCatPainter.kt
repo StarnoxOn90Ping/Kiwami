@@ -1,26 +1,21 @@
 package nox.kiwami.home.pill
 
-import android.animation.ValueAnimator
-import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
-import android.view.View
-import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sin
 
-class SleepyCatView(context: Context) : View(context) {
+internal class SleepyCatPainter(private val d: Float) {
 
     private enum class Mood { SLEEP, AWAKE, STARTLED, GRUMPY, SETTLE }
 
-    private val d = resources.displayMetrics.density
 
     private val cOutline = 0xFF2B2B2B.toInt()
     private val cFur = 0xFF9E9E9E.toInt()
@@ -69,19 +64,9 @@ class SleepyCatView(context: Context) : View(context) {
     private val zs = ArrayList<Long>()
     private var zLast = 0L
 
-    private var clock: ValueAnimator? = null
     private var lastFrame = 0L
 
-    init {
-        isClickable = false
-        isFocusable = false
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        // drawn above the pill, whose elevation would otherwise put its glow over the cat
-        elevation = 6f * d
-    }
-
     fun nudge() {
-        if (clock == null) return
         val now = SystemClock.uptimeMillis()
         lastNudge = now
         earFlick = 1f
@@ -108,31 +93,6 @@ class SleepyCatView(context: Context) : View(context) {
     private fun go(m: Mood, now: Long) {
         mood = m
         moodSince = now
-    }
-
-    private fun startClock() {
-        if (clock != null) return
-        if (!ValueAnimator.areAnimatorsEnabled()) return
-        if (!isAttachedToWindow || windowVisibility != VISIBLE || !isShown) return
-        lastFrame = SystemClock.uptimeMillis()
-        clock = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1000
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = LinearInterpolator()
-            addUpdateListener { frame() }
-            start()
-        }
-    }
-
-    private fun stopClock() {
-        clock?.cancel()
-        clock = null
-        mood = Mood.SLEEP
-        lid = 0f; lift = 0f; brow = 0f; mouth = 0f; earFlick = 0f
-        amp = 0.25f * d
-        zs.clear()
-        nudges.clear()
-        invalidate()
     }
 
     private fun frame() {
@@ -184,10 +144,10 @@ class SleepyCatView(context: Context) : View(context) {
             zs.add(now)
             zLast = now
         }
-        invalidate()
     }
 
-    override fun onDraw(canvas: Canvas) {
+    fun draw(canvas: Canvas, height: Float, animate: Boolean) {
+        if (animate) frame()
         val now = SystemClock.uptimeMillis()
         val g = height - 1f * d
         val breathe = sin(breath) * (1f - 0.6f * lift.coerceIn(0f, 1f))
@@ -366,26 +326,6 @@ class SleepyCatView(context: Context) : View(context) {
         c.drawCircle(cx, by - 0.9f * d, 0.9f * d, fill)
         fill.alpha = 255
         c.restore()
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        startClock()
-    }
-
-    override fun onDetachedFromWindow() {
-        stopClock()
-        super.onDetachedFromWindow()
-    }
-
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) startClock() else stopClock()
-    }
-
-    override fun onVisibilityChanged(changedView: View, visibility: Int) {
-        super.onVisibilityChanged(changedView, visibility)
-        if (visibility == VISIBLE) startClock() else stopClock()
     }
 
     private companion object {

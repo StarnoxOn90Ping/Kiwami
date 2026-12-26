@@ -2,9 +2,16 @@ package nox.kiwami.home
 
 import android.animation.ObjectAnimator
 import android.content.Intent
-import android.graphics.drawable.Animatable
-import android.view.ViewGroup
-import android.widget.ImageView
+import android.os.SystemClock
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import nox.kiwami.ui.components.KiwamiMotion
+import nox.kiwami.ui.components.rememberShimmerPhase
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -20,15 +27,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -36,17 +39,14 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.lifecycleScope
-import com.bumptech.glide.Glide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import nox.kiwami.R
-import nox.kiwami.SafeClickListener
 import nox.kiwami.bottomBarOrNull
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
 import nox.kiwami.connections.tracking.TrackerAccounts
-import nox.kiwami.databinding.FragmentHomeBinding
 import nox.kiwami.media.*
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -145,25 +145,18 @@ internal class HomeFeedState(
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun HomeFeed(
-    views: FragmentHomeBinding,
+    header: HomeHeaderState,
     feed: HomeFeedState,
     bottomInset: Int,
-    onHeaderVisible: (Boolean) -> Unit
+    refresh: () -> Unit
 ) {
     val scroll = rememberLazyListState()
-    DisposableEffect(views, scroll) {
-        views.homeRefresh.setOnChildScrollUpCallback { _, _ -> scroll.canScrollBackward }
-        onDispose { views.homeRefresh.setOnChildScrollUpCallback(null) }
-    }
+    val pulse = rememberShimmerPhase(KiwamiMotion(true, 1.33f))
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     LaunchedEffect(scroll, resumed) {
-        if (!resumed) {
-            onHeaderVisible(false)
-            return@LaunchedEffect
-        }
-        feed.refreshLayout()
-        snapshotFlow { scroll.firstVisibleItemIndex == 0 }.collect { onHeaderVisible(it) }
+        if (resumed) feed.refreshLayout()
     }
     LaunchedEffect(scroll, resumed) {
         if (!resumed) return@LaunchedEffect
@@ -179,36 +172,28 @@ internal fun HomeFeed(
         if (feed.showHidden && scroll.firstVisibleItemIndex > 1) scroll.scrollToItem(1)
     }
     val sections = feed.visible
-    LazyColumn(
-        Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
-        state = scroll,
-        contentPadding = PaddingValues(bottom = 128.dp + with(LocalDensity.current) { bottomInset.toDp() })
-    ) {
-        item(key = "profile", contentType = "profile") {
-            AndroidView(factory = {
-                val header = views.homeContainer
-                (header.parent as? ViewGroup)?.removeView(header)
-                header
-            }, modifier = Modifier.fillMaxWidth())
-        }
-        if (feed.showHidden && !feed.hidden.entries.isNullOrEmpty()) {
-            item(key = -1, contentType = "shelf") { Shelf(feed.hidden, feed) }
-        }
-        items(sections, key = { it.index }, contentType = { "shelf" }) { shelf ->
-            Shelf(shelf, feed)
-        }
-        if (feed.empty) {
-            item(key = "empty") {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AndroidView(factory = { context ->
-                        ImageView(context).apply {
-                            setImageResource(R.drawable.kiwami_icon_round)
-                            contentDescription = context.getString(R.string.app_name)
-                            setOnClickListener { (drawable as? Animatable)?.start() }
-                            (drawable as? Animatable)?.start()
-                        }
-                    }, modifier = Modifier.fillMaxWidth().height(480.dp).padding(32.dp))
-                    Text(stringResource(R.string.app_name), color = Kiwami.colors.primary, fontSize = 64.sp)
+    val visible by remember { derivedStateOf { scroll.firstVisibleItemIndex == 0 } }
+    PullToRefreshBox(isRefreshing = header.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = scroll,
+            contentPadding = PaddingValues(bottom = 128.dp + with(LocalDensity.current) { bottomInset.toDp() })
+        ) {
+            item(key = "profile", contentType = "profile") {
+                HomeHeader(header, feed.cards, resumed && visible, scroll.isScrollInProgress)
+            }
+            if (feed.showHidden && !feed.hidden.entries.isNullOrEmpty()) {
+                item(key = -1, contentType = "shelf") { Shelf(feed.hidden, feed, pulse) }
+            }
+            items(sections, key = { it.index }, contentType = { "shelf" }) { shelf ->
+                Shelf(shelf, feed, pulse)
+            }
+            if (feed.empty) {
+                item(key = "empty") {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        EmptyLogo()
+                        Text(stringResource(R.string.app_name), color = Kiwami.colors.primary, fontSize = 64.sp)
+                    }
                 }
             }
         }
@@ -216,7 +201,7 @@ internal fun HomeFeed(
 }
 
 @Composable
-private fun Shelf(shelf: HomeShelf, feed: HomeFeedState) {
+private fun Shelf(shelf: HomeShelf, feed: HomeFeedState, pulse: State<Float>?) {
     val entries = shelf.entries
     val colors = Kiwami.colors
     val scroll = rememberLazyListState()
@@ -247,7 +232,7 @@ private fun Shelf(shelf: HomeShelf, feed: HomeFeedState) {
                 LazyRow(state = scroll, contentPadding = PaddingValues(horizontal = 20.dp),
                     modifier = Modifier.fillMaxWidth()) {
                     items(entries, key = { it.key }, contentType = { "media" }) { entry ->
-                        HomeTile(entry, feed.cards)
+                        HomeTile(entry, feed.cards, pulse)
                     }
                 }
                 if (shelf.index == 6 && LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED) {
@@ -262,30 +247,28 @@ private fun Shelf(shelf: HomeShelf, feed: HomeFeedState) {
 }
 
 @Composable
-private fun HomeTile(entry: HomeEntry, cards: MediaAdaptor) {
-    val context = LocalContext.current
-    val cover = remember {
-        ImageView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            transitionName = "mediaCover"
-        }
-    }
+private fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>?) {
     val info = remember(entry) { cards.cardInfo(entry.media) }
-    val url = entry.media.cover
-    DisposableEffect(cover, url) {
-        onDispose {
-            Glide.with(context.applicationContext).clear(cover)
-            cover.setImageDrawable(null)
-        }
-    }
-    LaunchedEffect(cover, url) {
-        if (!url.isNullOrBlank()) cards.loadCover(cover, url)
-    }
-    val click = remember(entry) { SafeClickListener { cards.openCard(entry.media, cover) } }
-    CompactCard(info, cover, Modifier.width(114.dp).combinedClickable(
-        onClick = { click.onClick(cover) },
+    val image = rememberHomeBitmap(cards, entry.media.cover, 102.dp, 154.dp)
+    var lastClick by remember(entry.key) { mutableLongStateOf(-1000L) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale = animateFloatAsState(if (pressed) .97f else 1f, tween(105), label = "Card press")
+    CompactCard(info, Modifier.width(114.dp).graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }.combinedClickable(
+        interactionSource = interaction,
+        indication = null,
+        onClick = {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastClick >= 1000L) {
+                lastClick = now
+                cards.openBitmapCard(entry.media, image.value)
+            }
+        },
         onLongClick = { cards.editCard(entry.media) }
-    ))
+    ), pulse) { frame -> HomeImage(image, frame) }
 }
 
 @Composable

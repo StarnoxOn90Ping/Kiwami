@@ -1,6 +1,5 @@
 package nox.kiwami.home.streak
 
-import android.content.Context
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -13,9 +12,6 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
-import android.util.AttributeSet
-import android.view.View
-import android.view.ViewTreeObserver
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -28,14 +24,10 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-class CardFireView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null
-) : View(context, attrs) {
+internal class CardFirePainter(private val d: Float) {
 
     private enum class Phase { WAITING, IGNITE, HOLD, RECEDE, SETTLED }
 
-    private val d = resources.displayMetrics.density
 
     private var phase = Phase.WAITING
     private var igniteStart = 0L
@@ -44,8 +36,6 @@ class CardFireView @JvmOverloads constructor(
     private var aborting = false
     private var abortStart = 0L
     private var abortMul = 1f
-    private var startY = 0
-    private val loc = IntArray(2)
 
     private var stage = 3
     private var intensity = EDGE_INTENSITY[3]
@@ -53,7 +43,6 @@ class CardFireView @JvmOverloads constructor(
     private var dim = 0f
     private var animated = true
     private var sparksOn = true
-    private var running = false
     private var headroom = 24f * d
     private var cornerPx = 16f * d
 
@@ -111,22 +100,13 @@ class CardFireView @JvmOverloads constructor(
     private val sparks = ArrayList<Spark>()
     private val rnd = Random(11)
 
-    private val scrollListener = ViewTreeObserver.OnScrollChangedListener {
-        if (phase == Phase.IGNITE || phase == Phase.HOLD || phase == Phase.RECEDE) {
-            getLocationInWindow(loc)
-            if (abs(loc[1] - startY) > 2) abortIgnition()
-        }
-    }
-
     fun setStage(value: Int) {
         stage = value.coerceIn(0, StreakManager.MAX_STAGE)
         intensity = EDGE_INTENSITY[stage]
-        invalidate()
     }
 
     fun setBoost(value: Float) {
         boost = value.coerceIn(0.5f, 1.5f)
-        invalidate()
     }
 
     fun setAnimated(value: Boolean) {
@@ -135,41 +115,33 @@ class CardFireView @JvmOverloads constructor(
         if (!value && phase != Phase.WAITING) phase = Phase.SETTLED
         aborting = false
         lastNanos = 0L
-        updateRunning()
-        invalidate()
     }
 
     fun setSparks(value: Boolean) {
         sparksOn = value
         if (!value) sparks.clear()
-        invalidate()
     }
 
     fun setDim(value: Float) {
         dim = value.coerceIn(0f, 1f)
         val filter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(1f - dim * 0.9f) })
         allPaints.forEach { it.colorFilter = filter }
-        invalidate()
     }
 
     fun setHeadroom(px: Float) {
         headroom = px.coerceIn(0f, 80f * d)
-        invalidate()
     }
 
     fun setCornerRadius(px: Float) {
         cornerPx = px
         computeGeometry()
         buildShaders()
-        invalidate()
     }
 
     fun ignite() {
         if (phase != Phase.WAITING) return
-        clearAnimation()
         if (!animated) {
             phase = Phase.SETTLED
-            invalidate()
             return
         }
         igniteStart = System.nanoTime()
@@ -179,12 +151,6 @@ class CardFireView @JvmOverloads constructor(
         recP = 0f
         phase = Phase.IGNITE
         lastNanos = 0L
-        if (isAttachedToWindow) {
-            getLocationInWindow(loc)
-            startY = loc[1]
-        }
-        updateRunning()
-        invalidate()
     }
 
     fun abortIgnition() {
@@ -193,40 +159,6 @@ class CardFireView @JvmOverloads constructor(
             aborting = true
             abortStart = System.nanoTime()
         }
-    }
-
-    private fun updateRunning() {
-        val shouldRun = animated && phase != Phase.WAITING && isShown && isAttachedToWindow
-        if (shouldRun && !running) {
-            running = true
-            lastNanos = 0L
-            postInvalidateOnAnimation()
-        } else if (!shouldRun) {
-            running = false
-        }
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        viewTreeObserver.addOnScrollChangedListener(scrollListener)
-        updateRunning()
-    }
-
-    override fun onDetachedFromWindow() {
-        running = false
-        if (viewTreeObserver.isAlive) viewTreeObserver.removeOnScrollChangedListener(scrollListener)
-        super.onDetachedFromWindow()
-    }
-
-    override fun onVisibilityAggregated(isVisible: Boolean) {
-        super.onVisibilityAggregated(isVisible)
-        updateRunning()
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        computeGeometry()
-        buildShaders()
     }
 
     private fun pointAt(sIn: Float) {
@@ -393,8 +325,17 @@ class CardFireView @JvmOverloads constructor(
     private fun noise(t: Float, phase: Float): Float =
         (sin(t * 2.3f + phase) + 0.6f * sin(t * 3.9f + phase * 1.7f) + 0.35f * sin(t * 6.1f + phase * 0.6f)) / 1.95f
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
+    private var width = 0
+    private var height = 0
+
+    fun draw(canvas: Canvas, wPx: Int, hPx: Int) {
+        if (wPx <= 0 || hPx <= 0) return
+        if (width != wPx || height != hPx) {
+            width = wPx
+            height = hPx
+            computeGeometry()
+            buildShaders()
+        }
         if (phase == Phase.WAITING) return
         val w = width.toFloat()
         val h = height.toFloat()
@@ -449,7 +390,6 @@ class CardFireView @JvmOverloads constructor(
         if (animated && sparksOn) updateSparks(canvas, dt, ii, burn)
         if (phase == Phase.IGNITE && !aborting && ignP < 0.98f) drawFuses(canvas)
 
-        if (running) postInvalidateOnAnimation()
     }
 
     private fun drawHalo(canvas: Canvas, p: Paint, alpha: Float, downPx: Float) {

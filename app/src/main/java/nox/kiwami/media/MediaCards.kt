@@ -30,7 +30,9 @@ import nox.kiwami.R
 import nox.kiwami.blurImage
 import nox.kiwami.ui.components.KiwamiSkeleton
 import nox.kiwami.ui.theme.Kiwami
-import nox.kiwami.util.AiringDot
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.State
+import androidx.compose.ui.graphics.Color
 import nox.kiwami.util.EpisodeNumbers
 
 internal val cardBold = FontFamily(Font(R.font.poppins_bold))
@@ -81,10 +83,16 @@ internal fun Rating(info: CardInfo, hero: Boolean = false) {
 }
 
 @Composable
-private fun Poster(info: CardInfo, cover: ImageView, large: Boolean) {
+private fun Poster(
+    info: CardInfo,
+    large: Boolean,
+    pulse: State<Float>?,
+    image: @Composable (Modifier) -> Unit
+) {
     val shape = RoundedCornerShape(16.dp)
     Box(Modifier.size(if (large) 108.dp else 102.dp, if (large) 160.dp else 154.dp)) {
-        CardImage(cover, Modifier.matchParentSize().shadow(4.dp, shape).background(Kiwami.colors.card))
+        val frame = Modifier.matchParentSize().shadow(4.dp, shape).background(Kiwami.colors.card)
+        image(frame)
         if (!info.loading) {
             if (info.score.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { Rating(info) }
             if (info.ongoing) {
@@ -93,7 +101,16 @@ private fun Poster(info: CardInfo, cover: ImageView, large: Boolean) {
                     2 -> Alignment.BottomStart
                     else -> Alignment.TopStart
                 }
-                AndroidView(factory = { AiringDot(it) }, modifier = Modifier.align(corner).size(32.dp))
+                val live = Color(nox.kiwami.util.LIVE_GREEN)
+                val animation = pulse ?: nox.kiwami.ui.components.rememberShimmerPhase(
+                    nox.kiwami.ui.components.KiwamiMotion(true, 1.33f)
+                )
+                Canvas(Modifier.align(corner).size(32.dp)) {
+                    val phase = animation?.value ?: 0f
+                    drawCircle(live.copy(alpha = .32f * (1f - phase)), (7f + phase * 8f).dp.toPx())
+                    drawCircle(Color.Black.copy(alpha = .45f), 6.dp.toPx())
+                    drawCircle(live, 5.dp.toPx())
+                }
             }
         }
     }
@@ -101,8 +118,18 @@ private fun Poster(info: CardInfo, cover: ImageView, large: Boolean) {
 
 @Composable
 internal fun CompactCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
+    CompactCard(info, modifier, null) { CardImage(cover, it) }
+}
+
+@Composable
+internal fun CompactCard(
+    info: CardInfo,
+    modifier: Modifier,
+    pulse: State<Float>?,
+    image: @Composable (Modifier) -> Unit
+) {
     Column(modifier.padding(top = 6.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Poster(info, cover, false)
+        Poster(info, false, pulse, image)
         Spacer(Modifier.height(6.dp))
         Column(Modifier.width(108.dp)) {
             if (info.loading) {
@@ -146,7 +173,7 @@ internal fun LargeCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
             Box(Modifier.fillMaxWidth().height(153.dp).background(Brush.verticalGradient(listOf(top, base))))
         }
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Bottom) {
-            Poster(info, cover, true)
+            Poster(info, true, null) { CardImage(cover, it) }
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 if (info.loading) {
                     KiwamiSkeleton(null, Modifier.fillMaxWidth().height(14.dp))

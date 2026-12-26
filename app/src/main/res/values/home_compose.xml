@@ -1,0 +1,4 @@
+<resources>
+    <item name="homeScroll" type="id" />
+    <string name="home_switch_panel">Switch between Continue and Stories</string>
+</resources>
