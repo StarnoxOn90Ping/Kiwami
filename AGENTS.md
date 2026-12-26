@@ -113,3 +113,7 @@ Use `--fail-over` only with an agreed percentage regression threshold. Keep devi
 ## Suggested first local request
 
 “Read AGENTS.md and inspect the checkout. Check ADB connectivity and the installed Kiwami version. Report whether the latest callsign APK is ready for QA. Plan the Home and Coil regression tests before changing code or interrupting playback.”
+
+## Main feed performance follow-up
+
+The local main tab host renders one Compose feed with per-tab saveable state. MainFeedPage fragments own the feed controllers and have no View. Login uses its own container. Verify rapid tab switches, restored scroll, guest login, offline recovery and memory on a CI build before claiming performance gains. The trailer WebView starts on tap and the smaller thumbnail is requested only after the primary request fails.
