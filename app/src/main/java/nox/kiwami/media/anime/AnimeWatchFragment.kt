@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
-import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.View
 import nox.kiwami.connections.updateProgress
@@ -22,18 +21,21 @@ import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.math.MathUtils
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import nox.kiwami.addons.download.DownloadAddonManager
-import nox.kiwami.databinding.FragmentMediaSourceBinding
+import androidx.compose.ui.platform.ComposeView
+import nox.kiwami.media.CatalogActions
+import nox.kiwami.media.CatalogState
+import nox.kiwami.media.CatalogTile
+import nox.kiwami.media.catalogRoot
+import nox.kiwami.media.mountCatalog
+import nox.kiwami.media.LocalProgress
+import nox.kiwami.media.anime.EpisodePlaceholders.isUnreleased
+import nox.kiwami.media.anime.EpisodePlaceholders.isPlaceholder
 import nox.kiwami.download.DownloadedType
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.download.DownloadsManager.Companion.compareName
@@ -45,19 +47,14 @@ import nox.kiwami.dp
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.SourceSettingsSheet
-import nox.kiwami.media.SkeletonAdapter
-import nox.kiwami.media.WatchSkeleton
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.MediaType
-import nox.kiwami.media.SourcePillController
-import nox.kiwami.navBarHeight
 import nox.kiwami.util.LanguageMapper
 import nox.kiwami.parsers.AnimeParser
 import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.HAnimeSources
 import nox.kiwami.setNavigationTheme
-import nox.kiwami.toPx
 import nox.kiwami.settings.extensionprefs.AnimeSourcePreferencesFragment
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -80,11 +77,9 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.math.ceil
 import kotlin.math.max
-import kotlin.math.roundToInt
 
-class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListener {
-    private var _binding: FragmentMediaSourceBinding? = null
-    private val binding get() = _binding!!
+class AnimeWatchFragment : Fragment() {
+    private var screen = CatalogState()
     private val model: MediaDetailsViewModel by activityViewModels()
 
     private lateinit var media: Media
@@ -95,14 +90,11 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
     private var reverse = false
 
     private lateinit var headerAdapter: AnimeWatchAdapter
-    private var sourcePill: SourcePillController? = null
     private lateinit var episodeAdapter: EpisodeAdapter
 
     val downloadManager = Injekt.get<DownloadsManager>()
 
     var screenWidth = 0f
-    private var progress = View.VISIBLE
-    private lateinit var skeletonAdapter: SkeletonAdapter
 
     var continueEp: Boolean = false
     var loaded = false
@@ -113,8 +105,8 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        _binding = FragmentMediaSourceBinding.inflate(inflater, container, false)
-        return _binding?.root
+        screen = CatalogState()
+        return catalogRoot()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -137,93 +129,46 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         }
 
 
-        binding.mediaSourceRecycler.updatePadding(bottom = binding.mediaSourceRecycler.paddingBottom + navBarHeight)
         screenWidth = resources.displayMetrics.widthPixels.dp
-
-        var maxGridSize = (screenWidth / 100f).roundToInt()
-        maxGridSize = max(4, maxGridSize - (maxGridSize % 2))
-
-        val gridLayoutManager = GridLayoutManager(requireContext(), maxGridSize)
-
-        gridLayoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int): Int {
-                val style = episodeAdapter.getItemViewType(position)
-
-                return when (position) {
-                    0 -> maxGridSize
-                    else -> when (style) {
-                        0 -> maxGridSize
-                        1 -> 2
-                        2 -> 1
-                        else -> maxGridSize
-                    }
-                }
+        val columns = {
+            when (style ?: PrefManager.getVal<Int>(PrefName.AnimeDefaultView)) {
+                1 -> maxOf(2, resources.configuration.screenWidthDp / 200)
+                2 -> maxOf(4, resources.configuration.screenWidthDp / 100)
+                else -> 1
             }
         }
-
-        binding.mediaSourceRecycler.layoutManager = gridLayoutManager
-        WatchSkeleton.attach(
-            binding.mediaInfoProgressBar,
-            SkeletonAdapter.Kind.forAnime(style ?: PrefManager.getVal(PrefName.AnimeDefaultView)),
-            maxGridSize
-        )
-
-        binding.mediaSourceSwipeRefresh.apply {
-            val primaryColor = PrefManager.getVal<Int>(PrefName.PrimaryColor)
-            setColorSchemeColors(primaryColor)
-            setProgressBackgroundColorSchemeResource(R.color.nav_bg)
-            setOnRefreshListener {
-                if (!this@AnimeWatchFragment::media.isInitialized) {
-                    isRefreshing = false
-                    return@setOnRefreshListener
-                }
-                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    val isLocal = model.watchSources?.list?.getOrNull(media.selected!!.sourceIndex)?.name == "Local"
-                    if (!isLocal) {
-                        launch { model.loadKitsuEpisodes(media, force = true) }
-                        launch { model.loadAnifyEpisodes(media, force = true) }
-                        launch { model.loadFillerEpisodes(media, force = true) }
+        mountCatalog(view as ComposeView, screen, R.string.details_episodes,
+            CatalogActions({ episodeAdapter.clearSelection() }, { episodeAdapter.selectAll() },
+                ::showSelectedEpisodeInfo, ::downloadSelectedEpisodes, ::deleteSelectedDownloads,
+                ::markSelectedWatched, ::markSelectedUnwatched),
+            ::refreshCatalog, { headerAdapter }, columns, { episodeAdapter.arr.size },
+            { episodeAdapter.arr[it].number }) { i, cards, _ ->
+            val ep = episodeAdapter.arr[i]
+            val id = ep.number
+            val active = nox.kiwami.download.anime.AnimeDownloader.isDownloading(media.id, id)
+            val downloaded = episodeAdapter.isDownloaded(id)
+            val watched = (MediaNameAdapter.findEpisodeNumber(id) ?: Float.MAX_VALUE) <= (media.userProgress ?: -1)
+            val placeholder = ep.isPlaceholder()
+            CatalogTile(cards, columns(), id + if (ep.filler) " " + getString(R.string.filler_tag) else "",
+                ep.title, ep.desc, ep.thumb?.url ?: media.banner ?: media.cover, LocalProgress.fraction(media.id, id),
+                id in episodeAdapter.selectedEpisodes, watched, downloaded, active, ep.downloadProgress,
+                open = {
+                    when {
+                        ep.isUnreleased() -> onPlaceholderClick(ep)
+                        episodeAdapter.isSelecting() -> episodeAdapter.toggleSelection(id)
+                        placeholder -> onPlaceholderClick(ep)
+                        else -> onEpisodeClick(id)
                     }
-                    model.loadEpisodes(media, media.selected!!.sourceIndex, invalidate = true)
-                    withContext(Dispatchers.Main) {
-                        _binding?.mediaSourceSwipeRefresh?.isRefreshing = false
+                }, select = { if (!ep.isUnreleased()) episodeAdapter.toggleSelection(id) },
+                download = if (placeholder || media.format == "LOCAL") null else ({
+                    when {
+                        active -> onAnimeEpisodeStopDownloadClick(id)
+                        downloaded -> onAnimeEpisodeRemoveDownloadClick(id)
+                        else -> onAnimeEpisodesDownload(arrayListOf(id))
                     }
-                }
-            }
+                }), repair = if (downloaded) ({ fixDownload(id) }) else null)
         }
-
-        binding.ScrollTop.setOnClickListener {
-            binding.mediaSourceRecycler.scrollToPosition(10)
-            binding.mediaSourceRecycler.smoothScrollToPosition(0)
-        }
-        binding.mediaSourceRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                super.onScrolled(recyclerView, dx, dy)
-
-                val position = gridLayoutManager.findFirstVisibleItemPosition()
-                if (position > 2) {
-                    binding.ScrollTop.translationY = -(navBarHeight + 12.toPx + selectionInset).toFloat()
-                    binding.ScrollTop.visibility = View.VISIBLE
-                } else {
-                    binding.ScrollTop.visibility = View.GONE
-                }
-            }
-        })
-        if (TrackerList.isActive()) {
-            binding.sourcePill.visibility = View.GONE
-        } else {
-            sourcePill = SourcePillController(
-                pill = binding.sourcePill,
-                nameView = binding.sourcePillName,
-                status = binding.sourcePillStatus,
-                countView = binding.sourcePillCount,
-                recycler = binding.mediaSourceRecycler,
-                onOpen = { if (::headerAdapter.isInitialized) headerAdapter.openSourcePicker() }
-            ).also { it.bind() }
-        }
-        model.scrolledToTop.observe(viewLifecycleOwner) {
-            if (it) binding.mediaSourceRecycler.scrollToPosition(0)
-        }
+        model.scrolledToTop.observe(viewLifecycleOwner) { if (it == true) screen.top++ }
 
         continueEp = model.continueMedia ?: false
         model.getMedia().observe(viewLifecycleOwner) {
@@ -234,6 +179,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                     }
                 }
                 media = it
+                if (loaded) headerAdapter.media = it
                 media.selected = model.loadSelected(media)
                 if (media.format == "LOCAL") {
                     val localSourceIndex = AnimeSources.list.indexOfFirst { parser -> parser.name == "Local" }
@@ -244,8 +190,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                 style = media.selected!!.recyclerStyle
                 reverse = media.selected!!.recyclerReversed
 
-                progress = View.GONE
-                binding.mediaInfoProgressBar.visibility = progress
+                screen.revision++
 
                 if (!loaded) {
                     model.watchSources = if (media.isAdult) HAnimeSources else AnimeSources
@@ -254,8 +199,6 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                         model.watchSources!!.isDownloadedSource(media.selected!!.sourceIndex)
 
                     headerAdapter = AnimeWatchAdapter(it, this, model.watchSources!!)
-                    headerAdapter.onSourceSnapshot = { snapshot -> sourcePill?.update(snapshot) }
-                    headerAdapter.scanlatorSelectionListener = this
                     episodeAdapter =
                         EpisodeAdapter(
                             style ?: PrefManager.getVal(PrefName.AnimeDefaultView),
@@ -264,13 +207,6 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                             offlineMode = offlineMode
                         )
 
-                    skeletonAdapter = SkeletonAdapter(
-                        SkeletonAdapter.Kind.forAnime(style ?: PrefManager.getVal(PrefName.AnimeDefaultView)),
-                        maxGridSize
-                    )
-                    skeletonAdapter.show(true)
-                    binding.mediaSourceRecycler.adapter =
-                        ConcatAdapter(headerAdapter, episodeAdapter, skeletonAdapter)
                     setupSelectionUi()
 
                     viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -395,7 +331,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                 setMessage(R.string.episode_missing_message)
                 setPosButton(R.string.episode_missing_update) {
                     TrackerProgressDialog.show(context, media, episode.number) {
-                        if (_binding != null && ::episodeAdapter.isInitialized) {
+                        if (view != null && ::episodeAdapter.isInitialized) {
                             episodeAdapter.refreshWatchState()
                         }
                     }
@@ -436,7 +372,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
             val extractor = nox.kiwami.parsers.OfflineVideoExtractor(server)
             extractor.load()
             withContext(Dispatchers.Main) {
-                if (_binding == null || !isAdded) return@withContext
+                if (view == null || !isAdded) return@withContext
                 val playable = Episode(
                     number = episode.number,
                     title = episode.title,
@@ -466,7 +402,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         return "Episode $parsedNumber"
     }
 
-    override fun onScanlatorsSelected() {
+    fun onScanlatorsSelected() {
         updateEpisodes()
     }
 
@@ -621,7 +557,6 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         }
     }
 
-    private var selectionBar: EpisodeSelectionBar? = null
     private val selectionBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             if (::episodeAdapter.isInitialized) episodeAdapter.clearSelection()
@@ -629,45 +564,32 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
     }
 
     private fun setupSelectionUi() {
-        val root = _binding?.root as? ViewGroup ?: return
-        if (selectionBar == null) {
-            val bar = EpisodeSelectionBar(
-                requireContext(),
-                onClose = { episodeAdapter.clearSelection() },
-                onSelectAll = { episodeAdapter.selectAll() },
-                onInfo = { showSelectedEpisodeInfo() },
-                onWatched = { markSelectedWatched() },
-                onUnwatched = { markSelectedUnwatched() },
-                onDownload = { downloadSelectedEpisodes() },
-                onDelete = { deleteSelectedDownloads() }
-            )
-            root.addView(bar.view)
-            selectionBar = bar
-            requireActivity().onBackPressedDispatcher.addCallback(
-                viewLifecycleOwner,
-                selectionBackCallback
-            )
-        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, selectionBackCallback)
+        episodeAdapter.registerAdapterDataObserver(screen.observer)
         episodeAdapter.onSelectionChanged = { count ->
+            screen.selected = count
             selectionBackCallback.isEnabled = count > 0
-            selectionBar?.update(count)
-            applySelectionInsets(count > 0)
         }
+        screen.ready = true
     }
 
-    private var recyclerBasePaddingBottom = -1
-    private var selectionInset = 0
-
-    private fun applySelectionInsets(show: Boolean) {
-        val b = _binding ?: return
-        val bar = selectionBar ?: return
-        if (recyclerBasePaddingBottom < 0) {
-            recyclerBasePaddingBottom = b.mediaSourceRecycler.paddingBottom
-        }
-        selectionInset = if (show) bar.measuredHeightPx() else 0
-        b.mediaSourceRecycler.updatePadding(bottom = recyclerBasePaddingBottom + selectionInset)
-        if (b.ScrollTop.isVisible) {
-            b.ScrollTop.translationY = -(navBarHeight + 12.toPx + selectionInset).toFloat()
+    private fun refreshCatalog() {
+        if (!::media.isInitialized || screen.refreshing) return
+        screen.refreshing = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val isLocal = model.watchSources?.list?.getOrNull(media.selected!!.sourceIndex)?.name == "Local"
+                    if (!isLocal) {
+                        launch { model.loadKitsuEpisodes(media, force = true) }
+                        launch { model.loadAnifyEpisodes(media, force = true) }
+                        launch { model.loadFillerEpisodes(media, force = true) }
+                    }
+                    model.loadEpisodes(media, media.selected!!.sourceIndex, invalidate = true)
+                }
+            } finally {
+                screen.refreshing = false
+            }
         }
     }
 
@@ -708,7 +630,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         updateProgress(media, target.number)
         episodeAdapter.clearSelection()
         view?.postDelayed({
-            if (_binding != null && ::episodeAdapter.isInitialized) {
+            if (view != null && ::episodeAdapter.isInitialized) {
                 episodeAdapter.refreshWatchState()
             }
         }, 1500)
@@ -746,7 +668,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
                         Anilist.query.invalidateUserStatusCache()
                         Refresh.all()
                         withContext(Dispatchers.Main) {
-                            if (_binding != null && ::episodeAdapter.isInitialized) {
+                            if (view != null && ::episodeAdapter.isInitialized) {
                                 episodeAdapter.refreshWatchState()
                             }
                             toast("Progress set to episode $newProgress")
@@ -894,7 +816,7 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         model.continueMedia = false
         if (TrackerList.isActive()) {
             TrackerProgressDialog.show(requireContext(), media, i) {
-                if (_binding != null && ::episodeAdapter.isInitialized) {
+                if (view != null && ::episodeAdapter.isInitialized) {
                     episodeAdapter.refreshWatchState()
                 }
             }
@@ -1110,15 +1032,11 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
 
     @SuppressLint("NotifyDataSetChanged")
     fun showSkeleton(show: Boolean) {
-        if (::skeletonAdapter.isInitialized) skeletonAdapter.show(show)
+        if (::headerAdapter.isInitialized) headerAdapter.busy = show
     }
 
-    @SuppressLint("NotifyDataSetChanged")
     private fun reload() {
-        if (::skeletonAdapter.isInitialized) {
-            skeletonAdapter.kind =
-                SkeletonAdapter.Kind.forAnime(style ?: PrefManager.getVal(PrefName.AnimeDefaultView))
-        }
+        screen.revision++
         val selected = model.loadSelected(media)
 
         selected.latest =
@@ -1181,8 +1099,6 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
     }
 
     override fun onDestroyView() {
-        sourcePill?.release()
-        sourcePill = null
         if (isReceiverRegistered) {
             try {
                 context?.unregisterReceiver(downloadStatusReceiver)
@@ -1192,13 +1108,10 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         if (::headerAdapter.isInitialized) {
             headerAdapter.clearBinding()
         }
-        selectionBar?.let { (it.view.parent as? ViewGroup)?.removeView(it.view) }
-        selectionBar = null
-        recyclerBasePaddingBottom = -1
-        selectionInset = 0
+        if (screen.ready) episodeAdapter.unregisterAdapterDataObserver(screen.observer)
+        selectionBackCallback.isEnabled = false
+        loaded = false
         super.onDestroyView()
-        _binding?.mediaSourceRecycler?.adapter = null
-        _binding = null
     }
 
     override fun onDestroy() {
@@ -1212,19 +1125,13 @@ class AnimeWatchFragment : Fragment(), AnimeWatchAdapter.ScanlatorSelectionListe
         super.onDestroy()
     }
 
-    var state: Parcelable? = null
     override fun onResume() {
         super.onResume()
-        binding.mediaInfoProgressBar.visibility = progress
-        binding.mediaSourceRecycler.layoutManager?.onRestoreInstanceState(state)
 
         requireActivity().setNavigationTheme()
     }
 
-    override fun onPause() {
-        super.onPause()
-        state = binding.mediaSourceRecycler.layoutManager?.onSaveInstanceState()
-    }
+
 
     companion object {
         const val ACTION_DOWNLOAD_STARTED = "nox.kiwami.ACTION_DOWNLOAD_STARTED"

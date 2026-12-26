@@ -2,779 +2,364 @@ package nox.kiwami.media.anime
 
 import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
+import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.net.Uri
-import android.view.LayoutInflater
-import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.NumberPicker
-import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.getString
 import androidx.core.content.ContextCompat.startActivity
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
-import androidx.recyclerview.widget.RecyclerView
-import nox.kiwami.FileUrl
 import nox.kiwami.R
-import nox.kiwami.currActivity
 import nox.kiwami.currContext
 import nox.kiwami.databinding.DialogLayoutBinding
-import nox.kiwami.databinding.ItemChipBinding
-import nox.kiwami.databinding.ItemMediaSourceBinding
-import nox.kiwami.loadImage
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
-import nox.kiwami.media.SourceCardController
-import nox.kiwami.util.CountLabelController
 import nox.kiwami.media.SourcePicker
 import nox.kiwami.media.SourceSearchDialogFragment
 import nox.kiwami.openSettings
 import nox.kiwami.util.LanguageMapper
 import nox.kiwami.webview.CookieCatcher
-import nox.kiwami.parsers.AnimeSources
 import nox.kiwami.parsers.DynamicAnimeParser
-import nox.kiwami.parsers.OfflineAnimeParser
 import nox.kiwami.parsers.WatchSources
-import nox.kiwami.px
 import nox.kiwami.settings.FAQActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.toast
 import nox.kiwami.util.customAlertDialog
-import com.google.android.material.chip.Chip
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.util.system.WebViewUtil
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
 
 class AnimeWatchAdapter(
-    private val media: Media,
+    var media: Media,
     private val fragment: AnimeWatchFragment,
     private val watchSources: WatchSources
-) : RecyclerView.Adapter<AnimeWatchAdapter.ViewHolder>() {
+) : nox.kiwami.media.CatalogHeader() {
     private var autoSelect = true
-    private var _binding: ItemMediaSourceBinding? = null
-    private var sourceCard: SourceCardController? = null
-    var onSourceSnapshot: ((SourceCardController.Snapshot) -> Unit)? = null
-    private var countLabel: CountLabelController? = null
+    private var source = media.selected!!.sourceIndex
+    init {
+        onPage = fragment::onChipClicked
+        onScan = {
+            fragment.onScanlatorChange(it)
+            fragment.onScanlatorsSelected()
+        }
+        filter = ::showFilterDialog
+        reset = ::resetProgress
+        faq = { fragment.startActivity(Intent(fragment.requireContext(), FAQActivity::class.java)) }
+        hiddenScanlators = media.selected?.scanlators?.toMutableList() ?: mutableListOf()
+        if (!TrackerList.isActive() && media.format != "LOCAL") {
+            search = { SourceSearchDialogFragment().show(fragment.requireActivity().supportFragmentManager, null) }
+            choose = ::openPicker
+            bind(source, media.selected!!.langIndex)
+        }
+        onDub = { dub = it; fragment.onDubClicked(it) }
+        if (media.anime?.youtube != null && PrefManager.getVal<Boolean>(PrefName.ShowYtButton)) {
+            youtube = { fragment.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(media.anime?.youtube))) }
+        }
+    }
 
     fun clearBinding() {
-        sourceCard?.release()
-        sourceCard = null
-        countLabel = null
-        _binding = null
+        if (source in watchSources.names.indices) watchSources[source].showUserTextListener = null
     }
 
-    override fun onViewRecycled(holder: ViewHolder) {
-        super.onViewRecycled(holder)
-        sourceCard?.release()
-        sourceCard = null
-        countLabel = null
-        _binding = null
-    }
-
-    var options: List<String> = listOf()
-        set(value) {
-            field = value
-            updateScanlatorDropdown()
+    private fun bind(index: Int, lang: Int) {
+        name = watchSources.names.getOrNull(index) ?: return
+        source = index
+        val parser = watchSources[index]
+        status = parser.showUserText.orEmpty()
+        parser.showUserTextListener = { text ->
+            fragment.lifecycleScope.launch { if (index == source) status = text.orEmpty() }
         }
-    var hiddenScanlators: MutableList<String> = mutableListOf()
-    var scanlatorSelectionListener: ScanlatorSelectionListener? = null
-
-    fun updateSelectedSource(newIndex: Int) {
-        val b = _binding ?: return
-        if (newIndex in 0 until watchSources.names.size) {
-            val displayNames = watchSources.names.filter { it != "Local" }
-            b.mediaSource.setAdapter(
-                ArrayAdapter(
-                    fragment.requireContext(),
-                    R.layout.item_dropdown,
-                    displayNames
-                )
-            )
-            b.mediaSource.setText(watchSources.names[newIndex], false)
-            watchSources[newIndex].apply {
-                this.selectDub = media.selected!!.preferDub
-                b.mediaSourceTitle.text = showUserText
-                b.animeSourceDubbedCont.isVisible = isDubAvailableSeparately()
-            }
-            setLanguageList(0, newIndex)
-        }
-    }
-
-    interface ScanlatorSelectionListener {
-        fun onScanlatorsSelected()
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val bind =
-            ItemMediaSourceBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return ViewHolder(bind)
-    }
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val binding = holder.binding
-        _binding = binding
-        if (TrackerList.isActive()) {
-            binding.sourceCardHost.isGone = true
-            binding.legacyDropdownHolder.isGone = true
-        }
-
-        binding.faqbutton.setOnClickListener {
-            startActivity(
-                fragment.requireContext(),
-                Intent(fragment.requireContext(), FAQActivity::class.java),
-                null
-            )
-        }
-        if (media.anime?.youtube != null && PrefManager.getVal(PrefName.ShowYtButton)) {
-            binding.animeSourceYT.visibility = View.VISIBLE
-            binding.animeSourceYT.setOnClickListener {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(media.anime.youtube))
-                fragment.requireContext().startActivity(intent)
-            }
-        }
-        binding.animeSourceDubbed.isChecked = media.selected!!.preferDub
-
-        var changing = false
-        binding.animeSourceDubbed.setOnCheckedChangeListener { _, isChecked ->
-            if (!changing) fragment.onDubClicked(isChecked)
-        }
-
-        binding.mediaSourceSearch.setOnClickListener {
-            SourceSearchDialogFragment().show(
-                fragment.requireActivity().supportFragmentManager,
-                null
-            )
-        }
-        var source =
-            media.selected!!.sourceIndex.let { if (it >= watchSources.names.size) 0 else it }
-        setLanguageList(media.selected!!.langIndex, source)
-        updateScanlatorDropdown()
-
-        val displayNames = watchSources.names.filter { it != "Local" }
-        binding.mediaSource.setAdapter(
-            ArrayAdapter(
-                fragment.requireContext(),
-                R.layout.item_dropdown,
-                displayNames
-            )
-        )
-
-        if (watchSources.names.isNotEmpty() && source in watchSources.names.indices) {
-            binding.mediaSource.setText(watchSources.names[source], false)
-            watchSources[source].apply {
-                this.selectDub = media.selected!!.preferDub
-                binding.mediaSourceTitle.text = showUserText
-                showUserTextListener = { MainScope().launch { binding.mediaSourceTitle.text = it } }
-                binding.animeSourceDubbedCont.isVisible = isDubAvailableSeparately()
-            }
-        }
-        binding.mediaSourceTitle.isSelected = true
-        sourceCard?.release()
-        sourceCard = SourceCardController(
-            card = binding.sourceCard,
-            nameView = binding.sourceCardName,
-            indicator = binding.sourceStatusIndicator,
-            statusText = binding.sourceStatusText,
-            chevron = binding.sourceChevron,
-            pill = binding.mediaSourceSearch,
-            pillText = binding.mediaSourceSearchText,
-            pillIcon = binding.mediaSourceSearchIcon,
-            gear = binding.mediaSourceSettings,
-            nameSource = binding.mediaSource,
-            titleSource = binding.mediaSourceTitle,
-            unit = "eps",
-            onOpen = {
-                binding.mediaSource.performClick()
-                SourcePicker.show(
-                    context = fragment.requireContext(),
-                    items = displayNames.map { name ->
-                        val index = watchSources.names.indexOf(name)
-                        val parser = if (index >= 0) watchSources[index] else null
-                        val extension = (parser as? DynamicAnimeParser)?.extension
-                        SourcePicker.Item(
-                            name,
-                            SourcePicker.subtitle(
-                                extension?.lang,
-                                extension?.versionName,
-                                extension?.isNsfw == true
-                            )
-                        )
-                    },
-                    selected = binding.mediaSource.text.toString(),
-                    recentsKey = "anime",
-                    onPick = { index ->
-                        binding.mediaSource.setText(displayNames[index], false)
-                        binding.mediaSource.onItemClickListener
-                            ?.onItemClick(null, null, index, index.toLong())
-                    },
-                    onDismiss = { sourceCard?.closed() }
-                )
-            }
-        ).also {
-            it.onSnapshot = { snapshot -> onSourceSnapshot?.invoke(snapshot) }
-            it.bind()
-        }
-        countLabel = CountLabelController(binding.sourceCountText)
-        binding.mediaSource.setOnItemClickListener { _, _, i, _ ->
-            val actualIndex = watchSources.names.indexOf(displayNames[i])
-            val isOffline = watchSources.isDownloadedSource(actualIndex)
-            fragment.onSourceChange(actualIndex, true).apply {
-                binding.mediaSourceTitle.text = showUserText
-                showUserTextListener = { MainScope().launch { binding.mediaSourceTitle.text = it } }
-                changing = true
-                binding.animeSourceDubbed.isChecked = selectDub
-                changing = false
-                binding.animeSourceDubbedCont.isVisible = isDubAvailableSeparately()
-                source = actualIndex
-                setLanguageList(0, actualIndex)
-            }
-            fragment.loadEpisodes(actualIndex, isOffline)
-        }
-
-        binding.mediaSourceLanguage.setOnItemClickListener { _, _, i, _ ->
-            (watchSources[source] as? DynamicAnimeParser)?.let { ext ->
-                ext.sourceLanguage = i
+        parser.selectDub = media.selected!!.preferDub
+        dub = if (parser.isDubAvailableSeparately()) parser.selectDub else null
+        val dynamic = parser as? DynamicAnimeParser
+        configure = null
+        languages = emptyList()
+        if (dynamic != null) {
+            configure = { fragment.openSettings(dynamic.extension) }
+            languages = dynamic.extension.sources.map { LanguageMapper.getLanguageName(it.lang) }
+            language = if (lang in languages.indices) lang else 0
+            dynamic.sourceLanguage = language
+            onLanguage = { i ->
+                dynamic.sourceLanguage = i
                 fragment.onLangChange(i)
-                fragment.onSourceChange(media.selected!!.sourceIndex).apply {
-                    binding.mediaSourceTitle.text = showUserText
-                    showUserTextListener =
-                        { MainScope().launch { binding.mediaSourceTitle.text = it } }
-                    changing = true
-                    binding.animeSourceDubbed.isChecked = selectDub
-                    changing = false
-                    binding.animeSourceDubbedCont.isVisible = isDubAvailableSeparately()
-                    setLanguageList(i, source)
-                }
-                fragment.loadEpisodes(media.selected!!.sourceIndex, true)
-            } ?: run { }
-        }
-
-        binding.mediaSourceSettings.setOnClickListener {
-            (watchSources[source] as? DynamicAnimeParser)?.let { ext ->
-                fragment.openSettings(ext.extension)
+                fragment.onSourceChange(index)
+                bind(index, i)
+                fragment.loadEpisodes(index, true)
             }
         }
+    }
 
+    private fun openPicker() {
+        autoSelect = false
+        val names = watchSources.names.filter { it != "Local" }
+        SourcePicker.show(fragment.requireContext(), names.map { label ->
+            val extension = (watchSources[watchSources.names.indexOf(label)] as? DynamicAnimeParser)?.extension
+            SourcePicker.Item(label, SourcePicker.subtitle(extension?.lang, extension?.versionName, extension?.isNsfw == true))
+        }, name, "anime", { pick(watchSources.names.indexOf(names[it])) }, {})
+    }
 
-        binding.mediaNestedButton.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            val dialogBinding = DialogLayoutBinding.inflate(fragment.layoutInflater)
-            dialogBinding.apply {
-                var refresh = false
-                var run = false
-                var reversed = media.selected!!.recyclerReversed
-                var style =
-                    media.selected!!.recyclerStyle ?: PrefManager.getVal(PrefName.AnimeDefaultView)
+    private fun pick(index: Int) {
+        if (index !in watchSources.names.indices) return
+        hiddenScanlators = mutableListOf()
+        startLoading()
+        fragment.onSourceChange(index, true)
+        bind(index, 0)
+        fragment.loadEpisodes(index, watchSources.isDownloadedSource(index))
+    }
 
+    private fun emptySource() {
+        if (!autoSelect || TrackerList.isActive() || media.format == "LOCAL" ||
+            !PrefManager.getVal<Boolean>(PrefName.SearchSources)) return
+        val next = (source + 1 until watchSources.names.size).firstOrNull { watchSources.names[it] != "Local" } ?: return
+        fragment.view?.post { if (fragment.view != null && total == 0 && !busy && next > source) pick(next) }
+    }
+
+    private fun resetProgress() {
+        fragment.requireContext().customAlertDialog().apply {
+            setTitle(" Delete Progress for all episodes of ${media.nameRomaji}")
+            setMessage("This will delete all the locally stored progress for all episodes")
+            setPosButton(R.string.ok) {
+                val prefix = "${media.id}_"
+                val regex = Regex("^${prefix}\\d+$")
+
+                PrefManager.getAllCustomValsForMedia(prefix)
+                    .keys
+                    .filter { it.matches(regex) }
+                    .onEach { key -> PrefManager.removeCustomVal(key) }
+                snackString("Deleted the progress of all Episodes for ${media.nameRomaji}")
+            }
+            setNegButton(R.string.no)
+            show()
+        }
+    }
+
+    private fun showFilterDialog() {
+        val dialogBinding = DialogLayoutBinding.inflate(fragment.layoutInflater)
+        dialogBinding.apply {
+            var refresh = false
+            var run = false
+            var reversed = media.selected!!.recyclerReversed
+            var style =
+                media.selected!!.recyclerStyle ?: PrefManager.getVal(PrefName.AnimeDefaultView)
+
+            mediaSourceTop.rotation = if (reversed) -90f else 90f
+            sortText.text = if (reversed) "Down to Up" else "Up to Down"
+            mediaSourceTop.setOnClickListener {
+                reversed = !reversed
                 mediaSourceTop.rotation = if (reversed) -90f else 90f
                 sortText.text = if (reversed) "Down to Up" else "Up to Down"
-                mediaSourceTop.setOnClickListener {
-                    reversed = !reversed
-                    mediaSourceTop.rotation = if (reversed) -90f else 90f
-                    sortText.text = if (reversed) "Down to Up" else "Up to Down"
-                    run = true
-                }
+                run = true
+            }
 
-                var metadataApi = PrefManager.getVal<Int>(PrefName.EpisodeMetadataSource)
+            var metadataApi = PrefManager.getVal<Int>(PrefName.EpisodeMetadataSource)
+            metadataApiText.text = if (metadataApi == 0) "Kitsu" else "AniZip"
+            metadataApiTop.setOnClickListener {
+                metadataApi = if (metadataApi == 0) 1 else 0
                 metadataApiText.text = if (metadataApi == 0) "Kitsu" else "AniZip"
-                metadataApiTop.setOnClickListener {
-                    metadataApi = if (metadataApi == 0) 1 else 0
-                    metadataApiText.text = if (metadataApi == 0) "Kitsu" else "AniZip"
-                    PrefManager.setVal(PrefName.EpisodeMetadataSource, metadataApi)
-                    
-                    if (metadataApi == 0) {
-                        fragment.loadKitsuEpisodesAsync()
-                    }
-                    refresh = true
+                PrefManager.setVal(PrefName.EpisodeMetadataSource, metadataApi)
+
+                if (metadataApi == 0) {
+                    fragment.loadKitsuEpisodesAsync()
                 }
-                
-                var selected = when (style) {
-                    0 -> mediaSourceList
-                    1 -> mediaSourceGrid
-                    2 -> mediaSourceCompact
-                    else -> mediaSourceList
-                }
-                when (style) {
-                    0 -> layoutText.setText(R.string.list)
-                    1 -> layoutText.setText(R.string.grid)
-                    2 -> layoutText.setText(R.string.compact)
-                    else -> mediaSourceList
-                }
+                refresh = true
+            }
+
+            var selected = when (style) {
+                0 -> mediaSourceList
+                1 -> mediaSourceGrid
+                2 -> mediaSourceCompact
+                else -> mediaSourceList
+            }
+            when (style) {
+                0 -> layoutText.setText(R.string.list)
+                1 -> layoutText.setText(R.string.grid)
+                2 -> layoutText.setText(R.string.compact)
+                else -> mediaSourceList
+            }
+            selected.alpha = 1f
+            fun selected(it: ImageButton) {
+                selected.alpha = 0.33f
+                selected = it
                 selected.alpha = 1f
-                fun selected(it: ImageButton) {
-                    selected.alpha = 0.33f
-                    selected = it
-                    selected.alpha = 1f
+            }
+            mediaSourceList.setOnClickListener {
+                selected(it as ImageButton)
+                style = 0
+                layoutText.setText(R.string.list)
+                run = true
+            }
+            mediaSourceGrid.setOnClickListener {
+                selected(it as ImageButton)
+                style = 1
+                layoutText.setText(R.string.grid)
+                run = true
+            }
+            mediaSourceCompact.setOnClickListener {
+                selected(it as ImageButton)
+                style = 2
+                layoutText.setText(R.string.compact)
+                run = true
+            }
+            mediaWebviewContainer.setOnClickListener {
+                if (!WebViewUtil.supportsWebView(fragment.requireContext())) {
+                    toast(R.string.webview_not_installed)
                 }
-                mediaSourceList.setOnClickListener {
-                    selected(it as ImageButton)
-                    style = 0
-                    layoutText.setText(R.string.list)
-                    run = true
-                }
-                mediaSourceGrid.setOnClickListener {
-                    selected(it as ImageButton)
-                    style = 1
-                    layoutText.setText(R.string.grid)
-                    run = true
-                }
-                mediaSourceCompact.setOnClickListener {
-                    selected(it as ImageButton)
-                    style = 2
-                    layoutText.setText(R.string.compact)
-                    run = true
-                }
-                mediaWebviewContainer.setOnClickListener {
-                    if (!WebViewUtil.supportsWebView(fragment.requireContext())) {
-                        toast(R.string.webview_not_installed)
-                    }
-                    if (watchSources.names.isNotEmpty() && source in 0 until watchSources.names.size) {
-                        val sourceAHH = watchSources[source] as? DynamicAnimeParser
-                        val sourceHttp =
-                            sourceAHH?.extension?.sources?.firstOrNull() as? AnimeHttpSource
-                        val url = sourceHttp?.baseUrl
-                        url?.let {
-                            refresh = true
-                            val headersMap = try {
-                                sourceHttp.headers.toMultimap()
-                                    .mapValues { it.value.getOrNull(0) ?: "" }
-                            } catch (e: Exception) {
-                                emptyMap()
-                            }
-                            val intent =
-                                Intent(fragment.requireContext(), CookieCatcher::class.java)
-                                    .putExtra("url", url)
-                                    .putExtra("headers", headersMap as HashMap<String, String>)
-                            startActivity(fragment.requireContext(), intent, null)
+                if (watchSources.names.isNotEmpty() && source in 0 until watchSources.names.size) {
+                    val sourceAHH = watchSources[source] as? DynamicAnimeParser
+                    val sourceHttp =
+                        sourceAHH?.extension?.sources?.firstOrNull() as? AnimeHttpSource
+                    val url = sourceHttp?.baseUrl
+                    url?.let {
+                        refresh = true
+                        val headersMap = try {
+                            sourceHttp.headers.toMultimap()
+                                .mapValues { it.value.getOrNull(0) ?: "" }
+                        } catch (e: Exception) {
+                            emptyMap()
                         }
+                        val intent =
+                            Intent(fragment.requireContext(), CookieCatcher::class.java)
+                                .putExtra("url", url)
+                                .putExtra("headers", headersMap as HashMap<String, String>)
+                        startActivity(fragment.requireContext(), intent, null)
                     }
                 }
+            }
 
-                downloadNo.setText("0")
-                if (!DownloaderGate.isEnabled()) animeDownloadContainer.visibility = View.GONE
-                if (media.format == "LOCAL") {
-                    animeDownloadContainer.visibility = View.GONE
-                    mediaWebviewContainer.visibility = View.GONE
-                }
-                mediaDownloadTop.setOnClickListener {
-                    fragment.requireContext().customAlertDialog().apply {
-                        setTitle("Multi Episode Downloader")
-                        setMessage("Enter the number of episodes to download")
-                        val input = NumberPicker(currContext())
-                        input.minValue = 1
-                        input.maxValue = 20
-                        input.value = 1
-                        setCustomView(input)
-                        setPosButton(R.string.ok) {
-                            downloadNo.setText("${input.value}")
-                        }
-                        setNegButton(R.string.cancel)
-                        show()
-                    }
-                }
-
-                resetProgress.setOnClickListener {
-                    fragment.requireContext().customAlertDialog().apply {
-                        setTitle(" Delete Progress for all episodes of ${media.nameRomaji}")
-                        setMessage("This will delete all the locally stored progress for all episodes")
-                        setPosButton(R.string.ok) {
-                            val prefix = "${media.id}_"
-                            val regex = Regex("^${prefix}\\d+$")
-
-                            PrefManager.getAllCustomValsForMedia(prefix)
-                                .keys
-                                .filter { it.matches(regex) }
-                                .onEach { key -> PrefManager.removeCustomVal(key) }
-                            snackString("Deleted the progress of all Episodes for ${media.nameRomaji}")
-                        }
-                        setNegButton(R.string.no)
-                        show()
-                    }
-                }
-
-                resetProgressDef.text = getString(currContext()!!, R.string.clear_stored_episode)
-
+            downloadNo.setText("0")
+            if (!DownloaderGate.isEnabled()) animeDownloadContainer.visibility = View.GONE
+            if (media.format == "LOCAL") {
+                animeDownloadContainer.visibility = View.GONE
+                mediaWebviewContainer.visibility = View.GONE
+            }
+            mediaDownloadTop.setOnClickListener {
                 fragment.requireContext().customAlertDialog().apply {
-                    setTitle("Options")
-                    setCustomView(dialogBinding.root)
-                    setPosButton("OK") {
-                        if (run) fragment.onIconPressed(style, reversed)
-                        if (downloadNo.text.toString() != "0") {
-                            fragment.multiDownload(n = downloadNo.text.toString().toInt())
-                        }
-                        if (refresh) fragment.loadEpisodes(source, true)
+                    setTitle("Multi Episode Downloader")
+                    setMessage("Enter the number of episodes to download")
+                    val input = NumberPicker(currContext())
+                    input.minValue = 1
+                    input.maxValue = 20
+                    input.value = 1
+                    setCustomView(input)
+                    setPosButton(R.string.ok) {
+                        downloadNo.setText("${input.value}")
                     }
-                    setNegButton("Cancel") {
-                        if (refresh) fragment.loadEpisodes(source, true)
-                    }
+                    setNegButton(R.string.cancel)
                     show()
                 }
             }
-        }
-        handleEpisodes()
 
-        binding.sourceTitle.setOnLongClickListener {
-            fragment.requireContext().customAlertDialog().apply {
-                setTitle(" Delete Progress for all episodes of ${media.nameRomaji}")
-                setMessage("This will delete all the locally stored progress for all episodes")
-                setPosButton(R.string.ok) {
-                    val prefix = "${media.id}_"
-                    val regex = Regex("^${prefix}\\d+$")
+            resetProgress.setOnClickListener {
+                fragment.requireContext().customAlertDialog().apply {
+                    setTitle(" Delete Progress for all episodes of ${media.nameRomaji}")
+                    setMessage("This will delete all the locally stored progress for all episodes")
+                    setPosButton(R.string.ok) {
+                        val prefix = "${media.id}_"
+                        val regex = Regex("^${prefix}\\d+$")
 
-                    PrefManager.getAllCustomValsForMedia(prefix)
-                        .keys
-                        .filter { it.matches(regex) }
-                        .onEach { key -> PrefManager.removeCustomVal(key) }
-                    snackString("Deleted the progress of all Episodes for ${media.nameRomaji}")
+                        PrefManager.getAllCustomValsForMedia(prefix)
+                            .keys
+                            .filter { it.matches(regex) }
+                            .onEach { key -> PrefManager.removeCustomVal(key) }
+                        snackString("Deleted the progress of all Episodes for ${media.nameRomaji}")
+                    }
+                    setNegButton(R.string.no)
+                    show()
                 }
-                setNegButton(R.string.no)
+            }
+
+            resetProgressDef.text = getString(currContext()!!, R.string.clear_stored_episode)
+
+            fragment.requireContext().customAlertDialog().apply {
+                setTitle("Options")
+                setCustomView(dialogBinding.root)
+                setPosButton("OK") {
+                    if (run) fragment.onIconPressed(style, reversed)
+                    if (downloadNo.text.toString() != "0") {
+                        fragment.multiDownload(n = downloadNo.text.toString().toInt())
+                    }
+                    if (refresh) fragment.loadEpisodes(source, true)
+                }
+                setNegButton("Cancel") {
+                    if (refresh) fragment.loadEpisodes(source, true)
+                }
                 show()
             }
-            true
         }
-    }
-
-    fun updateChips(limit: Int, names: Array<String>, arr: Array<Int>, selected: Int = 0) {
-        val binding = _binding
-        if (binding != null) {
-            val screenWidth = fragment.screenWidth.px
-            var select: Chip? = null
-            for (position in arr.indices) {
-                val last = if (position + 1 == arr.size) names.size else (limit * (position + 1))
-                val chip =
-                    ItemChipBinding.inflate(
-                        LayoutInflater.from(fragment.context),
-                        binding.mediaSourceChipGroup,
-                        false
-                    ).root
-                chip.isCheckable = true
-                fun selected() {
-                    chip.isChecked = true
-                    binding.mediaWatchChipScroll.smoothScrollTo(
-                        (chip.left - screenWidth / 2) + (chip.width / 2),
-                        0
-                    )
-                }
-
-                val startRaw = names[limit * position]
-                val endRaw = names[last - 1]
-                val startDisplay = MediaNameAdapter.findEpisodeNumber(startRaw)?.let {
-                    if (it % 1 == 0f) it.toInt().toString() else it.toString()
-                } ?: startRaw
-                val endDisplay = MediaNameAdapter.findEpisodeNumber(endRaw)?.let {
-                    if (it % 1 == 0f) it.toInt().toString() else it.toString()
-                } ?: endRaw
-
-                val chipText = "$startDisplay - $endDisplay"
-                chip.text = chipText
-                chip.setTextColor(
-                    ContextCompat.getColorStateList(
-                        fragment.requireContext(),
-                        R.color.chip_text_color
-                    )
-                )
-
-                chip.setOnClickListener {
-                    selected()
-                    fragment.onChipClicked(position, limit * (position), last - 1)
-                }
-                binding.mediaSourceChipGroup.addView(chip)
-                if (selected == position) {
-                    selected()
-                    select = chip
-                }
-            }
-            if (select != null)
-                binding.mediaWatchChipScroll.apply {
-                    post {
-                        scrollTo(
-                            (select.left - screenWidth / 2) + (select.width / 2),
-                            0
-                        )
-                    }
-                }
-        }
-    }
-
-    fun clearChips() {
-        _binding?.mediaSourceChipGroup?.removeAllViews()
     }
 
     fun handleEpisodes() {
-        val binding = _binding
-        if (binding != null) {
-            if (media.anime?.episodes != null && media.anime.episodes!!.isNotEmpty()) {
-                val episodes = media.anime.episodes!!.keys.toTypedArray()
+        resume = null
+        val entries = media.anime?.episodes
+        busy = entries == null
+        total = entries?.size ?: 0
+        if (entries == null) return
+        if (entries.isEmpty()) return emptySource()
+        val media = this.media
+        val episodes = entries.keys.toTypedArray()
+        val anilistEp = (media.userProgress ?: 0).plus(1)
+        val appEp = PrefManager.getCustomVal<String?>(
+            "${media.id}_current_ep", ""
+        )?.let { MediaNameAdapter.findEpisodeNumber(it)?.toInt() ?: it.toIntOrNull() } ?: 1
 
-                val anilistEp = (media.userProgress ?: 0).plus(1)
-                val appEp = PrefManager.getCustomVal<String?>(
-                    "${media.id}_current_ep", ""
-                )?.let { MediaNameAdapter.findEpisodeNumber(it)?.toInt() ?: it.toIntOrNull() } ?: 1
+        val maxAvailableEp = episodes.maxOfOrNull { key ->
+            MediaNameAdapter.findEpisodeNumber(key) ?: media.anime?.episodes?.get(key)?.number?.let { MediaNameAdapter.findEpisodeNumber(it) } ?: 0f
+        } ?: episodes.size.toFloat()
 
-                val maxAvailableEp = episodes.maxOfOrNull { key ->
-                    MediaNameAdapter.findEpisodeNumber(key) ?: media.anime?.episodes?.get(key)?.number?.let { MediaNameAdapter.findEpisodeNumber(it) } ?: 0f
-                } ?: episodes.size.toFloat()
+        if (media.userProgress != null && media.userProgress!!.toFloat() >= maxAvailableEp && (media.userProgress ?: 0) >= appEp) {
+            return
+        }
 
-                if (media.userProgress != null && media.userProgress!!.toFloat() >= maxAvailableEp && (media.userProgress ?: 0) >= appEp) {
-                    binding.sourceContinue.visibility = View.GONE
-                    fragment.showSkeleton(false)
-                    return
-                }
+        val appEpKey = episodes.find { key ->
+            val epObj = media.anime?.episodes?.get(key)
+            MediaNameAdapter.findEpisodeNumber(key)?.toInt() == appEp ||
+            (epObj?.number != null && MediaNameAdapter.findEpisodeNumber(epObj.number)?.toInt() == appEp)
+        } ?: episodes.getOrNull(appEp - 1)
+        val appEpHasActiveProgress = appEpKey != null && run {
+            val cleanNum = MediaNameAdapter.findEpisodeNumber(appEpKey)?.let {
+                if (it % 1 == 0f) it.toInt().toString() else it.toString()
+            }
+            val curr = PrefManager.getNullableCustomVal("${media.id}_${appEpKey}", null, Long::class.java)
+                ?: cleanNum?.let { PrefManager.getNullableCustomVal("${media.id}_${it}", null, Long::class.java) }
+            val max = PrefManager.getNullableCustomVal("${media.id}_${appEpKey}_max", null, Long::class.java)
+                ?: cleanNum?.let { PrefManager.getNullableCustomVal("${media.id}_${it}_max", null, Long::class.java) }
+            if (curr != null && max != null && max > 0L) {
+                (curr.toFloat() / max.toFloat()) < PrefManager.getVal<Float>(PrefName.WatchPercentage)
+            } else false
+        }
+        val targetEpNum = if (anilistEp > appEp && !appEpHasActiveProgress) anilistEp.toFloat() else appEp.toFloat()
 
-                val appEpKey = episodes.find { key ->
-                    val epObj = media.anime?.episodes?.get(key)
-                    MediaNameAdapter.findEpisodeNumber(key)?.toInt() == appEp ||
-                    (epObj?.number != null && MediaNameAdapter.findEpisodeNumber(epObj.number)?.toInt() == appEp)
-                } ?: episodes.getOrNull(appEp - 1)
-                val appEpHasActiveProgress = appEpKey != null && run {
-                    val cleanNum = MediaNameAdapter.findEpisodeNumber(appEpKey)?.let {
-                        if (it % 1 == 0f) it.toInt().toString() else it.toString()
-                    }
-                    val curr = PrefManager.getNullableCustomVal("${media.id}_${appEpKey}", null, Long::class.java)
-                        ?: cleanNum?.let { PrefManager.getNullableCustomVal("${media.id}_${it}", null, Long::class.java) }
-                    val max = PrefManager.getNullableCustomVal("${media.id}_${appEpKey}_max", null, Long::class.java)
-                        ?: cleanNum?.let { PrefManager.getNullableCustomVal("${media.id}_${it}_max", null, Long::class.java) }
-                    if (curr != null && max != null && max > 0L) {
-                        (curr.toFloat() / max.toFloat()) < PrefManager.getVal<Float>(PrefName.WatchPercentage)
-                    } else false
-                }
-                val targetEpNum = if (anilistEp > appEp && !appEpHasActiveProgress) anilistEp.toFloat() else appEp.toFloat()
+        var matchingKey: String? = episodes.find { key ->
+            val epObj = entries[key]
+            MediaNameAdapter.findEpisodeNumber(key) == targetEpNum ||
+            (epObj?.number != null && MediaNameAdapter.findEpisodeNumber(epObj.number) == targetEpNum)
+        }
 
-                var matchingKey: String? = episodes.find { key ->
-                    val epObj = media.anime.episodes?.get(key)
-                    MediaNameAdapter.findEpisodeNumber(key) == targetEpNum ||
-                    (epObj?.number != null && MediaNameAdapter.findEpisodeNumber(epObj.number) == targetEpNum)
-                }
-
-                if (matchingKey == null) {
-                    val targetIdx = targetEpNum.toInt() - 1
-                    if (targetIdx in episodes.indices) {
-                        matchingKey = episodes[targetIdx]
-                    }
-                }
-
-                var continueEp = matchingKey
-                if (continueEp != null && episodes.contains(continueEp)) {
-                    handleProgress(
-                        binding.itemMediaProgressCont,
-                        binding.itemMediaProgress,
-                        binding.itemMediaProgressEmpty,
-                        media.id,
-                        continueEp
-                    )
-                    val progressWeight = (binding.itemMediaProgress.layoutParams as LinearLayout.LayoutParams).weight
-                    if (progressWeight > PrefManager.getVal<Float>(PrefName.WatchPercentage)) {
-                        val e = episodes.indexOf(continueEp)
-                        if (e != -1 && e + 1 < episodes.size) {
-                            continueEp = episodes[e + 1]
-                            handleProgress(
-                                binding.itemMediaProgressCont,
-                                binding.itemMediaProgress,
-                                binding.itemMediaProgressEmpty,
-                                media.id,
-                                continueEp
-                            )
-                        } else {
-                            continueEp = null
-                        }
-                    }
-
-                    if (continueEp != null && episodes.contains(continueEp)) {
-                        binding.sourceContinue.visibility = View.VISIBLE
-                        val ep = media.anime.episodes!![continueEp]!!
-
-                        val cleanedTitle = ep.title?.let { MediaNameAdapter.removeEpisodeNumber(it) }
-
-                        binding.itemMediaImage.loadImage(
-                            ep.thumb ?: FileUrl[media.banner ?: media.cover], 0
-                        )
-                        if (ep.filler) binding.itemEpisodeFillerView.visibility = View.VISIBLE
-
-                        binding.mediaSourceContinueText.text =
-                            binding.root.context.getString(
-                                R.string.continue_episode, ep.number, if (ep.filler)
-                                    binding.root.context.getString(R.string.filler_tag)
-                                else
-                                    "", cleanedTitle
-                            )
-                        binding.sourceContinue.setOnClickListener {
-                            fragment.onEpisodeClick(continueEp)
-                        }
-                        if (fragment.continueEp) {
-                            if (
-                                (binding.itemMediaProgress.layoutParams as LinearLayout.LayoutParams)
-                                    .weight < PrefManager.getVal<Float>(PrefName.WatchPercentage)
-                            ) {
-                                binding.sourceContinue.performClick()
-                                fragment.continueEp = false
-                            }
-                        }
-                    } else {
-                        binding.sourceContinue.visibility = View.GONE
-                    }
-                } else {
-                    binding.sourceContinue.visibility = View.GONE
-                }
-
-                fragment.showSkeleton(false)
-
-                val sourceFound = media.anime.episodes!!.isNotEmpty()
-                sourceCard?.onResult(sourceFound, media.anime.episodes!!.size)
-                countLabel?.show(if (sourceFound) media.anime.episodes!!.size else 0)
-                val isDownloadedSource =
-                    watchSources[media.selected!!.sourceIndex] is OfflineAnimeParser
-
-                if (isDownloadedSource) {
-                    binding.sourceNotFound.text = if (sourceFound) {
-                        binding.root.context.getString(R.string.source_not_found)
-                    } else {
-                        binding.root.context.getString(R.string.download_not_found)
-                    }
-                } else {
-                    binding.sourceNotFound.text =
-                        binding.root.context.getString(R.string.source_not_found)
-                }
-
-                binding.sourceNotFound.isGone = sourceFound || TrackerList.isActive()
-                binding.faqbutton.isGone = sourceFound || TrackerList.isActive()
-
-                if (!sourceFound && !TrackerList.isActive() && PrefManager.getVal(PrefName.SearchSources) && autoSelect) {
-                    if (binding.mediaSource.adapter.count > media.selected!!.sourceIndex + 1) {
-                        val nextIndex = media.selected!!.sourceIndex + 1
-                        binding.mediaSource.setText(
-                            binding.mediaSource.adapter
-                                .getItem(nextIndex).toString(), false
-                        )
-                        fragment.onSourceChange(nextIndex, true).apply {
-                            binding.mediaSourceTitle.text = showUserText
-                            showUserTextListener =
-                                { MainScope().launch { binding.mediaSourceTitle.text = it } }
-                            binding.animeSourceDubbed.isChecked = selectDub
-                            binding.animeSourceDubbedCont.isVisible = isDubAvailableSeparately()
-                            setLanguageList(0, nextIndex)
-                        }
-                        fragment.loadEpisodes(nextIndex, false)
-                    }
-                }
-                binding.mediaSource.setOnClickListener { autoSelect = false }
-            } else {
-                binding.sourceContinue.visibility = View.GONE
-                binding.sourceNotFound.visibility = View.GONE
-                binding.faqbutton.visibility = View.GONE
-                clearChips()
-                fragment.showSkeleton(true)
-                sourceCard?.onLoading()
-                countLabel?.hide()
+        if (matchingKey == null) {
+            val targetIdx = targetEpNum.toInt() - 1
+            if (targetIdx in episodes.indices) {
+                matchingKey = episodes[targetIdx]
             }
         }
-    }
 
-    private fun setLanguageList(lang: Int, source: Int) {
-        val binding = _binding
-        if (watchSources is AnimeSources) {
-            val parser = watchSources[source] as? DynamicAnimeParser
-            if (parser != null) {
-                (watchSources[source] as? DynamicAnimeParser)?.let { ext ->
-                    ext.sourceLanguage = lang
-                }
-                try {
-                    binding?.mediaSourceLanguage?.setText(parser.extension.sources[lang].lang)
-                } catch (e: IndexOutOfBoundsException) {
-                    binding?.mediaSourceLanguage?.setText(
-                        parser.extension.sources.firstOrNull()?.lang ?: "Unknown"
-                    )
-                }
-                val adapter = ArrayAdapter(
-                    fragment.requireContext(),
-                    R.layout.item_dropdown,
-                    parser.extension.sources.map { LanguageMapper.getLanguageName(it.lang) }
-                )
-                val items = adapter.count
-
-                binding?.mediaSourceLanguageContainer?.visibility =
-                    if (items > 1) View.VISIBLE else View.GONE
-                binding?.mediaSourceLanguage?.setAdapter(adapter)
-                val names = parser.extension.sources.map { LanguageMapper.getLanguageName(it.lang) }
-                val codes = parser.extension.sources.map { it.lang.uppercase() }
-                binding?.chipLanguage?.setIcon(R.drawable.ic_round_translate_24)
-                binding?.chipLanguage?.setOptions(names, codes, lang) { i ->
-                    binding?.mediaSourceLanguage?.onItemClickListener
-                        ?.onItemClick(null, null, i, i.toLong())
-                }
-                binding?.chipLanguage?.isVisible = items > 1
-                syncChipRow()
-            }
+        val threshold = PrefManager.getVal<Float>(PrefName.WatchPercentage)
+        var key = matchingKey ?: return
+        if ((nox.kiwami.media.LocalProgress.fraction(media.id, key) ?: 0f) > threshold) {
+            key = episodes.getOrNull(episodes.indexOf(key) + 1) ?: return
         }
-    }
-
-    fun openSourcePicker() {
-        _binding?.sourceCard?.performClick()
-    }
-
-    private fun syncChipRow() {
-        val b = _binding ?: return
-        b.sourceChipsRow.isVisible = b.chipLanguage.isVisible || b.chipScanlator.isVisible
-    }
-
-    fun updateScanlatorDropdown() {
-        val binding = _binding ?: return
-        if (options.size > 1) {
-            binding.mediaSourceScanlatorContainer.visibility = View.VISIBLE
-            binding.mediaSourceScanlatorContainer.hint = currActivity()?.getString(R.string.season)
-
-            val allText = currActivity()?.getString(R.string.all_seasons) ?: "All Seasons"
-            val dropdownItems = listOf(allText) + options
-
-            if (media.selected?.scanlators == null && hiddenScanlators.isEmpty()) {
-                val defaultSeason = options.firstOrNull()
-                if (defaultSeason != null) {
-                    hiddenScanlators.addAll(options.filter { it != defaultSeason })
-                }
-            }
-
-            val selectedText = if (hiddenScanlators.isEmpty() || hiddenScanlators.size >= options.size) {
-                allText
-            } else {
-                val shown = options.firstOrNull { it !in hiddenScanlators }
-                shown ?: allText
-            }
-
-            binding.mediaSourceScanlator.setText(selectedText, false)
-            val adapter = ArrayAdapter(
-                fragment.requireContext(),
-                R.layout.item_dropdown,
-                dropdownItems
-            )
-            binding.mediaSourceScanlator.setAdapter(adapter)
-            binding.mediaSourceScanlator.setOnItemClickListener { _, _, i, _ ->
-                if (i == 0) {
-                    hiddenScanlators.clear()
-                } else {
-                    val selectedOption = options.getOrNull(i - 1)
-                    hiddenScanlators.clear()
-                    if (selectedOption != null) {
-                        hiddenScanlators.addAll(options.filter { it != selectedOption })
-                    }
-                }
-                fragment.onScanlatorChange(hiddenScanlators)
-                scanlatorSelectionListener?.onScanlatorsSelected()
-            }
-        } else {
-            binding.mediaSourceScanlatorContainer.visibility = View.GONE
+        val ep = entries[key] ?: return
+        resumeImage = ep.thumb?.url ?: media.banner ?: media.cover
+        resume = fragment.getString(R.string.continue_episode, ep.number,
+            if (ep.filler) fragment.getString(R.string.filler_tag) else "",
+            ep.title?.let { MediaNameAdapter.removeEpisodeNumber(it) }.orEmpty())
+        onResume = { fragment.onEpisodeClick(key) }
+        if (fragment.continueEp && (nox.kiwami.media.LocalProgress.fraction(media.id, key) ?: 0f) < threshold) {
+            fragment.continueEp = false
+            onResume()
         }
-    }
-
-    override fun getItemCount(): Int = 1
-
-    inner class ViewHolder(val binding: ItemMediaSourceBinding) :
-        RecyclerView.ViewHolder(binding.root) {
     }
 }

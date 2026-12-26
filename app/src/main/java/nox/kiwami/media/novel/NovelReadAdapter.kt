@@ -1,24 +1,14 @@
 package nox.kiwami.media.novel
 
 import nox.kiwami.addons.download.DownloaderGate
-import android.content.Context
 import android.content.Intent
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-import android.view.inputmethod.InputMethodManager
-import android.widget.ArrayAdapter
 import android.widget.ImageButton
 import androidx.core.content.ContextCompat.startActivity
-import androidx.core.view.isGone
-import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import nox.kiwami.databinding.DialogLayoutBinding
-import nox.kiwami.databinding.ItemNovelHeaderBinding
 import nox.kiwami.media.Media
 import nox.kiwami.parsers.ShowResponse
-import nox.kiwami.loadImage
 import nox.kiwami.parsers.NovelReadSources
 import nox.kiwami.webview.CookieCatcher
 import nox.kiwami.settings.FAQActivity
@@ -27,131 +17,40 @@ import nox.kiwami.util.customAlertDialog
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 
 class NovelReadAdapter(
-    private val media: Media,
+    var media: Media,
     private val fragment: NovelReadFragment,
     private val novelReadSources: NovelReadSources
-) : RecyclerView.Adapter<NovelReadAdapter.ViewHolder>() {
-
-    var progress: View? = null
-    var _binding: ItemNovelHeaderBinding? = null
-
-    fun clearBinding() {
-        _binding = null
-        progress = null
-    }
-
-    override fun onViewRecycled(holder: ViewHolder) {
-        super.onViewRecycled(holder)
-        _binding = null
-        progress = null
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NovelReadAdapter.ViewHolder {
-        val binding =
-            ItemNovelHeaderBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        progress = binding.progress.root
-        return ViewHolder(binding)
-    }
-
-    private val imm = fragment.requireContext()
-        .getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val binding = holder.binding
-        _binding = binding
-        progress = binding.progress.root
-
-        binding.faqbutton.setOnClickListener {
-            startActivity(
-                fragment.requireContext(),
-                Intent(fragment.requireContext(), FAQActivity::class.java),
-                null
-            )
+) : nox.kiwami.media.CatalogHeader() {
+    init {
+        filter = ::showFilterDialog
+        onPage = fragment::onChipClicked
+        faq = { fragment.startActivity(Intent(fragment.requireContext(), FAQActivity::class.java)) }
+        onQuery = { fragment.search(it, fragment.source, true) }
+        if (media.format != "LOCAL_NOVEL" && media.format != "LOCAL") {
+            choose = {
+                val names = novelReadSources.names.filter { it != "Local" }
+                nox.kiwami.media.SourcePicker.show(fragment.requireContext(),
+                    names.map { nox.kiwami.media.SourcePicker.Item(it, "") }, name, "novel", { index ->
+                        val actual = novelReadSources.names.indexOf(names[index])
+                        fragment.onSourceChange(actual)
+                        bind(actual)
+                        fragment.search(fragment.searchQuery, actual, true)
+                    }, {})
+            }
+            bind(fragment.source)
         }
+    }
 
-        val isLocal = media.format == "LOCAL" || media.format == "LOCAL_NOVEL"
-
-        if (isLocal) {
-
-            binding.novelSourceContainer.visibility = View.GONE
-            binding.divider.visibility = View.GONE
-            binding.searchBar.visibility = View.GONE
-
-
-            binding.novelLocalHeader.visibility = View.VISIBLE
-
-            binding.novelLocalFilter.setOnClickListener {
-                showFilterDialog()
-            }
-        } else {
-            fun search(): Boolean {
-                val query = binding.searchBarText.text.toString()
-                val source =
-                    media.selected!!.sourceIndex.let { if (it >= novelReadSources.names.size) 0 else it }
-                fragment.source = source
-
-                binding.searchBarText.clearFocus()
-                imm.hideSoftInputFromWindow(binding.searchBarText.windowToken, 0)
-                fragment.search(query, source, true)
-                return true
-            }
-
-            val source =
-                media.selected!!.sourceIndex.let { if (it >= novelReadSources.names.size) 0 else it }
-            if (novelReadSources.names.isNotEmpty() && source in 0 until novelReadSources.names.size) {
-                binding.mediaSource.setText(novelReadSources.names[source], false)
-            }
-            val displayNames = novelReadSources.names.filter { it != "Local" }
-            binding.mediaSource.setAdapter(
-                ArrayAdapter(
-                    fragment.requireContext(),
-                    R.layout.item_dropdown,
-                    displayNames
-                )
-            )
-
-            fun updateLayoutForSource(idx: Int) {
-                val isLocal = idx in 0 until novelReadSources.names.size && (novelReadSources.names[idx] == "Local" || novelReadSources.names[idx] == "Downloaded")
-                val isLnReader = idx in 0 until novelReadSources.names.size
-                        && novelReadSources[idx] is nox.kiwami.parsers.novel.LnReaderNovelParser
-                val isDynamic = idx in 0 until novelReadSources.names.size
-                        && novelReadSources[idx] is nox.kiwami.parsers.novel.DynamicNovelParser
-
-                if (isLnReader) {
-                    binding.searchBar.visibility = View.GONE
-                    binding.divider.visibility = View.GONE
-                    binding.wrongTitleButton.visibility = View.VISIBLE
-                    binding.mediaSourceTitle.visibility = View.VISIBLE
-                    binding.mediaSourceTitle.text = "Found : ${media.name ?: media.nameRomaji}"
-                    binding.mediaSourceTitle.isSelected = true
-                    binding.chaptersHeaderRow.visibility = View.VISIBLE
-                } else {
-                    binding.searchBar.visibility = if (isLocal) View.GONE else View.VISIBLE
-                    binding.divider.visibility = if (isLocal) View.GONE else View.VISIBLE
-                    binding.wrongTitleButton.visibility = if (isLocal) View.GONE else View.VISIBLE
-                    binding.mediaSourceTitle.visibility = if (isLocal) View.GONE else View.VISIBLE
-                    binding.mediaSourceTitle.text = "Found : ${media.name ?: media.nameRomaji}"
-                    binding.mediaSourceTitle.isSelected = true
-                    binding.chaptersHeaderRow.visibility = View.VISIBLE
-                }
-
-                binding.mediaSourceSettings.visibility = if (isDynamic) View.VISIBLE else View.GONE
-                if (isDynamic) {
-                    binding.mediaSourceSettings.setOnClickListener {
-                        val parser = novelReadSources[idx] as? nox.kiwami.parsers.novel.DynamicNovelParser
-                        if (parser != null) {
-                            fragment.openSettings(parser.extension)
-                        }
-                    }
-                }
-            }
-            updateLayoutForSource(source)
-
-            binding.mediaNestedButton.setOnClickListener {
-                showFilterDialog()
-            }
-
-            binding.wrongTitleButton.setOnClickListener {
+    private fun bind(index: Int) {
+        name = novelReadSources.names.getOrNull(index) ?: return
+        val parser = novelReadSources[index]
+        status = media.mainName()
+        query = if (name == "Local" || name == "Downloaded" || parser is nox.kiwami.parsers.novel.LnReaderNovelParser)
+            null else fragment.searchQuery
+        configure = if (parser is nox.kiwami.parsers.novel.DynamicNovelParser) ({
+            fragment.openSettings(parser.extension)
+        }) else null
+        search = {
                 val dialog = nox.kiwami.media.SourceSearchDialogFragment().apply {
                     isNovel = true
                     media = fragment.media
@@ -166,25 +65,10 @@ class NovelReadAdapter(
                     }
                 }
                 dialog.show(fragment.requireActivity().supportFragmentManager, "SourceSearchDialogFragment")
-            }
-
-            binding.mediaSource.setOnItemClickListener { _, _, i, _ ->
-                val actualIndex = novelReadSources.names.indexOf(displayNames[i])
-                fragment.onSourceChange(actualIndex)
-                updateLayoutForSource(actualIndex)
-                search()
-            }
-
-            binding.searchBarText.setText(fragment.searchQuery)
-            binding.searchBarText.setOnEditorActionListener { _, actionId, _ ->
-                return@setOnEditorActionListener when (actionId) {
-                    IME_ACTION_SEARCH -> search()
-                    else -> false
-                }
-            }
-            binding.searchBar.setEndIconOnClickListener { search() }
         }
     }
+
+    fun clearBinding() {}
 
     private fun showFilterDialog() {
         val dialogBinding = DialogLayoutBinding.inflate(fragment.layoutInflater)
@@ -330,66 +214,20 @@ class NovelReadAdapter(
     }
 
     fun updateContinue(responses: List<ShowResponse>) {
-        if (progress == null) return
+        busy = false
+        total = responses.size
         val lastReadName = PrefManager.getCustomVal("${media.id}_last_read_volume", "")
-        
+
         var continueNovel: ShowResponse? = null
         if (lastReadName.isNotBlank() && responses.isNotEmpty()) {
             continueNovel = responses.firstOrNull { it.name == lastReadName } ?: responses.first()
         } else if (responses.isNotEmpty()) {
             continueNovel = responses.first()
         }
-
-        val binding = ItemNovelHeaderBinding.bind(progress!!.parent as View)
-        if (continueNovel != null) {
-            binding.sourceContinue.visibility = View.VISIBLE
-            binding.itemMediaImage.loadImage(media.banner ?: media.cover)
-            binding.mediaSourceContinueText.text = fragment.getString(R.string.continue_reading) + "\n" + continueNovel.name
-            binding.sourceContinue.setOnClickListener {
-                fragment.onNovelClick(continueNovel)
-            }
-        } else {
-            binding.sourceContinue.visibility = View.GONE
+        resumeImage = media.banner ?: media.cover
+        resume = continueNovel?.let { chapter ->
+            onResume = { fragment.onNovelClick(chapter) }
+            fragment.getString(R.string.continue_reading) + "\n" + chapter.name
         }
     }
-
-    fun updateChips(limit: Int, names: Array<String>, arr: Array<Int>, selected: Int = 0) {
-        val binding = _binding
-        if (binding != null) {
-            nox.kiwami.util.PaginationChipHelper.buildChips(
-                context = fragment.requireContext(),
-                chipGroup = binding.mediaSourceChipGroup,
-                scrollView = binding.mediaWatchChipScroll,
-                limit = limit,
-                names = names,
-                arr = arr,
-                selected = selected,
-                onChipClicked = { position, start, end ->
-                    fragment.onChipClicked(position, start, end)
-                }
-            )
-        }
-    }
-
-    fun clearChips() {
-        _binding?.mediaSourceChipGroup?.removeAllViews()
-    }
-
-    fun startLoading() {
-        _binding?.sourceContinue?.visibility = View.GONE
-        _binding?.sourceNotFound?.visibility = View.GONE
-        _binding?.faqbutton?.visibility = View.GONE
-        clearChips()
-        progress?.visibility = View.VISIBLE
-    }
-
-    fun handleSourceNotFound(isEmpty: Boolean) {
-        _binding?.sourceNotFound?.isGone = !isEmpty
-        _binding?.faqbutton?.isGone = !isEmpty
-    }
-
-    override fun getItemCount(): Int = 1
-
-    inner class ViewHolder(val binding: ItemNovelHeaderBinding) :
-        RecyclerView.ViewHolder(binding.root)
 }

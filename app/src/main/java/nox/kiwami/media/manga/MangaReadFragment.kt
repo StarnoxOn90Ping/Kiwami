@@ -13,12 +13,10 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.View
 import nox.kiwami.util.Logger
 import nox.kiwami.toast
-import nox.kiwami.media.anime.EpisodeSelectionBar
 import nox.kiwami.connections.updateProgress
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.Refresh
@@ -28,16 +26,17 @@ import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.math.MathUtils.clamp
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
-import nox.kiwami.databinding.FragmentMediaSourceBinding
+import androidx.compose.ui.platform.ComposeView
+import nox.kiwami.media.CatalogActions
+import nox.kiwami.media.CatalogState
+import nox.kiwami.media.CatalogTile
+import nox.kiwami.media.catalogRoot
+import nox.kiwami.media.mountCatalog
+import nox.kiwami.media.LocalProgress
 import nox.kiwami.download.DownloadedType
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.download.DownloadsManager.Companion.compareName
@@ -48,15 +47,10 @@ import nox.kiwami.home.continuebar.ContinueTracker
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.SourceSettingsSheet
-import nox.kiwami.media.SkeletonAdapter
-import nox.kiwami.media.WatchSkeleton
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.MediaType
-import nox.kiwami.media.SourcePillController
 import nox.kiwami.media.manga.mangareader.ChapterLoaderDialog
-import nox.kiwami.navBarHeight
-import nox.kiwami.setBaseline
 import nox.kiwami.util.LanguageMapper
 import nox.kiwami.parsers.DynamicMangaParser
 import nox.kiwami.parsers.HMangaSources
@@ -68,7 +62,6 @@ import nox.kiwami.settings.extensionprefs.MangaSourcePreferencesFragment
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
-import nox.kiwami.toPx
 import nox.kiwami.util.StoragePermissions.Companion.accessAlertDialog
 import nox.kiwami.util.StoragePermissions.Companion.hasDirAccess
 import nox.kiwami.util.customAlertDialog
@@ -83,12 +76,9 @@ import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.math.ceil
-import kotlin.math.max
-import kotlin.math.roundToInt
 
-open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
-    private var _binding: FragmentMediaSourceBinding? = null
-    private val binding get() = _binding!!
+open class MangaReadFragment : Fragment() {
+    private var screen = CatalogState()
     private val model: MediaDetailsViewModel by activityViewModels()
 
     private lateinit var media: Media
@@ -99,14 +89,11 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
     private var reverse = false
 
     private lateinit var headerAdapter: MangaReadAdapter
-    private var sourcePill: SourcePillController? = null
     private lateinit var chapterAdapter: MangaChapterAdapter
 
     val downloadManager = Injekt.get<DownloadsManager>()
 
     var screenWidth = 0f
-    private var progress = View.VISIBLE
-    private lateinit var skeletonAdapter: SkeletonAdapter
 
     var continueEp: Boolean = false
     var loaded = false
@@ -117,8 +104,8 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        _binding = FragmentMediaSourceBinding.inflate(inflater, container, false)
-        return _binding?.root
+        screen = CatalogState()
+        return catalogRoot()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -140,95 +127,37 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
             isReceiverRegistered = true
         }
 
-        val mediaDetailsActivity = activity as? MediaDetailsActivity
-        if (mediaDetailsActivity?.bindingReady == true) {
-            val actBinding = mediaDetailsActivity.binding
-            val baselineAnchor = actBinding.mediaBottomBarContainer ?: actBinding.commentMessageContainer
-            baselineAnchor?.let {
-                val includeSystemPaddings = it != actBinding.mediaBottomBarContainer
-                binding.mediaSourceRecycler.setBaseline(it, includeSystemNavBar = includeSystemPaddings)
-                binding.mediaSourceRecycler.clipToPadding = false
-            }
-        }
         screenWidth = resources.displayMetrics.widthPixels.dp
-
-        var maxGridSize = (screenWidth / 100f).roundToInt()
-        maxGridSize = max(4, maxGridSize - (maxGridSize % 2))
-
-        val gridLayoutManager = GridLayoutManager(requireContext(), maxGridSize)
-
-        gridLayoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int): Int {
-                val style = chapterAdapter.getItemViewType(position)
-
-                return when (position) {
-                    0 -> maxGridSize
-                    else -> when (style) {
-                        0 -> maxGridSize
-                        1 -> 1
-                        else -> maxGridSize
+        val columns = {
+            if ((style ?: PrefManager.getVal<Int>(PrefName.MangaDefaultView)) == 1)
+                maxOf(4, resources.configuration.screenWidthDp / 100) else 1
+        }
+        mountCatalog(view as ComposeView, screen, R.string.details_chapters,
+            CatalogActions({ chapterAdapter.clearSelection() }, { chapterAdapter.selectAll() },
+                ::showSelectedChapterInfo, ::downloadSelectedChapters, ::deleteSelectedChapters,
+                ::markSelectedRead, ::markSelectedUnread),
+            ::refreshCatalog, { headerAdapter }, columns, { chapterAdapter.arr.size },
+            { chapterAdapter.arr[it].uniqueNumber() }) { i, cards, _ ->
+            val chapter = chapterAdapter.arr[i]
+            val id = chapter.uniqueNumber()
+            val active = isChapterDownloading(chapter)
+            val downloaded = chapterAdapter.isDownloaded(chapter)
+            val watched = (MediaNameAdapter.findChapterNumber(chapter.number) ?: Float.MAX_VALUE) <= (media.userProgress ?: -1)
+            CatalogTile(cards, columns(), chapter.number, chapter.title,
+                listOfNotNull(chapter.scanlator, chapterAdapter.formatDate(chapter.date)).joinToString("  "),
+                null, LocalProgress.fraction(media.id, chapter.number), id in chapterAdapter.selectedChapters,
+                watched, downloaded, active, chapter.progress,
+                open = { if (chapterAdapter.isSelecting()) chapterAdapter.toggleSelection(chapter) else onMangaChapterClick(chapter) },
+                select = { chapterAdapter.toggleSelection(chapter) },
+                download = if (media.format == "LOCAL") null else ({
+                    when {
+                        active -> onMangaChapterStopDownloadClick(chapter)
+                        downloaded -> onMangaChapterRemoveDownloadClick(chapter)
+                        else -> onMangaChapterDownloadClick(chapter)
                     }
-                }
-            }
+                }))
         }
-
-        binding.mediaSourceRecycler.layoutManager = gridLayoutManager
-        WatchSkeleton.attach(
-            binding.mediaInfoProgressBar,
-            SkeletonAdapter.Kind.forManga(style ?: PrefManager.getVal(PrefName.MangaDefaultView)),
-            maxGridSize
-        )
-
-        binding.mediaSourceSwipeRefresh.apply {
-            val primaryColor = PrefManager.getVal<Int>(PrefName.PrimaryColor)
-            setColorSchemeColors(primaryColor)
-            setProgressBackgroundColorSchemeResource(R.color.nav_bg)
-            setOnRefreshListener {
-                if (!this@MangaReadFragment::media.isInitialized) {
-                    isRefreshing = false
-                    return@setOnRefreshListener
-                }
-                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    model.loadMangaChapters(media, media.selected!!.sourceIndex, invalidate = true)
-                    withContext(Dispatchers.Main) {
-                        _binding?.mediaSourceSwipeRefresh?.isRefreshing = false
-                    }
-                }
-            }
-        }
-
-        binding.ScrollTop.setOnClickListener {
-            binding.mediaSourceRecycler.scrollToPosition(10)
-            binding.mediaSourceRecycler.smoothScrollToPosition(0)
-        }
-        binding.mediaSourceRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                super.onScrolled(recyclerView, dx, dy)
-
-                val position = gridLayoutManager.findFirstVisibleItemPosition()
-                if (position > 2) {
-                    binding.ScrollTop.translationY = -(navBarHeight + 12.toPx + selectionInset).toFloat()
-                    binding.ScrollTop.visibility = View.VISIBLE
-                } else {
-                    binding.ScrollTop.visibility = View.GONE
-                }
-            }
-        })
-        if (TrackerList.isActive()) {
-            binding.sourcePill.visibility = View.GONE
-        } else {
-            sourcePill = SourcePillController(
-                pill = binding.sourcePill,
-                nameView = binding.sourcePillName,
-                status = binding.sourcePillStatus,
-                countView = binding.sourcePillCount,
-                recycler = binding.mediaSourceRecycler,
-                onOpen = { if (::headerAdapter.isInitialized) headerAdapter.openSourcePicker() }
-            ).also { it.bind() }
-        }
-        model.scrolledToTop.observe(viewLifecycleOwner) {
-            if (it) binding.mediaSourceRecycler.scrollToPosition(0)
-        }
+        model.scrolledToTop.observe(viewLifecycleOwner) { if (it == true) screen.top++ }
 
         continueEp = model.continueMedia ?: false
         model.getMedia().observe(viewLifecycleOwner) {
@@ -239,8 +168,8 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                     }
                 }
                 media = it
-                progress = View.GONE
-                binding.mediaInfoProgressBar.visibility = progress
+                if (loaded) headerAdapter.media = it
+                screen.revision++
 
                 if (media.format in setOf("MANGA", "ONE SHOT", "MANHWA", "MANHUA", "ONE_SHOT", "DOUJINSHI") || (media.format == "LOCAL" && media.manga != null) || (TrackerList.isActive() && media.format in setOf("NOVEL", "LIGHT_NOVEL"))) {
                     if (media.format != "LOCAL" || media.selected == null) {
@@ -254,8 +183,6 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                         model.mangaReadSources = if (media.isAdult) HMangaSources else MangaSources
 
                         headerAdapter = MangaReadAdapter(it, this, model.mangaReadSources!!)
-                        headerAdapter.onSourceSnapshot = { snapshot -> sourcePill?.update(snapshot) }
-                        headerAdapter.scanlatorSelectionListener = this
                         chapterAdapter =
                             MangaChapterAdapter(
                                 style ?: PrefManager.getVal(PrefName.MangaDefaultView), media, this
@@ -267,13 +194,6 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                             }
                         }
 
-                        skeletonAdapter = SkeletonAdapter(
-                            SkeletonAdapter.Kind.forManga(style ?: PrefManager.getVal(PrefName.MangaDefaultView)),
-                            maxGridSize
-                        )
-                        skeletonAdapter.show(true)
-                        binding.mediaSourceRecycler.adapter =
-                            ConcatAdapter(headerAdapter, chapterAdapter, skeletonAdapter)
                         setupSelectionUi()
 
                         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -284,8 +204,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                         reload()
                     }
                 } else {
-                    binding.mediaNotSupported.visibility = View.VISIBLE
-                    binding.mediaNotSupported.text =
+                    screen.error =
                         getString(R.string.not_supported, media.format ?: "")
                 }
             }
@@ -296,58 +215,37 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         }
     }
 
-    override fun onScanlatorsSelected() {
+    fun onScanlatorsSelected() {
         updateChapters()
     }
 
-    private var selectionBar: EpisodeSelectionBar? = null
     private val selectionBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             if (::chapterAdapter.isInitialized) chapterAdapter.clearSelection()
         }
     }
-    private var recyclerBasePaddingBottom = -1
-    private var selectionInset = 0
 
     private fun setupSelectionUi() {
-        val root = _binding?.root as? ViewGroup ?: return
-        if (selectionBar == null) {
-            val bar = EpisodeSelectionBar(
-                requireContext(),
-                onClose = { chapterAdapter.clearSelection() },
-                onSelectAll = { chapterAdapter.selectAll() },
-                onInfo = { showSelectedChapterInfo() },
-                onWatched = { markSelectedRead() },
-                onUnwatched = { markSelectedUnread() },
-                onDownload = { downloadSelectedChapters() },
-                onDelete = { deleteSelectedChapters() },
-                watchedLabel = "Read",
-                unwatchedLabel = "Unread"
-            )
-            root.addView(bar.view)
-            selectionBar = bar
-            requireActivity().onBackPressedDispatcher.addCallback(
-                viewLifecycleOwner,
-                selectionBackCallback
-            )
-        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, selectionBackCallback)
+        chapterAdapter.registerAdapterDataObserver(screen.observer)
         chapterAdapter.onSelectionChanged = { count ->
+            screen.selected = count
             selectionBackCallback.isEnabled = count > 0
-            selectionBar?.update(count)
-            applySelectionInsets(count > 0)
         }
+        screen.ready = true
     }
 
-    private fun applySelectionInsets(show: Boolean) {
-        val b = _binding ?: return
-        val bar = selectionBar ?: return
-        if (recyclerBasePaddingBottom < 0) {
-            recyclerBasePaddingBottom = b.mediaSourceRecycler.paddingBottom
-        }
-        selectionInset = if (show) bar.measuredHeightPx() else 0
-        b.mediaSourceRecycler.updatePadding(bottom = recyclerBasePaddingBottom + selectionInset)
-        if (b.ScrollTop.isVisible) {
-            b.ScrollTop.translationY = -(navBarHeight + 12.toPx + selectionInset).toFloat()
+    private fun refreshCatalog() {
+        if (!::media.isInitialized || screen.refreshing) return
+        screen.refreshing = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    model.loadMangaChapters(media, media.selected!!.sourceIndex, invalidate = true)
+                }
+            } finally {
+                screen.refreshing = false
+            }
         }
     }
 
@@ -403,7 +301,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         updateProgress(media, value.toString())
         chapterAdapter.clearSelection()
         view?.postDelayed({
-            if (_binding != null && ::chapterAdapter.isInitialized) {
+            if (view != null && ::chapterAdapter.isInitialized) {
                 chapterAdapter.refreshReadState()
             }
         }, 1500)
@@ -445,7 +343,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                         Anilist.query.invalidateUserStatusCache()
                         Refresh.all()
                         withContext(Dispatchers.Main) {
-                            if (_binding != null && ::chapterAdapter.isInitialized) {
+                            if (view != null && ::chapterAdapter.isInitialized) {
                                 chapterAdapter.refreshReadState()
                             }
                             toast("Progress set to chapter $newProgress")
@@ -704,7 +602,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                 val number = input.text?.toString()?.trim()?.toIntOrNull()
                 if (number != null && number > 0) {
                     TrackerProgressDialog.show(context, media, number.toString()) {
-                        if (_binding != null && ::chapterAdapter.isInitialized) {
+                        if (view != null && ::chapterAdapter.isInitialized) {
                             chapterAdapter.refreshReadState()
                         }
                     }
@@ -719,7 +617,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         model.continueMedia = false
         if (TrackerList.isActive()) {
             TrackerProgressDialog.show(requireContext(), media, i.number) {
-                if (_binding != null && ::chapterAdapter.isInitialized) {
+                if (view != null && ::chapterAdapter.isInitialized) {
                     chapterAdapter.refreshReadState()
                 }
             }
@@ -913,7 +811,7 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
                     download.chapterName
                 )
                 withContext(Dispatchers.Main) {
-                    if (_binding == null) return@withContext
+                    if (view == null) return@withContext
                     chapterAdapter.setDownloadedSize(download.uniqueName, bytes)
                     chapterAdapter.setDownloadedSize(download.chapterName, bytes)
                 }
@@ -923,14 +821,11 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
 
     @SuppressLint("NotifyDataSetChanged")
     fun showSkeleton(show: Boolean) {
-        if (::skeletonAdapter.isInitialized) skeletonAdapter.show(show)
+        if (::headerAdapter.isInitialized) headerAdapter.busy = show
     }
 
     private fun reload() {
-        if (::skeletonAdapter.isInitialized) {
-            skeletonAdapter.kind =
-                SkeletonAdapter.Kind.forManga(style ?: PrefManager.getVal(PrefName.MangaDefaultView))
-        }
+        screen.revision++
         val selected = model.loadSelected(media)
 
         selected.latest =
@@ -989,8 +884,6 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
     }
 
     override fun onDestroyView() {
-        sourcePill?.release()
-        sourcePill = null
         if (isReceiverRegistered) {
             try {
                 context?.unregisterReceiver(downloadStatusReceiver)
@@ -1000,13 +893,10 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         if (::headerAdapter.isInitialized) {
             headerAdapter.clearBinding()
         }
-        selectionBar?.let { (it.view.parent as? ViewGroup)?.removeView(it.view) }
-        selectionBar = null
-        recyclerBasePaddingBottom = -1
-        selectionInset = 0
+        if (screen.ready) chapterAdapter.unregisterAdapterDataObserver(screen.observer)
+        selectionBackCallback.isEnabled = false
+        loaded = false
         super.onDestroyView()
-        _binding?.mediaSourceRecycler?.adapter = null
-        _binding = null
     }
 
     override fun onDestroy() {
@@ -1020,19 +910,13 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
         super.onDestroy()
     }
 
-    private var state: Parcelable? = null
     override fun onResume() {
         super.onResume()
-        binding.mediaInfoProgressBar.visibility = progress
-        binding.mediaSourceRecycler.layoutManager?.onRestoreInstanceState(state)
 
         requireActivity().setNavigationTheme()
     }
 
-    override fun onPause() {
-        super.onPause()
-        state = binding.mediaSourceRecycler.layoutManager?.onSaveInstanceState()
-    }
+
 
     companion object {
         const val ACTION_DOWNLOAD_STARTED = "nox.kiwami.ACTION_DOWNLOAD_STARTED"

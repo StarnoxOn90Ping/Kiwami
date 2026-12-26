@@ -2,41 +2,26 @@ package nox.kiwami.media.manga
 
 import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
+import androidx.lifecycle.lifecycleScope
 import android.content.Intent
-import android.view.LayoutInflater
-import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat.getString
 import androidx.core.content.ContextCompat.startActivity
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
-import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
-import nox.kiwami.currActivity
 import nox.kiwami.currContext
 import nox.kiwami.databinding.DialogLayoutBinding
-import nox.kiwami.databinding.ItemMediaSourceBinding
-import nox.kiwami.loadImage
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
-import nox.kiwami.media.SourceCardController
-import nox.kiwami.util.CountLabelController
 import nox.kiwami.media.SourcePicker
 import nox.kiwami.media.SourceSearchDialogFragment
-import nox.kiwami.media.anime.handleProgress
 import nox.kiwami.openSettings
 import nox.kiwami.util.LanguageMapper
 import nox.kiwami.webview.CookieCatcher
 import nox.kiwami.parsers.DynamicMangaParser
 import nox.kiwami.parsers.MangaReadSources
-import nox.kiwami.parsers.MangaSources
-import nox.kiwami.parsers.OfflineMangaParser
 import nox.kiwami.settings.FAQActivity
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
@@ -45,50 +30,235 @@ import nox.kiwami.toast
 import nox.kiwami.util.customAlertDialog
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.WebViewUtil
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
 
 class MangaReadAdapter(
-    private val media: Media,
+    var media: Media,
     private val fragment: MangaReadFragment,
     private val mangaReadSources: MangaReadSources
-) : RecyclerView.Adapter<MangaReadAdapter.ViewHolder>() {
-
-    private var _binding: ItemMediaSourceBinding? = null
-
-    private var manualProgressVisible = false
-
-    fun updateManualProgress(show: Boolean) {
-        manualProgressVisible = show
-        _binding?.trackerManualProgress?.isGone = !show
+) : nox.kiwami.media.CatalogHeader() {
+    private var autoSelect = true
+    private var source = media.selected!!.sourceIndex
+    init {
+        onPage = fragment::onChipClicked
+        onScan = {
+            fragment.onScanlatorChange(it)
+            fragment.onScanlatorsSelected()
+        }
+        filter = ::showFilterDialog
+        reset = ::resetProgress
+        faq = { fragment.startActivity(Intent(fragment.requireContext(), FAQActivity::class.java)) }
+        hiddenScanlators = media.selected?.scanlators?.toMutableList() ?: mutableListOf()
+        if (!TrackerList.isActive() && media.format != "LOCAL") {
+            search = { SourceSearchDialogFragment().show(fragment.requireActivity().supportFragmentManager, null) }
+            choose = ::openPicker
+            bind(source, media.selected!!.langIndex)
+        }
+        onManual = fragment::showManualProgress
     }
-
-    private var sourceCard: SourceCardController? = null
-    var onSourceSnapshot: ((SourceCardController.Snapshot) -> Unit)? = null
-    private var countLabel: CountLabelController? = null
 
     fun clearBinding() {
-        sourceCard?.release()
-        sourceCard = null
-        countLabel = null
-        _binding = null
+        if (source in mangaReadSources.names.indices) mangaReadSources[source].showUserTextListener = null
     }
 
-    override fun onViewRecycled(holder: ViewHolder) {
-        super.onViewRecycled(holder)
-        sourceCard?.release()
-        sourceCard = null
-        countLabel = null
-        _binding = null
-    }
-    val hiddenScanlators = mutableListOf<String>()
-    var scanlatorSelectionListener: ScanlatorSelectionListener? = null
-    var options = listOf<String>()
-        set(value) {
-            field = value
-            updateScanlatorDropdown()
+    private fun bind(index: Int, lang: Int) {
+        name = mangaReadSources.names.getOrNull(index) ?: return
+        source = index
+        val parser = mangaReadSources[index]
+        status = parser.showUserText.orEmpty()
+        parser.showUserTextListener = { text ->
+            fragment.lifecycleScope.launch { if (index == source) status = text.orEmpty() }
         }
+        val dynamic = parser as? DynamicMangaParser
+        configure = null
+        languages = emptyList()
+        if (dynamic != null) {
+            configure = { fragment.openSettings(dynamic.extension) }
+            languages = dynamic.extension.sources.map { LanguageMapper.getLanguageName(it.lang) }
+            language = if (lang in languages.indices) lang else 0
+            dynamic.sourceLanguage = language
+            onLanguage = { i ->
+                dynamic.sourceLanguage = i
+                fragment.onLangChange(i, dynamic.saveName)
+                fragment.onSourceChange(index)
+                bind(index, i)
+                fragment.loadChapters(index, true)
+            }
+        }
+    }
+
+    private fun openPicker() {
+        autoSelect = false
+        val names = mangaReadSources.names.filter { it != "Local" }
+        SourcePicker.show(fragment.requireContext(), names.map { label ->
+            val extension = (mangaReadSources[mangaReadSources.names.indexOf(label)] as? DynamicMangaParser)?.extension
+            SourcePicker.Item(label, SourcePicker.subtitle(extension?.lang, extension?.versionName, extension?.isNsfw == true))
+        }, name, "manga", { pick(mangaReadSources.names.indexOf(names[it])) }, {})
+    }
+
+    private fun pick(index: Int) {
+        if (index !in mangaReadSources.names.indices) return
+        hiddenScanlators = mutableListOf()
+        startLoading()
+        fragment.onSourceChange(index, true)
+        bind(index, 0)
+        fragment.loadChapters(index, index == mangaReadSources.names.lastIndex)
+    }
+
+    private fun emptySource() {
+        if (!autoSelect || TrackerList.isActive() || media.format == "LOCAL" ||
+            !PrefManager.getVal<Boolean>(PrefName.SearchSources)) return
+        val next = (source + 1 until mangaReadSources.names.size).firstOrNull { mangaReadSources.names[it] != "Local" } ?: return
+        fragment.view?.post { if (fragment.view != null && total == 0 && !busy && next > source) pick(next) }
+    }
+
+    private fun resetProgress() {
+        fragment.requireContext().customAlertDialog().apply {
+            setTitle(" Delete Progress for all chapters of ${media.nameRomaji}")
+            setMessage("This will delete all the locally stored progress for chapters")
+            setPosButton(R.string.ok) {
+                clearCustomValsForMedia("${media.id}", "_Chapter")
+                clearCustomValsForMedia("${media.id}", "_Vol")
+                snackString("Deleted the progress of Chapters for ${media.nameRomaji}")
+            }
+            setNegButton(R.string.no)
+            show()
+        }
+    }
+
+    private fun showFilterDialog() {
+        val dialogBinding = DialogLayoutBinding.inflate(fragment.layoutInflater)
+        var refresh = false
+        var run = false
+        var reversed = media.selected!!.recyclerReversed
+        var style =
+            media.selected!!.recyclerStyle ?: PrefManager.getVal(PrefName.MangaDefaultView)
+        dialogBinding.apply {
+            mediaSourceTop.rotation = if (reversed) -90f else 90f
+            sortText.text = if (reversed) "Down to Up" else "Up to Down"
+            mediaSourceTop.setOnClickListener {
+                reversed = !reversed
+                mediaSourceTop.rotation = if (reversed) -90f else 90f
+                sortText.text = if (reversed) "Down to Up" else "Up to Down"
+                run = true
+            }
+
+            mediaSourceGrid.visibility = View.GONE
+            var selected = when (style) {
+                0 -> mediaSourceList
+                1 -> mediaSourceCompact
+                else -> mediaSourceList
+            }
+            when (style) {
+                0 -> layoutText.setText(R.string.list)
+                1 -> layoutText.setText(R.string.compact)
+                else -> mediaSourceList
+            }
+            selected.alpha = 1f
+            fun selected(it: ImageButton) {
+                selected.alpha = 0.33f
+                selected = it
+                selected.alpha = 1f
+            }
+            mediaSourceList.setOnClickListener {
+                selected(it as ImageButton)
+                style = 0
+                layoutText.setText(R.string.list)
+                run = true
+            }
+            mediaSourceCompact.setOnClickListener {
+                selected(it as ImageButton)
+                style = 1
+                layoutText.setText(R.string.compact)
+                run = true
+            }
+            mediaWebviewContainer.setOnClickListener {
+                if (!WebViewUtil.supportsWebView(fragment.requireContext())) {
+                    toast(R.string.webview_not_installed)
+                }
+                if (mangaReadSources.names.isNotEmpty() && source in 0 until mangaReadSources.names.size) {
+                    val sourceAHH = mangaReadSources[source] as? DynamicMangaParser
+                    val sourceHttp = sourceAHH?.extension?.sources?.firstOrNull() as? HttpSource
+                    val url = sourceHttp?.baseUrl
+                    url?.let {
+                        refresh = true
+                        val headersMap = try {
+                            sourceHttp.headers.toMultimap()
+                                .mapValues { it.value.getOrNull(0) ?: "" }
+                        } catch (e: Exception) {
+                            emptyMap()
+                        }
+                        val intent =
+                            Intent(fragment.requireContext(), CookieCatcher::class.java)
+                                .putExtra("url", url)
+                                .putExtra("headers", headersMap as HashMap<String, String>)
+                        startActivity(fragment.requireContext(), intent, null)
+                    }
+                }
+            }
+
+            if (!DownloaderGate.isEnabled()) animeDownloadContainer.visibility = View.GONE
+            if (media.format == "LOCAL") {
+                animeDownloadContainer.visibility = View.GONE
+                mediaWebviewContainer.visibility = View.GONE
+            } else {
+                mediaDownloadTop.visibility = View.VISIBLE
+                mediaDownloadTop.setOnClickListener {
+                    fragment.requireContext().customAlertDialog().apply {
+                        setTitle("Multi Chapter Downloader")
+                    setMessage("Enter the number of chapters to download")
+                    val input = View.inflate(currContext(), R.layout.dialog_layout, null)
+                    val editText = input.findViewById<EditText>(R.id.downloadNo)
+                    setCustomView(input)
+                    setPosButton(R.string.ok) {
+                        val value = editText.text.toString().toIntOrNull()
+                        if (value != null && value > 0) {
+                            downloadNo.setText(value.toString(), TextView.BufferType.EDITABLE)
+                            fragment.multiDownload(value)
+                        } else {
+                            toast("Please enter a valid number")
+                        }
+                    }
+                    setNegButton(R.string.cancel)
+                    show()
+                }
+            }
+            }
+            resetProgress.setOnClickListener {
+                fragment.requireContext().customAlertDialog().apply {
+                    setTitle(" Delete Progress for all chapters of ${media.nameRomaji}")
+                    setMessage("This will delete all the locally stored progress for chapters")
+                    setPosButton(R.string.ok) {
+                        clearCustomValsForMedia("${media.id}", "_Chapter")
+                        clearCustomValsForMedia("${media.id}", "_Vol")
+
+                        snackString("Deleted the progress of Chapters for ${media.nameRomaji}")
+                    }
+                    setNegButton(R.string.no)
+                    show()
+                }
+            }
+            resetProgressDef.text = getString(currContext()!!, R.string.clear_stored_chapter)
+
+            fragment.requireContext().customAlertDialog().apply {
+                setTitle("Options")
+                setCustomView(root)
+                setPosButton("OK") {
+                    if (run) fragment.onIconPressed(style, reversed)
+                    val value = downloadNo.text.toString().toIntOrNull()
+                    if (value != null && value > 0) {
+                        fragment.multiDownload(value)
+                    }
+                    if (refresh) fragment.loadChapters(source, true)
+                }
+                setNegButton("Cancel") {
+                    if (refresh) fragment.loadChapters(source, true)
+                }
+                show()
+            }
+        }
+    }
 
     private fun clearCustomValsForMedia(mediaId: String, suffix: String) {
         val customVals = PrefManager.getAllCustomValsForMedia("$mediaId$suffix")
@@ -96,313 +266,6 @@ class MangaReadAdapter(
             PrefManager.removeCustomVal(key)
         }
     }
-
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val bind =
-            ItemMediaSourceBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return ViewHolder(bind)
-    }
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val binding = holder.binding
-        _binding = binding
-        if (TrackerList.isActive()) {
-            binding.sourceCardHost.isGone = true
-            binding.legacyDropdownHolder.isGone = true
-        }
-        binding.trackerManualProgress.isGone = !manualProgressVisible
-        binding.trackerManualProgress.setOnClickListener { fragment.showManualProgress() }
-        binding.sourceTitle.setText(R.string.chaps)
-
-        binding.faqbutton.setOnClickListener {
-            val intent = Intent(fragment.requireContext(), FAQActivity::class.java)
-            startActivity(fragment.requireContext(), intent, null)
-        }
-
-        binding.mediaSourceSearch.setOnClickListener {
-            SourceSearchDialogFragment().show(
-                fragment.requireActivity().supportFragmentManager,
-                null
-            )
-        }
-        binding.sourceTitle.setOnLongClickListener {
-            fragment.requireContext().customAlertDialog().apply {
-                setTitle(" Delete Progress for all chapters of ${media.nameRomaji}")
-                setMessage("This will delete all the locally stored progress for chapters")
-                setPosButton(R.string.ok) {
-                    clearCustomValsForMedia("${media.id}", "_Chapter")
-                    clearCustomValsForMedia("${media.id}", "_Vol")
-                    snackString("Deleted the progress of Chapters for ${media.nameRomaji}")
-                }
-                setNegButton(R.string.no)
-                show()
-            }
-            true
-        }
-
-        var source =
-            media.selected!!.sourceIndex.let { if (it >= mangaReadSources.names.size) 0 else it }
-        setLanguageList(media.selected!!.langIndex, source)
-        updateScanlatorDropdown()
-        if (mangaReadSources.names.isNotEmpty() && source in 0 until mangaReadSources.names.size) {
-            binding.mediaSource.setText(mangaReadSources.names[source])
-            mangaReadSources[source].apply {
-                binding.mediaSourceTitle.text = showUserText
-                showUserTextListener = { MainScope().launch { binding.mediaSourceTitle.text = it } }
-            }
-        }
-        hiddenScanlators.clear()
-        media.selected?.scanlators?.let {
-            hiddenScanlators.addAll(it)
-        }
-        val displayNames = mangaReadSources.names.filter { it != "Local" }
-        binding.mediaSource.setAdapter(
-            ArrayAdapter(
-                fragment.requireContext(),
-                R.layout.item_dropdown,
-                displayNames
-            )
-        )
-        binding.mediaSourceTitle.isSelected = true
-        sourceCard?.release()
-        sourceCard = SourceCardController(
-            card = binding.sourceCard,
-            nameView = binding.sourceCardName,
-            indicator = binding.sourceStatusIndicator,
-            statusText = binding.sourceStatusText,
-            chevron = binding.sourceChevron,
-            pill = binding.mediaSourceSearch,
-            pillText = binding.mediaSourceSearchText,
-            pillIcon = binding.mediaSourceSearchIcon,
-            gear = binding.mediaSourceSettings,
-            nameSource = binding.mediaSource,
-            titleSource = binding.mediaSourceTitle,
-            unit = "ch",
-            onOpen = {
-                binding.mediaSource.performClick()
-                SourcePicker.show(
-                    context = fragment.requireContext(),
-                    items = displayNames.map { name ->
-                        val index = mangaReadSources.names.indexOf(name)
-                        val parser = if (index >= 0) mangaReadSources[index] else null
-                        val extension = (parser as? DynamicMangaParser)?.extension
-                        SourcePicker.Item(
-                            name,
-                            SourcePicker.subtitle(
-                                extension?.lang,
-                                extension?.versionName,
-                                extension?.isNsfw == true
-                            )
-                        )
-                    },
-                    selected = binding.mediaSource.text.toString(),
-                    recentsKey = "manga",
-                    onPick = { index ->
-                        binding.mediaSource.setText(displayNames[index], false)
-                        binding.mediaSource.onItemClickListener
-                            ?.onItemClick(null, null, index, index.toLong())
-                    },
-                    onDismiss = { sourceCard?.closed() }
-                )
-            }
-        ).also {
-            it.onSnapshot = { snapshot -> onSourceSnapshot?.invoke(snapshot) }
-            it.bind()
-        }
-        countLabel = CountLabelController(binding.sourceCountText)
-        binding.mediaSource.setOnItemClickListener { _, _, i, _ ->
-            val actualIndex = mangaReadSources.names.indexOf(displayNames[i])
-            fragment.onSourceChange(actualIndex, true).apply {
-                binding.mediaSourceTitle.text = showUserText
-                showUserTextListener = { MainScope().launch { binding.mediaSourceTitle.text = it } }
-                source = actualIndex
-                setLanguageList(0, actualIndex)
-            }
-            val invalidate = actualIndex == mangaReadSources.names.size - 1
-            fragment.loadChapters(actualIndex, invalidate)
-        }
-
-        binding.mediaSourceLanguage.setOnItemClickListener { _, _, i, _ ->
-            (mangaReadSources[source] as? DynamicMangaParser)?.let { ext ->
-                ext.sourceLanguage = i
-                fragment.onLangChange(i, ext.saveName)
-                fragment.onSourceChange(media.selected!!.sourceIndex).apply {
-                    binding.mediaSourceTitle.text = showUserText
-                    showUserTextListener =
-                        { MainScope().launch { binding.mediaSourceTitle.text = it } }
-                    setLanguageList(i, source)
-                }
-                fragment.loadChapters(media.selected!!.sourceIndex, true)
-            } ?: run {
-            }
-        }
-
-        binding.mediaSourceSettings.setOnClickListener {
-            (mangaReadSources[source] as? DynamicMangaParser)?.let { ext ->
-                fragment.openSettings(ext.extension)
-            }
-        }
-
-        binding.mediaNestedButton.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            val dialogBinding = DialogLayoutBinding.inflate(fragment.layoutInflater)
-            var refresh = false
-            var run = false
-            var reversed = media.selected!!.recyclerReversed
-            var style =
-                media.selected!!.recyclerStyle ?: PrefManager.getVal(PrefName.MangaDefaultView)
-            dialogBinding.apply {
-                mediaSourceTop.rotation = if (reversed) -90f else 90f
-                sortText.text = if (reversed) "Down to Up" else "Up to Down"
-                mediaSourceTop.setOnClickListener {
-                    reversed = !reversed
-                    mediaSourceTop.rotation = if (reversed) -90f else 90f
-                    sortText.text = if (reversed) "Down to Up" else "Up to Down"
-                    run = true
-                }
-
-                mediaSourceGrid.visibility = View.GONE
-                var selected = when (style) {
-                    0 -> mediaSourceList
-                    1 -> mediaSourceCompact
-                    else -> mediaSourceList
-                }
-                when (style) {
-                    0 -> layoutText.setText(R.string.list)
-                    1 -> layoutText.setText(R.string.compact)
-                    else -> mediaSourceList
-                }
-                selected.alpha = 1f
-                fun selected(it: ImageButton) {
-                    selected.alpha = 0.33f
-                    selected = it
-                    selected.alpha = 1f
-                }
-                mediaSourceList.setOnClickListener {
-                    selected(it as ImageButton)
-                    style = 0
-                    layoutText.setText(R.string.list)
-                    run = true
-                }
-                mediaSourceCompact.setOnClickListener {
-                    selected(it as ImageButton)
-                    style = 1
-                    layoutText.setText(R.string.compact)
-                    run = true
-                }
-                mediaWebviewContainer.setOnClickListener {
-                    if (!WebViewUtil.supportsWebView(fragment.requireContext())) {
-                        toast(R.string.webview_not_installed)
-                    }
-                    if (mangaReadSources.names.isNotEmpty() && source in 0 until mangaReadSources.names.size) {
-                        val sourceAHH = mangaReadSources[source] as? DynamicMangaParser
-                        val sourceHttp = sourceAHH?.extension?.sources?.firstOrNull() as? HttpSource
-                        val url = sourceHttp?.baseUrl
-                        url?.let {
-                            refresh = true
-                            val headersMap = try {
-                                sourceHttp.headers.toMultimap()
-                                    .mapValues { it.value.getOrNull(0) ?: "" }
-                            } catch (e: Exception) {
-                                emptyMap()
-                            }
-                            val intent =
-                                Intent(fragment.requireContext(), CookieCatcher::class.java)
-                                    .putExtra("url", url)
-                                    .putExtra("headers", headersMap as HashMap<String, String>)
-                            startActivity(fragment.requireContext(), intent, null)
-                        }
-                    }
-                }
-
-                if (!DownloaderGate.isEnabled()) animeDownloadContainer.visibility = View.GONE
-                if (media.format == "LOCAL") {
-                    animeDownloadContainer.visibility = View.GONE
-                    mediaWebviewContainer.visibility = View.GONE
-                } else {
-                    mediaDownloadTop.visibility = View.VISIBLE
-                    mediaDownloadTop.setOnClickListener {
-                        fragment.requireContext().customAlertDialog().apply {
-                            setTitle("Multi Chapter Downloader")
-                        setMessage("Enter the number of chapters to download")
-                        val input = View.inflate(currContext(), R.layout.dialog_layout, null)
-                        val editText = input.findViewById<EditText>(R.id.downloadNo)
-                        setCustomView(input)
-                        setPosButton(R.string.ok) {
-                            val value = editText.text.toString().toIntOrNull()
-                            if (value != null && value > 0) {
-                                downloadNo.setText(value.toString(), TextView.BufferType.EDITABLE)
-                                fragment.multiDownload(value)
-                            } else {
-                                toast("Please enter a valid number")
-                            }
-                        }
-                        setNegButton(R.string.cancel)
-                        show()
-                    }
-                }
-                }
-                resetProgress.setOnClickListener {
-                    fragment.requireContext().customAlertDialog().apply {
-                        setTitle(" Delete Progress for all chapters of ${media.nameRomaji}")
-                        setMessage("This will delete all the locally stored progress for chapters")
-                        setPosButton(R.string.ok) {
-                            clearCustomValsForMedia("${media.id}", "_Chapter")
-                            clearCustomValsForMedia("${media.id}", "_Vol")
-
-                            snackString("Deleted the progress of Chapters for ${media.nameRomaji}")
-                        }
-                        setNegButton(R.string.no)
-                        show()
-                    }
-                }
-                resetProgressDef.text = getString(currContext()!!, R.string.clear_stored_chapter)
-
-                fragment.requireContext().customAlertDialog().apply {
-                    setTitle("Options")
-                    setCustomView(root)
-                    setPosButton("OK") {
-                        if (run) fragment.onIconPressed(style, reversed)
-                        val value = downloadNo.text.toString().toIntOrNull()
-                        if (value != null && value > 0) {
-                            fragment.multiDownload(value)
-                        }
-                        if (refresh) fragment.loadChapters(source, true)
-                    }
-                    setNegButton("Cancel") {
-                        if (refresh) fragment.loadChapters(source, true)
-                    }
-                    show()
-                }
-            }
-        }
-        handleChapters()
-    }
-
-    fun updateChips(limit: Int, names: Array<String>, arr: Array<Int>, selected: Int = 0) {
-        val binding = _binding
-        if (binding != null) {
-            nox.kiwami.util.PaginationChipHelper.buildChips(
-                context = fragment.requireContext(),
-                chipGroup = binding.mediaSourceChipGroup,
-                scrollView = binding.mediaWatchChipScroll,
-                limit = limit,
-                names = names,
-                arr = arr,
-                selected = selected,
-                onChipClicked = { position, start, end ->
-                    fragment.onChipClicked(position, start, end)
-                }
-            )
-        }
-    }
-
-    fun clearChips() {
-        _binding?.mediaSourceChipGroup?.removeAllViews()
-    }
-
-    private var autoSelect = true
 
     private val continueThreshold = 0.8f
 
@@ -436,243 +299,43 @@ class MangaReadAdapter(
     }
 
     fun handleChapters() {
+        resume = null
+        val chapters = media.manga?.chapters
+        busy = chapters == null
+        total = chapters?.size ?: 0
+        if (chapters == null) return
+        if (chapters.isEmpty()) return emptySource()
+        val filteredChapters = chapters
+        val appEp = appChapterNumber()
 
-        val binding = _binding
-        if (binding != null) {
-            if (media.manga?.chapters != null && media.manga.chapters!!.isNotEmpty()) {
-                val filteredChapters = media.manga.chapters!!.filter { chapter ->
-                    if (mangaReadSources[media.selected!!.sourceIndex] is OfflineMangaParser) {
-                        true
-                    } else {
-                        chapter.value.scanlator !in hiddenScanlators
-                    }
-                }
-                val appEp = appChapterNumber()
+        val maxAvailableChapter = filteredChapters.values.maxOfOrNull {
+            MediaNameAdapter.findChapterNumber(it.number) ?: 0f
+        } ?: filteredChapters.size.toFloat()
 
-                val maxAvailableChapter = filteredChapters.values.maxOfOrNull {
-                    MediaNameAdapter.findChapterNumber(it.number) ?: 0f
-                } ?: filteredChapters.size.toFloat()
+        if (media.userProgress != null && media.userProgress!!.toFloat() >= maxAvailableChapter && (media.userProgress ?: 0) >= appEp) {
 
-                if (media.userProgress != null && media.userProgress!!.toFloat() >= maxAvailableChapter && (media.userProgress ?: 0) >= appEp) {
-                    binding.sourceContinue.visibility = View.GONE
-                    fragment.showSkeleton(false)
-                    return
-                }
+            fragment.showSkeleton(false)
+            return
+        }
 
-                val targetChpNum = continueTargetNumber(filteredChapters.values)
+        val targetChpNum = continueTargetNumber(filteredChapters.values)
 
-                var continueChap = filteredChapters.values.find { ch ->
-                    val num = MediaNameAdapter.findChapterNumber(ch.number)
-                    num != null && (num == targetChpNum || num.toInt() == targetChpNum.toInt())
-                } ?: filteredChapters.values.elementAtOrNull(targetChpNum.toInt() - 1)
+        var continueChap = filteredChapters.values.find { ch ->
+            val num = MediaNameAdapter.findChapterNumber(ch.number)
+            num != null && (num == targetChpNum || num.toInt() == targetChpNum.toInt())
+        } ?: filteredChapters.values.elementAtOrNull(targetChpNum.toInt() - 1)
 
-                if (continueChap != null) {
-                    handleProgress(
-                        binding.itemMediaProgressCont,
-                        binding.itemMediaProgress,
-                        binding.itemMediaProgressEmpty,
-                        media.id,
-                        continueChap.number
-                    )
-                    val progressWeight = (binding.itemMediaProgress.layoutParams as LinearLayout.LayoutParams).weight
-                    if (progressWeight > continueThreshold) {
-                        val chapterList = filteredChapters.values.toList()
-                        val currIdx = chapterList.indexOf(continueChap)
-                        if (currIdx != -1 && currIdx + 1 < chapterList.size) {
-                            continueChap = chapterList[currIdx + 1]
-                            handleProgress(
-                                binding.itemMediaProgressCont,
-                                binding.itemMediaProgress,
-                                binding.itemMediaProgressEmpty,
-                                media.id,
-                                continueChap.number
-                            )
-                        } else {
-                            continueChap = null
-                        }
-                    }
-
-                    if (continueChap != null) {
-                        binding.sourceContinue.visibility = View.VISIBLE
-                        binding.itemMediaImage.loadImage(media.banner ?: media.cover)
-                        binding.mediaSourceContinueText.text =
-                            binding.root.context.getString(
-                                R.string.continue_chapter,
-                                continueChap.number,
-                                if (!continueChap.title.isNullOrEmpty()) continueChap.title else ""
-                            )
-                        binding.sourceContinue.setOnClickListener {
-                            fragment.onMangaChapterClick(continueChap)
-                        }
-                        if (fragment.continueEp) {
-                            if ((binding.itemMediaProgress.layoutParams as LinearLayout.LayoutParams).weight < continueThreshold) {
-                                binding.sourceContinue.performClick()
-                                fragment.continueEp = false
-                            }
-                        }
-                    } else {
-                        binding.sourceContinue.visibility = View.GONE
-                    }
-                } else {
-                    binding.sourceContinue.visibility = View.GONE
-                }
-
-                fragment.showSkeleton(false)
-
-                val sourceFound = filteredChapters.isNotEmpty()
-                sourceCard?.onResult(sourceFound, filteredChapters.size)
-                countLabel?.show(if (sourceFound) filteredChapters.size else 0)
-                val isDownloadedSource =
-                    mangaReadSources[media.selected!!.sourceIndex] is OfflineMangaParser
-
-                if (isDownloadedSource) {
-                    binding.sourceNotFound.text = if (sourceFound) {
-                        binding.root.context.getString(R.string.source_not_found)
-                    } else {
-                        binding.root.context.getString(R.string.download_not_found)
-                    }
-                } else {
-                    binding.sourceNotFound.text =
-                        binding.root.context.getString(R.string.source_not_found)
-                }
-
-                binding.sourceNotFound.isGone = sourceFound || TrackerList.isActive()
-                binding.faqbutton.isGone = sourceFound || TrackerList.isActive()
-
-
-                if (!sourceFound && !TrackerList.isActive() && PrefManager.getVal(PrefName.SearchSources) && autoSelect) {
-                    if (binding.mediaSource.adapter.count > media.selected!!.sourceIndex + 1) {
-                        val nextIndex = media.selected!!.sourceIndex + 1
-                        binding.mediaSource.setText(
-                            binding.mediaSource.adapter
-                                .getItem(nextIndex).toString(), false
-                        )
-                        fragment.onSourceChange(nextIndex, true).apply {
-                            binding.mediaSourceTitle.text = showUserText
-                            showUserTextListener =
-                                { MainScope().launch { binding.mediaSourceTitle.text = it } }
-                            setLanguageList(0, nextIndex)
-                        }
-                        val invalidate = nextIndex == mangaReadSources.names.size - 1
-                        fragment.loadChapters(nextIndex, invalidate)
-                    }
-                }
-                binding.mediaSource.setOnClickListener { autoSelect = false }
-            } else {
-                binding.sourceContinue.visibility = View.GONE
-                binding.sourceNotFound.visibility = View.GONE
-                binding.faqbutton.visibility = View.GONE
-                clearChips()
-                fragment.showSkeleton(true)
-                sourceCard?.onLoading()
-                countLabel?.hide()
-            }
+        var chapter = continueChap ?: return
+        if ((nox.kiwami.media.LocalProgress.fraction(media.id, chapter.number) ?: 0f) > continueThreshold) {
+            val list = filteredChapters.values.toList()
+            chapter = list.getOrNull(list.indexOf(chapter) + 1) ?: return
+        }
+        resumeImage = media.banner ?: media.cover
+        resume = fragment.getString(R.string.continue_chapter, chapter.number, chapter.title.orEmpty())
+        onResume = { fragment.onMangaChapterClick(chapter) }
+        if (fragment.continueEp && (nox.kiwami.media.LocalProgress.fraction(media.id, chapter.number) ?: 0f) < continueThreshold) {
+            fragment.continueEp = false
+            onResume()
         }
     }
-
-    private fun setLanguageList(lang: Int, source: Int) {
-        val binding = _binding
-        if (mangaReadSources is MangaSources) {
-            val parser = mangaReadSources[source] as? DynamicMangaParser
-            if (parser != null) {
-                (mangaReadSources[source] as? DynamicMangaParser)?.let { ext ->
-                    ext.sourceLanguage = lang
-                }
-                try {
-                    binding?.mediaSourceLanguage?.setText(parser.extension.sources[lang].lang)
-                } catch (e: IndexOutOfBoundsException) {
-                    binding?.mediaSourceLanguage?.setText(
-                        parser.extension.sources.firstOrNull()?.lang ?: "Unknown"
-                    )
-                }
-                val adapter = ArrayAdapter(
-                    fragment.requireContext(),
-                    R.layout.item_dropdown,
-                    parser.extension.sources.map { LanguageMapper.getLanguageName(it.lang) }
-                )
-                val items = adapter.count
-                binding?.mediaSourceLanguageContainer?.isVisible = items > 1
-
-                binding?.mediaSourceLanguage?.setAdapter(adapter)
-                val names = parser.extension.sources.map { LanguageMapper.getLanguageName(it.lang) }
-                val codes = parser.extension.sources.map { it.lang.uppercase() }
-                binding?.chipLanguage?.setIcon(R.drawable.ic_round_translate_24)
-                binding?.chipLanguage?.setOptions(names, codes, lang) { i ->
-                    binding?.mediaSourceLanguage?.onItemClickListener
-                        ?.onItemClick(null, null, i, i.toLong())
-                }
-                binding?.chipLanguage?.isVisible = items > 1
-                syncChipRow()
-            }
-        }
-    }
-
-    fun openSourcePicker() {
-        _binding?.sourceCard?.performClick()
-    }
-
-    private fun syncChipRow() {
-        val b = _binding ?: return
-        b.sourceChipsRow.isVisible = b.chipLanguage.isVisible || b.chipScanlator.isVisible
-    }
-
-    fun updateScanlatorDropdown() {
-        val binding = _binding ?: return
-        if (options.size > 1) {
-            binding.mediaSourceScanlatorContainer.visibility = View.VISIBLE
-            binding.mediaSourceScanlatorContainer.hint = currActivity()?.getString(R.string.scanlator)
-
-            val allText = currActivity()?.getString(R.string.all_scanlators) ?: "All Scanlators"
-            val dropdownItems = listOf(allText) + options
-
-            val selectedText = if (hiddenScanlators.isEmpty() || hiddenScanlators.size >= options.size) {
-                allText
-            } else {
-                val shown = options.firstOrNull { it !in hiddenScanlators }
-                shown ?: allText
-            }
-
-            binding.mediaSourceScanlator.setText(selectedText, false)
-            val adapter = ArrayAdapter(
-                fragment.requireContext(),
-                R.layout.item_dropdown,
-                dropdownItems
-            )
-            binding.mediaSourceScanlator.setAdapter(adapter)
-            binding.mediaSourceScanlator.setOnItemClickListener { _, _, i, _ ->
-                if (i == 0) {
-                    hiddenScanlators.clear()
-                } else {
-                    val selectedOption = options.getOrNull(i - 1)
-                    hiddenScanlators.clear()
-                    if (selectedOption != null) {
-                        hiddenScanlators.addAll(options.filter { it != selectedOption })
-                    }
-                }
-                fragment.onScanlatorChange(hiddenScanlators)
-                scanlatorSelectionListener?.onScanlatorsSelected()
-            }
-            val selectedIndex =
-                if (selectedText == allText) 0 else (options.indexOf(selectedText) + 1).coerceAtLeast(0)
-            binding.chipScanlator.setIcon(R.drawable.ic_round_filter_list_24)
-            binding.chipScanlator.setOptions(dropdownItems, dropdownItems, selectedIndex) { i ->
-                binding.mediaSourceScanlator.onItemClickListener
-                    ?.onItemClick(null, null, i, i.toLong())
-            }
-            binding.chipScanlator.isVisible = true
-        } else {
-            binding.mediaSourceScanlatorContainer.visibility = View.GONE
-            binding.chipScanlator.isVisible = false
-        }
-        syncChipRow()
-    }
-
-    override fun getItemCount(): Int = 1
-
-    inner class ViewHolder(val binding: ItemMediaSourceBinding) :
-        RecyclerView.ViewHolder(binding.root)
-}
-
-interface ScanlatorSelectionListener {
-    fun onScanlatorsSelected()
 }

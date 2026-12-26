@@ -8,16 +8,12 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.View
 import nox.kiwami.toast
-import nox.kiwami.media.anime.EpisodeSelectionBar
 import androidx.activity.OnBackPressedCallback
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
-import androidx.core.view.updatePadding
-import androidx.core.view.isVisible
 import nox.kiwami.parsers.novel.ConfigurableNovelSource
 import nox.kiwami.parsers.novel.NovelExtension
 import nox.kiwami.settings.extensionprefs.NovelSourcePreferencesFragment
@@ -25,12 +21,14 @@ import nox.kiwami.util.customAlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import nox.kiwami.currContext
-import nox.kiwami.databinding.FragmentMediaSourceBinding
-import nox.kiwami.dp
+import androidx.compose.ui.platform.ComposeView
+import nox.kiwami.media.CatalogActions
+import nox.kiwami.media.CatalogState
+import nox.kiwami.media.CatalogTile
+import nox.kiwami.media.catalogRoot
+import nox.kiwami.media.mountCatalog
 import nox.kiwami.download.DownloadedType
 import nox.kiwami.download.DownloadsManager
 import nox.kiwami.download.findValidName
@@ -39,14 +37,9 @@ import nox.kiwami.download.novel.NovelServiceDataSingleton
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.SourceSettingsSheet
-import nox.kiwami.media.SkeletonAdapter
-import nox.kiwami.media.WatchSkeleton
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaType
 import nox.kiwami.media.novel.novelreader.NovelReaderActivity
-import nox.kiwami.navBarHeight
-import nox.kiwami.setBaseline
-import nox.kiwami.toPx
 import nox.kiwami.parsers.ShowResponse
 import nox.kiwami.home.continuebar.ContinueTracker
 import nox.kiwami.settings.saving.PrefManager
@@ -59,8 +52,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.max
-import kotlin.math.roundToInt
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -68,8 +59,7 @@ class NovelReadFragment : Fragment(),
     DownloadTriggerCallback,
     DownloadedCheckCallback {
 
-    private var _binding: FragmentMediaSourceBinding? = null
-    private val binding get() = _binding!!
+    private var screen = CatalogState()
     val model: MediaDetailsViewModel by activityViewModels()
 
     lateinit var media: Media
@@ -78,7 +68,6 @@ class NovelReadFragment : Fragment(),
 
     private lateinit var headerAdapter: NovelReadAdapter
     private lateinit var novelResponseAdapter: NovelResponseAdapter
-    private var progress = View.VISIBLE
 
 
     var style: Int = 0
@@ -317,7 +306,7 @@ class NovelReadFragment : Fragment(),
 
         val parser = model.novelSources[source] as? nox.kiwami.parsers.novel.LnReaderNovelParser
         if (parser != null) {
-            headerAdapter.progress?.visibility = View.VISIBLE
+            headerAdapter.startLoading()
             lifecycleScope.launch(Dispatchers.IO) {
                 model.overrideNovelChapters(source, novel, media.id)
                 model.loadNovelChapters(media, source, invalidate = true)
@@ -378,7 +367,7 @@ class NovelReadFragment : Fragment(),
 
     fun overrideNovelSource(selected: ShowResponse) {
         resetChapterState()
-        headerAdapter.progress?.visibility = View.VISIBLE
+        headerAdapter.startLoading()
         lifecycleScope.launch(Dispatchers.IO) {
             model.overrideNovelChapters(source, selected, media.id)
             model.loadNovelChapters(media, source, invalidate = true)
@@ -395,7 +384,7 @@ class NovelReadFragment : Fragment(),
         }
         reloadChapters()
     }
-    
+
     private fun reloadChapters() {
         val listToDisplay = if (isShowingChapters) currentChapterResponses else response
         if (listToDisplay != null) {
@@ -413,7 +402,7 @@ class NovelReadFragment : Fragment(),
             novelResponseAdapter.submitList(sortedList)
         }
     }
-    
+
     private fun updateChaptersTabs() {
         val chapterResponses = currentChapterResponses ?: return
         val total = chapterResponses.size
@@ -475,85 +464,36 @@ class NovelReadFragment : Fragment(),
             isReceiverRegistered = true
         }
 
-        val mediaDetailsActivity = activity as? MediaDetailsActivity
-        if (mediaDetailsActivity?.bindingReady == true) {
-            val actBinding = mediaDetailsActivity.binding
-            val baselineAnchor = actBinding.mediaBottomBarContainer ?: actBinding.commentMessageContainer
-            baselineAnchor?.let {
-                val includeSystemPaddings = it != actBinding.mediaBottomBarContainer
-                binding.mediaSourceRecycler.setBaseline(it, includeSystemNavBar = includeSystemPaddings)
-                binding.mediaSourceRecycler.clipToPadding = false
-            }
+        val columns = { if (style == 1) maxOf(4, resources.configuration.screenWidthDp / 100) else 1 }
+        mountCatalog(view as ComposeView, screen, R.string.details_chapters,
+            CatalogActions({ novelResponseAdapter.clearSelection() }, { novelResponseAdapter.selectAll() },
+                ::showSelectedNovelInfo, ::downloadSelectedNovels, ::deleteSelectedNovels),
+            ::refreshCatalog, { headerAdapter }, columns, { novelResponseAdapter.list.size },
+            { novelResponseAdapter.list[it].link }) { i, cards, _ ->
+            val novel = novelResponseAdapter.list[i]
+            val id = novel.link
+            val active = novelResponseAdapter.isDownloading(id)
+            val downloaded = novelResponseAdapter.isDownloaded(novel)
+            CatalogTile(cards, columns(), novel.name, null, null, novel.coverUrl.url, null,
+                id in novelResponseAdapter.selectedLinks, false, downloaded, active, novel.extra?.get("0"),
+                open = { if (novelResponseAdapter.isSelecting()) novelResponseAdapter.toggleSelection(novel) else onNovelClick(novel) },
+                select = { novelResponseAdapter.toggleSelection(novel) },
+                download = if (media.format?.startsWith("LOCAL") == true || active) null else ({
+                    if (downloaded) {
+                        deleteDownload(novel)
+                        novelResponseAdapter.deleteDownload(id)
+                    } else downloadTrigger(NovelDownloadPackage(id, novel.coverUrl.url, novel.name, id))
+                }))
         }
-
-        val screenWidth = resources.displayMetrics.widthPixels.dp
-        var maxGridSize = (screenWidth / 100f).roundToInt()
-        maxGridSize = max(4, maxGridSize - (maxGridSize % 2))
-
-        val gridLayoutManager = androidx.recyclerview.widget.GridLayoutManager(requireContext(), maxGridSize)
-        gridLayoutManager.spanSizeLookup = object : androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int): Int {
-
-                if (position == 0 && ::headerAdapter.isInitialized) return maxGridSize
-                return when (style) {
-                    1 -> 1
-                    else -> maxGridSize
-                }
-            }
-        }
-        binding.mediaSourceRecycler.layoutManager = gridLayoutManager
-        WatchSkeleton.attach(
-            binding.mediaInfoProgressBar,
-            SkeletonAdapter.Kind.CHAPTER_LIST,
-            maxGridSize
-        )
-
-        binding.mediaSourceSwipeRefresh.apply {
-            val primaryColor = PrefManager.getVal<Int>(PrefName.PrimaryColor)
-            setColorSchemeColors(primaryColor)
-            setProgressBackgroundColorSchemeResource(R.color.nav_bg)
-            setOnRefreshListener {
-                if (!this@NovelReadFragment::media.isInitialized) {
-                    isRefreshing = false
-                    return@setOnRefreshListener
-                }
-                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    model.loadNovelChapters(media, source, invalidate = true)
-                    withContext(Dispatchers.Main) {
-                        _binding?.mediaSourceSwipeRefresh?.isRefreshing = false
-                    }
-                }
-            }
-        }
-
-        binding.ScrollTop.setOnClickListener {
-            binding.mediaSourceRecycler.scrollToPosition(10)
-            binding.mediaSourceRecycler.smoothScrollToPosition(0)
-        }
-        binding.mediaSourceRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                super.onScrolled(recyclerView, dx, dy)
-
-                val position = gridLayoutManager.findFirstVisibleItemPosition()
-                if (position > 2) {
-                    binding.ScrollTop.translationY = -(navBarHeight + 12.toPx + selectionInset).toFloat()
-                    binding.ScrollTop.visibility = View.VISIBLE
-                } else {
-                    binding.ScrollTop.visibility = View.GONE
-                }
-            }
-        })
-        model.scrolledToTop.observe(viewLifecycleOwner) {
-            if (it) binding.mediaSourceRecycler.scrollToPosition(0)
-        }
+        model.scrolledToTop.observe(viewLifecycleOwner) { if (it == true) screen.top++ }
 
         continueEp = model.continueMedia ?: false
         model.getMedia().observe(viewLifecycleOwner) {
             if (it != null) {
                 media = it
+                if (loaded) headerAdapter.media = it
                 novelName = media.userPreferredName
-                progress = View.GONE
-                binding.mediaInfoProgressBar.visibility = progress
+                screen.revision++
                 if (!loaded) {
                     val sel = media.selected
                     source = sel?.sourceIndex ?: 0
@@ -566,8 +506,6 @@ class NovelReadFragment : Fragment(),
                         this
                     )
 
-                    binding.mediaSourceRecycler.adapter =
-                        ConcatAdapter(headerAdapter, novelResponseAdapter)
                     setupSelectionUi()
                     loaded = true
 
@@ -575,7 +513,7 @@ class NovelReadFragment : Fragment(),
                             && model.novelSources[source] is nox.kiwami.parsers.novel.LnReaderNovelParser
                     if (isLnReader) {
                         sourceRequested = true
-                        binding.mediaSourceRecycler.post { headerAdapter.startLoading() }
+                        headerAdapter.startLoading()
                         lifecycleScope.launch(Dispatchers.IO) {
                             model.loadNovelChapters(media, source)
                         }
@@ -594,7 +532,7 @@ class NovelReadFragment : Fragment(),
                 val sortedList = if (reverse) it.reversed() else it
                 novelResponseAdapter.submitList(sortedList)
                 headerAdapter.updateContinue(it)
-                headerAdapter.progress?.visibility = View.GONE
+                headerAdapter.busy = false
                 headerAdapter.handleSourceNotFound(it.isEmpty())
             }
         }
@@ -620,12 +558,12 @@ class NovelReadFragment : Fragment(),
                     }
                     val sorted = if (reverse) chunk.reversed() else chunk
                     novelResponseAdapter.submitList(sorted)
-                    novelResponseAdapter.updateType(style) 
+                    novelResponseAdapter.updateType(style)
                     headerAdapter.updateContinue(chapters)
-                    headerAdapter.progress?.visibility = View.GONE
+                    headerAdapter.busy = false
                     headerAdapter.handleSourceNotFound(false)
                 } else {
-                    headerAdapter.progress?.visibility = View.GONE
+                    headerAdapter.busy = false
                     headerAdapter.handleSourceNotFound(true)
                 }
             }
@@ -643,7 +581,7 @@ class NovelReadFragment : Fragment(),
             searchQuery = query
             sourceRequested = true
             headerAdapter.startLoading()
-            
+
             val isLnReader = source in 0 until model.novelSources.names.size
                     && model.novelSources[source] is nox.kiwami.parsers.novel.LnReaderNovelParser
 
@@ -682,6 +620,7 @@ class NovelReadFragment : Fragment(),
     fun onLayoutChanged(newStyle: Int, newReverse: Boolean) {
         val styleChanged = style != newStyle
         val reverseChanged = reverse != newReverse
+        screen.revision++
         style = newStyle
         reverse = newReverse
 
@@ -699,8 +638,8 @@ class NovelReadFragment : Fragment(),
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        _binding = FragmentMediaSourceBinding.inflate(inflater, container, false)
-        return _binding?.root
+        screen = CatalogState()
+        return catalogRoot()
     }
 
     override fun onDestroyView() {
@@ -713,13 +652,10 @@ class NovelReadFragment : Fragment(),
         if (::headerAdapter.isInitialized) {
             headerAdapter.clearBinding()
         }
-        selectionBar?.let { (it.view.parent as? ViewGroup)?.removeView(it.view) }
-        selectionBar = null
-        recyclerBasePaddingBottom = -1
-        selectionInset = 0
+        if (screen.ready) novelResponseAdapter.unregisterAdapterDataObserver(screen.observer)
+        selectionBackCallback.isEnabled = false
+        loaded = false
         super.onDestroyView()
-        _binding?.mediaSourceRecycler?.adapter = null
-        _binding = null
     }
 
     override fun onDestroy() {
@@ -733,50 +669,33 @@ class NovelReadFragment : Fragment(),
         super.onDestroy()
     }
 
-    private var selectionBar: EpisodeSelectionBar? = null
     private val selectionBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             if (::novelResponseAdapter.isInitialized) novelResponseAdapter.clearSelection()
         }
     }
-    private var recyclerBasePaddingBottom = -1
-    private var selectionInset = 0
 
     private fun setupSelectionUi() {
-        val root = _binding?.root as? ViewGroup ?: return
-        if (selectionBar == null) {
-            val bar = EpisodeSelectionBar(
-                requireContext(),
-                onClose = { novelResponseAdapter.clearSelection() },
-                onSelectAll = { novelResponseAdapter.selectAll() },
-                onInfo = { showSelectedNovelInfo() },
-                onDownload = { downloadSelectedNovels() },
-                onDelete = { deleteSelectedNovels() }
-            )
-            root.addView(bar.view)
-            selectionBar = bar
-            requireActivity().onBackPressedDispatcher.addCallback(
-                viewLifecycleOwner,
-                selectionBackCallback
-            )
-        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, selectionBackCallback)
+        novelResponseAdapter.registerAdapterDataObserver(screen.observer)
         novelResponseAdapter.onSelectionChanged = { count ->
+            screen.selected = count
             selectionBackCallback.isEnabled = count > 0
-            selectionBar?.update(count)
-            applySelectionInsets(count > 0)
         }
+        screen.ready = true
     }
 
-    private fun applySelectionInsets(show: Boolean) {
-        val b = _binding ?: return
-        val bar = selectionBar ?: return
-        if (recyclerBasePaddingBottom < 0) {
-            recyclerBasePaddingBottom = b.mediaSourceRecycler.paddingBottom
-        }
-        selectionInset = if (show) bar.measuredHeightPx() else 0
-        b.mediaSourceRecycler.updatePadding(bottom = recyclerBasePaddingBottom + selectionInset)
-        if (b.ScrollTop.isVisible) {
-            b.ScrollTop.translationY = -(navBarHeight + 12.toPx + selectionInset).toFloat()
+    private fun refreshCatalog() {
+        if (!::media.isInitialized || screen.refreshing) return
+        screen.refreshing = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    model.loadNovelChapters(media, source, invalidate = true)
+                }
+            } finally {
+                screen.refreshing = false
+            }
         }
     }
 
@@ -846,10 +765,10 @@ class NovelReadFragment : Fragment(),
             val progressChapterIndex = (chapters.indexOfFirst {
                 nox.kiwami.media.MediaNameAdapter.findChapterNumber(it.name)?.toInt() == selected
             } + 1).coerceAtLeast(0)
-            
+
             val endIndex = (progressChapterIndex + n).coerceAtMost(chapters.size)
             val chaptersToDownload = chapters.subList(progressChapterIndex, endIndex)
-            
+
             for (chapter in chaptersToDownload) {
                 try {
                     downloadNovelSequentially(chapter)
@@ -877,17 +796,11 @@ class NovelReadFragment : Fragment(),
         }
     }
 
-    private var state: Parcelable? = null
     override fun onResume() {
         super.onResume()
-        binding.mediaInfoProgressBar.visibility = progress
-        binding.mediaSourceRecycler.layoutManager?.onRestoreInstanceState(state)
     }
 
-    override fun onPause() {
-        super.onPause()
-        state = binding.mediaSourceRecycler.layoutManager?.onSaveInstanceState()
-    }
+
 
     fun openSettings(pkg: NovelExtension.Installed) {
         val configurable = pkg.sources.filterIsInstance<ConfigurableNovelSource>()

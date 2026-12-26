@@ -15,4 +15,12 @@
     <string name="media_understand">I understand</string>
     <string name="media_optional_tag">Tag an episode or chapter (optional)</string>
     <string name="media_no_tag">No tag</string>
+    <string name="media_all">All</string>
+    <string name="media_watched">Watched</string>
+    <string name="media_unwatched">Unwatched</string>
+    <string name="media_unread">Unread</string>
+    <string name="media_download">Download</string>
+    <string name="media_groups">Scanlators</string>
+    <string name="media_dub">Dubbed</string>
+    <string name="media_no_source">Source not found · FAQ</string>
 </resources>
