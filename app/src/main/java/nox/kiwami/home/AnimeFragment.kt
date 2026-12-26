@@ -1,5 +1,6 @@
 package nox.kiwami.home
 
+import nox.kiwami.util.renderTrace
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -60,7 +61,7 @@ class AnimeFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentAnimeBinding.inflate(inflater, container, false)
+        _binding = renderTrace("Kiwami.anime.inflate") { FragmentAnimeBinding.inflate(inflater, container, false) }
         return binding.root
     }
 

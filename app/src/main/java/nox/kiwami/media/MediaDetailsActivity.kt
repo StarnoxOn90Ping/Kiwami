@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import nox.kiwami.util.renderTrace
 import coil3.request.crossfade
 import coil3.load
 import nox.kiwami.media.images.CustomMediaImages
@@ -275,11 +276,11 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         intent.putExtra("mediaId", media.id)
         mediaSingleton = null
         val coverHandoff = if (intent.getBooleanExtra("download", false)) MediaSingleton.bitmap else null
-        ThemeManager(this).applyTheme(MediaSingleton.bitmap)
+        renderTrace("Kiwami.details.theme") { ThemeManager(this).applyTheme(MediaSingleton.bitmap) }
         initActivity(this)
         MediaSingleton.bitmap = null
 
-        binding = ActivityMediaBinding.inflate(layoutInflater)
+        binding = renderTrace("Kiwami.details.inflate") { ActivityMediaBinding.inflate(layoutInflater) }
         setContentView(binding.root)
         coverHandoff?.let {
             coverHandoffPending = true
@@ -362,7 +363,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         } else {
             MediaDetailsViewModel.endDownloadSession(media.id)
         }
-        media.selected = model.loadSelected(media, isDownload)
+        media.selected = renderTrace("Kiwami.details.selection") { model.loadSelected(media, isDownload) }
 
         applyMediaImages = {
             imageLookup?.cancel()

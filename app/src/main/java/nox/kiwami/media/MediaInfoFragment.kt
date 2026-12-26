@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import nox.kiwami.util.renderTrace
 import coil3.load
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
@@ -1418,11 +1419,11 @@ class MediaInfoFragment : Fragment() {
                 }
                 pendingSections = viewScope.launch {
                     awaitFrame()
-                    bindGenresAndTags()
+                    renderTrace("Kiwami.details.bindGenresAndTags") { bindGenresAndTags() }
                     awaitFrame()
-                    bindLinksAndRelatedTitles()
+                    renderTrace("Kiwami.details.bindLinksAndRelatedTitles") { bindLinksAndRelatedTitles() }
                     awaitFrame()
-                    bindLowerShelves()
+                    renderTrace("Kiwami.details.bindLowerShelves") { bindLowerShelves() }
                 }
             }
         }

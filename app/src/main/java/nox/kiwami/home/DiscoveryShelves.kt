@@ -1,5 +1,6 @@
 package nox.kiwami.home
 
+import nox.kiwami.util.renderTrace
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
@@ -31,7 +32,7 @@ internal class DiscoveryShelves(
                 pending[source] = {
                     rows.clear()
                     rows.addAll(items)
-                    bind(adapter, rows)
+                    renderTrace("Kiwami.discovery.shelf") { bind(adapter, rows) }
                 }
                 schedule()
             }
