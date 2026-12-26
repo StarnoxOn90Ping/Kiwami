@@ -83,7 +83,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import nl.joery.animatedbottombar.AnimatedBottomBar
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import nox.kiwami.ui.theme.KiwamiTheme
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.time.Duration.Companion.milliseconds
@@ -97,9 +101,9 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     val safeBinding get() = if (::binding.isInitialized) binding else null
     private val scope = lifecycleScope
     private val model: MediaDetailsViewModel by viewModels()
-    var selected = 0
-    private var commentsTabRef: AnimatedBottomBar.Tab? = null
-    lateinit var navBar: AnimatedBottomBar
+    var selected by mutableStateOf(0)
+    private var showComments by mutableStateOf(false)
+    private lateinit var navBar: ComposeView
     var anime = true
     private var adult = false
     lateinit var media: Media
@@ -635,22 +639,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         selected = 0
         applyCollapseProgress(0f)
 
-        val infoTab = navBar.createTab(R.drawable.ic_round_info_24, R.string.info, R.id.info)
-        val watchTab = if (anime) {
-            navBar.createTab(R.drawable.ic_round_movie_filter_24, R.string.watch, R.id.watch)
-        } else if (media.format == "NOVEL" || media.format == "LOCAL_NOVEL" || media.format == "LIGHT_NOVEL") {
-            navBar.createTab(R.drawable.ic_round_book_24, R.string.read, R.id.read)
-        } else {
-            navBar.createTab(R.drawable.ic_round_import_contacts_24, R.string.read, R.id.read)
-        }
-        val commentTab =
-            navBar.createTab(R.drawable.ic_round_comment_24, R.string.comments, R.id.comment)
-        navBar.addTab(infoTab)
-        navBar.addTab(watchTab)
-        if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 2) {
-            navBar.addTab(commentTab)
-            commentsTabRef = commentTab
-        }
+        showComments = PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 2
         if (model.continueMedia == null && media.cameFromContinue) {
             model.continueMedia = !TrackerList.isActive() &&
                 (intent.getBooleanExtra("forceContinue", false) ||
@@ -665,25 +654,23 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         if (selected == 2 && (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 1)) {
             selected = 1
         }
-        navBar.selectTabAt(selected)
-        navBar.setOnTabSelectListener(object : AnimatedBottomBar.OnTabSelectListener {
-            override fun onTabSelected(
-                lastIndex: Int,
-                lastTab: AnimatedBottomBar.Tab?,
-                newIndex: Int,
-                newTab: AnimatedBottomBar.Tab
-            ) {
-                if (newIndex != 0 && viewPager.offscreenPageLimit < 1) {
-                    viewPager.offscreenPageLimit = 1
+        navBar.setContent {
+            KiwamiTheme {
+                DetailsTabs(anime, media.format, showComments, selected) { newIndex ->
+                    if (selected == newIndex) return@DetailsTabs
+                    if (newIndex != 0 && viewPager.offscreenPageLimit < 1) {
+                        viewPager.offscreenPageLimit = 1
+                    }
+                    selected = newIndex
+                    binding.commentInputLayout.isVisible = selected == 2 && CommentsAPI.commentsEnabled
+                    viewPager.switchTabSmoothly(selected)
+                    val sel = model.loadSelected(media, isDownload)
+                    sel.window = selected
+                    model.saveSelected(media.id, sel)
                 }
-                selected = newIndex
-                binding.commentInputLayout.isVisible = selected == 2 && CommentsAPI.commentsEnabled
-                viewPager.switchTabSmoothly(selected)
-                val sel = model.loadSelected(media, isDownload)
-                sel.window = selected
-                model.saveSelected(media.id, sel)
+                }
             }
-        })
+        }
 
         var initialLoadDone = false
         val live = Refresh.activity.getOrPut(this.hashCode()) { MutableLiveData(true) }
@@ -773,7 +760,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         binding.commentInputLayout.isVisible = !hasExtFragment && selected == 2 && CommentsAPI.commentsEnabled
         if (::navBar.isInitialized) {
             navBar.isVisible = !hasExtFragment
-            if (!hasExtFragment) navBar.selectTabAt(selected)
         }
     }
 
@@ -781,14 +767,12 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         if (!::navBar.isInitialized) return
         selected = 1
         binding.commentInputLayout.isVisible = false
-        navBar.selectTabAt(1)
         binding.mediaViewPager.switchTabSmoothly(1)
     }
 
     fun removeCommentsTab() {
         leaveCommentsTab()
-        commentsTabRef?.let { navBar.removeTab(it) }
-        commentsTabRef = null
+        showComments = false
     }
 
     private enum class SupportedMedia {
