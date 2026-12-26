@@ -1,6 +1,5 @@
 package nox.kiwami.home
 
-import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
@@ -160,12 +159,9 @@ internal fun HomeFeed(
     }
     LaunchedEffect(scroll, resumed) {
         if (!resumed) return@LaunchedEffect
-        val duration = (PrefManager.getVal<Float>(PrefName.AnimationSpeed) * 200).toLong().coerceAtLeast(0)
         snapshotFlow { scroll.canScrollBackward && !scroll.canScrollForward }
             .distinctUntilChanged().collect { end ->
-                val bar = bottomBarOrNull ?: return@collect
-                bar.animate().translationZ(if (end) 0f else 12f).setDuration(duration).start()
-                ObjectAnimator.ofFloat(bar, "elevation", if (end) 0f else 4f).setDuration(duration).start()
+                bottomBarOrNull?.atEnd = end
             }
     }
     LaunchedEffect(feed.showHidden) {

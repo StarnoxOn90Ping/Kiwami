@@ -14,12 +14,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nox.kiwami.connections.anilist.Anilist
-import nox.kiwami.databinding.ItemNavbarBinding
 import nox.kiwami.isOnline
 
 internal class OfflinePill(
     private val activity: AppCompatActivity,
-    private val nav: ItemNavbarBinding,
+    private val nav: WaveNavigation,
     private var offline: Boolean,
     private val onChange: (Boolean) -> Unit
 ) {
@@ -33,7 +32,7 @@ internal class OfflinePill(
 
     private fun update(disconnected: Boolean) {
         offline = disconnected
-        nav.navbar.setConnection(disconnected)
+        nav.setConnection(disconnected)
         onChange(disconnected)
     }
 
@@ -51,10 +50,10 @@ internal class OfflinePill(
         }
         val down: () -> Unit = { events.trySend(Event.SERVICE_DOWN) }
         val registered = manager != null && runCatching { manager.registerDefaultNetworkCallback(callback) }.isSuccess
-        nav.offlinePill.setOnClickListener { events.trySend(Event.RETRY) }
+        nav.retry = { events.trySend(Event.RETRY) }
         Anilist.onDown = if (offline) null else down
         if (offline) {
-            nav.navbar.setConnection(true, false)
+            nav.setConnection(true)
         } else if (Anilist.anilistDisabledSignal) {
             events.trySend(Event.SERVICE_DOWN)
         }
@@ -74,27 +73,28 @@ internal class OfflinePill(
                 }
                 if (event == Event.SERVICE_DOWN) continue
                 val reachable = if (isOnline(activity)) {
-                    nav.offlinePill.isEnabled = false
+                    nav.retryEnabled = false
                     val result = withContext(Dispatchers.IO) { Anilist.isReachable() }
-                    nav.offlinePill.isEnabled = true
+                    nav.retryEnabled = true
                     result
                 } else false
                 if (!reachable || !isOnline(activity)) {
                     if (event == Event.RETRY) {
-                        nav.offlinePill.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        activity.window.decorView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     }
                     continue
                 }
-                nav.navbar.showRecovery()
+                nav.showRecovery()
                 delay(1000L)
                 if (isOnline(activity)) {
                     Anilist.onDown = down
                     update(false)
-                } else nav.navbar.setConnection(true, false)
+                } else nav.setConnection(true)
             }
         } finally {
             if (Anilist.onDown === down) Anilist.onDown = null
-            nav.offlinePill.setOnClickListener(null)
+            nav.retry = null
+            nav.retryEnabled = true
             if (registered) runCatching { manager?.unregisterNetworkCallback(callback) }
             events.close()
         }

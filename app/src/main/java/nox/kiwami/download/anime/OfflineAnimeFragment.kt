@@ -21,7 +21,6 @@ import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.view.isVisible
-import androidx.core.view.marginBottom
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
@@ -294,7 +293,7 @@ class OfflineAnimeFragment : Fragment(), OfflineAnimeSearchListener {
                 val first = view.getChildAt(0)
                 val visibility = first != null && first.top < 0
                 scrollTop.translationY =
-                    -(navBarHeight + (bottomBarOrNull?.height ?: 0) + (bottomBarOrNull?.marginBottom ?: 0)).toFloat()
+                    -(navBarHeight + (bottomBarOrNull?.height ?: 0)).toFloat()
                 scrollTop.isVisible = visibility
             }
         })

@@ -19,7 +19,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.view.isVisible
-import androidx.core.view.marginBottom
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
@@ -291,7 +290,7 @@ class OfflineMangaFragment : Fragment(), OfflineMangaSearchListener {
                 val visibility = first != null && first.top < 0
                 scrollTop.isVisible = visibility
                 scrollTop.translationY =
-                    -(navBarHeight + (bottomBarOrNull?.height ?: 0) + (bottomBarOrNull?.marginBottom ?: 0)).toFloat()
+                    -(navBarHeight + (bottomBarOrNull?.height ?: 0)).toFloat()
             }
         })
 

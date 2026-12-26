@@ -10,27 +10,93 @@ import android.graphics.Path
 import android.graphics.PathMeasure
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import android.util.AttributeSet
-import android.view.MotionEvent
-import android.view.View
-import android.view.ViewConfiguration
-import android.view.animation.LinearInterpolator
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.PathParser
 import com.google.android.material.color.MaterialColors
 import nox.kiwami.R
-import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.min
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas as ComposeCanvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import nox.kiwami.media.cardSemi
+import nox.kiwami.navBarHeight
+import nox.kiwami.ui.theme.Kiwami
 
-class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(context, attrs) {
-    private val density = resources.displayMetrics.density
-    private val accent = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
-    private val surface = MaterialColors.getColor(this, android.R.attr.colorBackground)
-    private val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
-    private val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant)
+class WaveNavigation {
+    var current by mutableIntStateOf(1)
+        private set
+    var offline by mutableStateOf(false)
+        private set
+    var recovered by mutableStateOf(false)
+        private set
+    var retryEnabled by mutableStateOf(true)
+    var retry: (() -> Unit)? = null
+    var onTabSelected: ((Int) -> Unit)? = null
+    var height = 0
+    var atEnd by mutableStateOf(false)
+    var pulse by mutableIntStateOf(0)
+        private set
+
+    fun initialize(index: Int, disconnected: Boolean) {
+        current = index.coerceIn(0, 2)
+        setConnection(disconnected)
+    }
+
+    fun selectTabAt(index: Int) {
+        if (index !in 0..2 || offline) return
+        val changed = current != index
+        current = index
+        pulse++
+        if (changed) onTabSelected?.invoke(index)
+    }
+
+    fun setConnection(disconnected: Boolean) {
+        offline = disconnected
+        recovered = false
+        retryEnabled = true
+    }
+
+    fun showRecovery() {
+        recovered = true
+        retryEnabled = false
+    }
+}
+
+private class WavePainter(context: Context, private val rtl: Boolean) {
+    private var width = 0
+    private var height = 0
+    private val density = context.resources.displayMetrics.density
+    private val accent = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0)
+    private val surface = MaterialColors.getColor(context, android.R.attr.colorBackground, 0)
+    private val ink = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, 0)
+    private val muted = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, 0)
     private val base = ColorUtils.blendARGB(surface, ink, 0.085f)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
@@ -44,9 +110,7 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
     private val rim = Path()
     private val rimMeasure = PathMeasure()
     private val progressPath = Path()
-    private var progress = 0f
-    private var progressTarget = -1
-    private var progressMotion: ValueAnimator? = null
+    var progress = 0f
     private var frontShade: Shader? = null
     private var rearShade: Shader? = null
     private val front = Path()
@@ -65,39 +129,42 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         intArrayOf(ColorUtils.setAlphaComponent(ink, 0), ColorUtils.blendARGB(ink, surface, 0.05f),
             ColorUtils.setAlphaComponent(ink, 0)), null, Shader.TileMode.CLAMP)
     private val matrix = Matrix()
-    private lateinit var tabs: LinearLayout
-    private lateinit var status: TextView
-    private var current = 1
-    private var position = 1f
-    private var expanded = 0f
-    private var shine = 1f
-    private var glow = 0f
-    private var offline = false
-    private var swiping = false
-    private var motion: ValueAnimator? = null
-    private var breathing: ValueAnimator? = null
-    private var downX = 0f
-    private var downY = 0f
-    private val slop = ViewConfiguration.get(context).scaledTouchSlop
-    var onTabSelected: ((Int) -> Unit)? = null
 
-    override fun onFinishInflate() {
-        super.onFinishInflate()
-        setWillNotDraw(false)
-        tabs = findViewById(R.id.wave_tabs)
-        status = findViewById(R.id.offline_pill)
-        listOf(R.string.anime, R.string.home, R.string.manga).forEachIndexed { index, title ->
-            val target = View(context).apply {
-                contentDescription = context.getString(title)
-                isFocusable = true
-                setOnClickListener { selectTabAt(index) }
-            }
-            tabs.addView(target, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        }
+    private val paddingTop = (15f * density).toInt()
+    var current = 1
+    var position = 1f
+    var expanded = 0f
+    var shine = 1f
+    var glow = 0f
+    private val initial = FloatArray(3)
+    private var previous = 0f
+    private var start = 1f
+
+    fun prepare(index: Int) {
+        current = index
+        start = position
+        previous = expanded
+        weights.copyInto(initial)
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
+    fun update(offline: Boolean, ms: Float) {
+        val target = if (offline) 1f else current.toFloat()
+        val open = if (offline) 1f else 0f
+        val t = (ms / 490f).coerceIn(0f, 1f)
+        val eased = t * t * t * (10f + t * (-15f + 6f * t))
+        position = start + (target - start) * eased
+        for (i in weights.indices) {
+            val end = if (i == current) 1f else 0f
+            weights[i] = initial[i] + (end - initial[i]) * eased
+        }
+        lift = sin(t * Math.PI).toFloat()
+        expanded = previous + (open - previous) * eased
+        shine = ((ms - 295f) / 600f).coerceIn(0f, 1f)
+    }
+
+    private fun resize(w: Int, h: Int) {
+        width = w
+        height = h
         val radius = min(44f * density, w * 0.11f)
         val right = w.toFloat()
         val top = paddingTop.toFloat()
@@ -121,28 +188,6 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
         frontShade = LinearGradient(0f, top, 0f, h.toFloat(),
             base, ColorUtils.blendARGB(base, surface, 0.55f), Shader.TileMode.CLAMP)
     }
-
-    fun setDownloadProgress(percent: Int, animate: Boolean = true) {
-        val target = percent.coerceIn(-1, 100)
-        if (target == progressTarget && animate) return
-        progressTarget = target
-        progressMotion?.cancel()
-        val fraction = target.coerceAtLeast(0) / 100f
-        if (!animate || target < 0 || !ValueAnimator.areAnimatorsEnabled()) {
-            progress = fraction
-            invalidate()
-            return
-        }
-        progressMotion = ValueAnimator.ofFloat(progress, fraction).apply {
-            duration = 340L
-            addUpdateListener {
-                progress = it.animatedValue as Float
-                invalidate()
-            }
-            start()
-        }
-    }
-
     private fun drawProgress(canvas: Canvas) {
         if (progress <= 0f) return
         progressPath.rewind()
@@ -155,133 +200,13 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
             canvas.drawPath(progressPath, paint)
         }
     }
-
-    fun initialize(index: Int, disconnected: Boolean) {
-        current = index.coerceIn(0, 2)
-        position = current.toFloat()
-        updateSelection()
-        setConnection(disconnected, false)
-        visibility = VISIBLE
-    }
-
-    private fun updateSelection() {
-        repeat(3) { tabs.getChildAt(it).isSelected = it == current }
-    }
-
-    fun selectTabAt(index: Int) {
-        if (index !in 0..2 || offline) return
-        val changed = current != index
-        current = index
-        updateSelection()
-        moveTo(current.toFloat(), 0f, true)
-        if (changed) onTabSelected?.invoke(current)
-    }
-
-    fun setConnection(disconnected: Boolean, animate: Boolean = true) {
-        offline = disconnected
-        tabs.visibility = if (offline) GONE else VISIBLE
-        status.animate().cancel()
-        status.translationY = 0f
-        status.scaleX = 1f
-        status.scaleY = 1f
-        status.isEnabled = offline
-        if (offline) {
-            status.visibility = VISIBLE
-            status.alpha = if (animate) 0f else 1f
-            status.contentDescription = context.getString(R.string.wave_retry)
-            status.setText(R.string.offline_title)
-            status.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_wifi_off_24, 0, 0, 0)
-            status.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(accent)
-        }
-        updateGlow()
-        moveTo(if (offline) 1f else current.toFloat(), if (offline) 1f else 0f, animate)
-    }
-
-    fun showRecovery() {
-        status.isEnabled = false
-        status.contentDescription = null
-        status.setText(R.string.wave_online)
-        status.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_source_check_24, 0, 0, 0)
-        if (ValueAnimator.areAnimatorsEnabled()) {
-            status.translationY = 6f * density
-            status.alpha = 0f
-            status.animate().alpha(1f).translationY(0f).scaleX(1.07f).scaleY(1.07f)
-                .setDuration(180L).withEndAction {
-                    status.animate().scaleX(1f).scaleY(1f).setDuration(240L).start()
-                }.start()
-        }
-    }
-
-    private fun moveTo(target: Float, open: Float, animate: Boolean) {
-        motion?.cancel()
-        val start = position
-        val initial = weights.copyOf()
-        val previous = expanded
-        fun render(ms: Float) {
-            val t = (ms / 490f).coerceIn(0f, 1f)
-            val eased = t * t * t * (10f + t * (-15f + 6f * t))
-            position = start + (target - start) * eased
-            for (i in weights.indices) {
-                val end = if (i == current) 1f else 0f
-                weights[i] = initial[i] + (end - initial[i]) * eased
-            }
-            lift = sin(t * Math.PI).toFloat()
-            expanded = previous + (open - previous) * eased
-            shine = ((ms - 295f) / 600f).coerceIn(0f, 1f)
-            status.alpha = (expanded * 2f - 1f).coerceIn(0f, 1f)
-            if (!offline && t == 1f) status.visibility = GONE
-            invalidate()
-        }
-        if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
-            render(900f)
-            return
-        }
-        val length = if (offline) 490L else 895L
-        motion = ValueAnimator.ofFloat(0f, length.toFloat()).apply {
-            duration = length
-            interpolator = LinearInterpolator()
-            addUpdateListener { render(it.animatedValue as Float) }
-            start()
-        }
-    }
-
-    private fun updateGlow() {
-        breathing?.cancel()
-        breathing = null
-        glow = 0f
-        if (!offline || !isAttachedToWindow || windowVisibility != VISIBLE ||
-            !ValueAnimator.areAnimatorsEnabled()) return
-        breathing = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1450L
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            addUpdateListener {
-                glow = it.animatedValue as Float
-                invalidate()
-            }
-            start()
-        }
-    }
-
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
-        updateGlow()
-    }
-
-    override fun onDetachedFromWindow() {
-        motion?.cancel()
-        setDownloadProgress(-1, false)
-        breathing?.cancel()
-        super.onDetachedFromWindow()
-    }
-
     private fun slot(index: Float): Float {
-        val logical = if (layoutDirection == LAYOUT_DIRECTION_RTL) 2f - index else index
+        val logical = if (rtl) 2f - index else index
         return width * (logical + 1.5f) / 5f
     }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
+    fun draw(canvas: Canvas, w: Int, h: Int) {
+        if (width != w || height != h) resize(w, h)
         val cx = slot(position)
         val cy = (paddingTop + height) / 2f
         paint.style = Paint.Style.FILL
@@ -362,29 +287,171 @@ class WaveNavigation(context: Context, attrs: AttributeSet?) : LinearLayout(cont
             canvas.restore()
         }
     }
+}
 
-    override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
-        if (offline) return false
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                swiping = false
-                downX = event.x
-                downY = event.y
+@Composable
+internal fun MainNavigation(nav: WaveNavigation, buttons: HomeSideButtons) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val colors = Kiwami.colors
+    val offline = nav.offline
+    val current = nav.current
+    val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
+    val painter = remember(context, density, rtl, colors) {
+        WavePainter(context, rtl).apply { prepare(current); update(offline, 900f) }
+    }
+    var tick by remember { mutableFloatStateOf(900f) }
+    val motion = resumed && ValueAnimator.areAnimatorsEnabled()
+    val glow = remember { Animatable(0f) }
+    LaunchedEffect(painter, nav.pulse, offline, motion) {
+        painter.prepare(current)
+        if (motion) {
+            val duration = if (offline) 490 else 895
+            animate(0f, duration.toFloat(), animationSpec = tween(duration, easing = LinearEasing)) { t, _ ->
+                painter.update(offline, t)
+                tick = t
             }
-            MotionEvent.ACTION_MOVE -> {
-                val dx = abs(event.x - downX)
-                swiping = dx > slop && dx > abs(event.y - downY)
-                return swiping
+        } else {
+            painter.update(offline, 900f)
+            tick = 900f
+        }
+    }
+    LaunchedEffect(offline, motion) {
+        glow.snapTo(0f)
+        if (offline && motion) glow.animateTo(1f, infiniteRepeatable(tween(1450), RepeatMode.Reverse))
+    }
+    val fraction = animateFloatAsState(buttons.percent.coerceIn(0, 100) / 100f,
+        if (motion && buttons.percent >= 0) tween(340) else snap(), label = "Download progress")
+    val inset = with(density) { navBarHeight.toDp() }
+    val fade = remember(colors, density) {
+        Brush.verticalGradient(List(16) {
+            val t = it / 15f
+            colors.background.copy(alpha = t * t * (3f - 2f * t))
+        }, endY = with(density) { 90.dp.toPx() })
+    }
+    SideEffect { nav.height = with(density) { 89.dp.roundToPx() } }
+    val elevation = animateFloatAsState(if (nav.atEnd) 0f else 4f, label = "Bar elevation")
+    Box(Modifier.fillMaxWidth().height(180.dp + inset).background(fade).padding(bottom = inset)) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(89.dp)
+            .graphicsLayer { shadowElevation = elevation.value }
+            .pointerInput(offline, rtl) {
+                if (!offline) {
+                    var drag = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { drag = 0f },
+                        onDragEnd = {
+                            if (kotlin.math.abs(drag) > 30.dp.toPx()) {
+                                nav.selectTabAt(nav.current + if ((drag < 0f) != rtl) 1 else -1)
+                            }
+                        }
+                    ) { change, dx -> change.consume(); drag += dx }
+                }
+            }) {
+            ComposeCanvas(Modifier.matchParentSize()) {
+                tick
+                painter.glow = glow.value
+                painter.progress = fraction.value
+                painter.draw(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt())
+            }
+            Row(Modifier.fillMaxSize().padding(top = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = buttons::openCalendar),
+                    contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_nav_calendar), stringResource(R.string.release_calendar),
+                        Modifier.size(26.dp), tint = colors.onSurfaceVariant)
+                }
+                if (offline) {
+                    val online = nav.recovered
+                    val scale = remember { Animatable(1f) }
+                    LaunchedEffect(online) {
+                        if (online && motion) {
+                            scale.animateTo(1.07f, tween(180))
+                            scale.animateTo(1f, tween(240))
+                        }
+                    }
+                    Row(Modifier.weight(3f).fillMaxHeight().graphicsLayer {
+                        tick
+                        alpha = (painter.expanded * 2f - 1f).coerceIn(0f, 1f)
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    }.semantics { liveRegion = LiveRegionMode.Polite }
+                        .clickable(enabled = nav.retryEnabled, onClickLabel = stringResource(R.string.wave_retry)) {
+                            nav.retry?.invoke()
+                        }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(if (online) R.drawable.ic_source_check_24 else R.drawable.ic_wifi_off_24),
+                            null, Modifier.size(20.dp), colors.primary)
+                        Text(stringResource(if (online) R.string.wave_online else R.string.offline_title),
+                            Modifier.padding(start = 8.dp), color = colors.primary, fontFamily = cardSemi,
+                            fontSize = 15.sp, maxLines = 1)
+                    }
+                } else {
+                    listOf(R.string.anime, R.string.home, R.string.manga).forEachIndexed { index, id ->
+                        val label = stringResource(id)
+                        Box(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = label }
+                            .selectable(index == current, role = Role.Tab) { nav.selectTabAt(index) })
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = buttons::onDownloadsClick),
+                    contentAlignment = Alignment.Center) {
+                    DownloadArrow(buttons, motion)
+                }
             }
         }
-        return false
+    }
+    buttons.Prompt()
+}
+
+@Composable
+private fun DownloadArrow(buttons: HomeSideButtons, motion: Boolean) {
+    val colors = Kiwami.colors
+    val sweep = remember { Animatable(-10f) }
+    LaunchedEffect(buttons.downloading, motion) {
+        sweep.snapTo(-10f)
+        if (buttons.downloading && motion) {
+            sweep.animateTo(24f, infiniteRepeatable(tween(1100, easing = LinearEasing)))
+        }
+    }
+    val alpha = if (buttons.unlocked) 1f else .4f
+    val label = stringResource(R.string.downloads)
+    if (!buttons.downloading) {
+        Icon(painterResource(R.drawable.ic_nav_download), label, Modifier.size(26.dp),
+            colors.onSurfaceVariant.copy(alpha = alpha))
+    } else {
+        val arrow = remember(colors) { ArrowPainter(colors.primary.toArgb(), colors.onSurface.toArgb()) }
+        ComposeCanvas(Modifier.size(26.dp).graphicsLayer { this.alpha = alpha }
+            .semantics { contentDescription = label }) {
+            arrow.draw(drawContext.canvas.nativeCanvas, size.width, sweep.value)
+        }
+    }
+}
+
+private class ArrowPainter(private val accent: Int, private val ink: Int) {
+    private val highlight = LinearGradient(0f, 0f, 0f, 10f,
+        intArrayOf(accent, ColorUtils.blendARGB(accent, ink, 0.85f), accent),
+        null, Shader.TileMode.CLAMP)
+    private val shift = Matrix()
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = accent
+    }
+    private val arrow = Path().apply {
+        moveTo(12f, 4f)
+        lineTo(12f, 20f)
+        moveTo(5f, 13f)
+        lineTo(12f, 20f)
+        lineTo(19f, 13f)
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (swiping && event.actionMasked == MotionEvent.ACTION_UP && abs(event.x - downX) > 30f * density) {
-            val forward = (event.x < downX) != (layoutDirection == LAYOUT_DIRECTION_RTL)
-            selectTabAt(current + if (forward) 1 else -1)
-        }
-        return true
+    fun draw(canvas: Canvas, width: Float, y: Float) {
+        shift.setTranslate(0f, y)
+        highlight.setLocalMatrix(shift)
+        stroke.shader = highlight
+        canvas.save()
+        canvas.scale(width / 24f, width / 24f)
+        canvas.drawPath(arrow, stroke)
+        canvas.restore()
     }
 }

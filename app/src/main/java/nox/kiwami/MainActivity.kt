@@ -37,7 +37,7 @@ import nox.kiwami.home.AnimeFragment
 import nox.kiwami.home.HomeFragment
 import nox.kiwami.home.LoginFragment
 import nox.kiwami.home.MangaFragment
-import nox.kiwami.home.NavFade
+import nox.kiwami.home.MainNavigation
 import nox.kiwami.home.OfflinePill
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.notifications.TaskScheduler
@@ -134,7 +134,6 @@ class MainActivity : AppCompatActivity() {
             handleViewIntent(intent)
         }
 
-        NavFade.apply(binding.navbarFade)
 
         val offset = try {
             val statusBarHeightId = resources.getIdentifier("status_bar_height", "dimen", "android")
@@ -248,10 +247,14 @@ class MainActivity : AppCompatActivity() {
             // The token used to be loaded only by loadMain() on a background thread, so the pager
             // could build Home before it was set and fall back to the Login page. Read it right now.
             Anilist.getSavedToken()
-            val navbar = binding.includedNavbar.navbar
+            val navbar = nox.kiwami.home.WaveNavigation()
             navbar.initialize(selectedOption, offlineMode)
             bottomBar = navbar
-            nox.kiwami.home.HomeSideButtons(this, binding.includedNavbar).attach()
+            val sideButtons = nox.kiwami.home.HomeSideButtons(this)
+            sideButtons.attach()
+            binding.includedNavbar.navbar.setContent {
+                nox.kiwami.ui.theme.KiwamiTheme { MainNavigation(navbar, sideButtons) }
+            }
             binding.mainProgressBar.visibility = View.GONE
             val mainViewPager = binding.viewpager
             mainViewPager.isUserInputEnabled = false
@@ -273,7 +276,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             mainViewPager.setCurrentItem(if (offlineMode) 0 else selectedOption, false)
-            OfflinePill(this, binding.includedNavbar, offlineMode) { disconnected ->
+            OfflinePill(this, navbar, offlineMode) { disconnected ->
                 offlineMode = disconnected
                 if (disconnected) {
                     visited = 0
@@ -287,12 +290,6 @@ class MainActivity : AppCompatActivity() {
                     Refresh.activity[1]?.postValue(true)
                 }
             }.attach()
-            binding.includedNavbar.navbarContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = navBarHeight
-            }
-            binding.navbarFade.updateLayoutParams {
-                height = 180.toPx + navBarHeight
-            }
         }
 
         var launched = false
@@ -575,10 +572,10 @@ class MainActivity : AppCompatActivity() {
         if (intent.getBooleanExtra("goToHome", false)) {
             selectedOption = 1
             if (offlineMode) {
-                binding.includedNavbar.navbar.initialize(1, true)
+                bottomBarOrNull?.initialize(1, true)
                 binding.viewpager.setCurrentItem(0, false)
             } else {
-                binding.includedNavbar.navbar.selectTabAt(1)
+                bottomBarOrNull?.selectTabAt(1)
                 binding.viewpager.setCurrentItem(1, false)
             }
         }
