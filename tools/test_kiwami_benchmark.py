@@ -1,9 +1,27 @@
 import unittest
 from unittest.mock import patch
-from kiwami_benchmark import frame_metrics, regressions, sample
+from kiwami_benchmark import frame_metrics, home_focused, regressions, sample
 
 
 class BenchmarkTests(unittest.TestCase):
+    @patch('kiwami_benchmark.shell')
+    def test_focus(self, shell):
+        for pkg, component in [('nox.kiwami', '.MainActivity'),
+                               ('nox.kiwami.beta', 'nox.kiwami.MainActivity')]:
+            shell.return_value = f'mCurrentFocus=Window{{123 u0 {pkg}/{component}}}'
+            self.assertTrue(home_focused(pkg))
+        shell.assert_called_with('dumpsys', 'window')
+        self.assertFalse(home_focused('nox.kiwami'))
+        shell.return_value = 'mCurrentFocus=null\nmFocusedApp=nox.kiwami/.MainActivity'
+        self.assertFalse(home_focused('nox.kiwami'))
+        shell.return_value = 'mCurrentFocus=Window{123 u0 nox.kiwami/.MainActivityOverlay}'
+        self.assertFalse(home_focused('nox.kiwami'))
+
+    def test_sparse_runs_keep_launch_comparison(self):
+        before = dict(sampled_frames=24, median_launch_ms=100, p95_frame_ms=20)
+        after = dict(sampled_frames=200, median_launch_ms=120, p95_frame_ms=40)
+        self.assertEqual(regressions(after, before, 10), ['median_launch_ms'])
+
     def test_frame_budget(self):
         frames = dict(enumerate([8, 10, 15, 20]))
         for hz, expected in [(60, 25), (90, 50), (120, 75)]:

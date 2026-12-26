@@ -8,6 +8,14 @@ import argparse, re, statistics, subprocess, time, json
 def shell(*args):
     return subprocess.check_output(['adb', 'shell', *map(str,args)],text=True,timeout=60).replace('\r','')
 
+def home_focused(pkg):
+    component = re.escape(pkg) + r'/(?:nox\.kiwami)?\.MainActivity(?=[\s}])'
+    return any(re.search(r'\bmCurrentFocus=Window\{[^}\n]*\s' + component, line)
+               for line in shell('dumpsys', 'window').splitlines())
+
+def sparse_frames(metrics):
+    return metrics.get('sampled_frames', 60) < 60
+
 def sample(pkg):
     frames={}
     for part in shell('dumpsys','gfxinfo',pkg,'framestats').split('---PROFILEDATA---'):
@@ -45,6 +53,8 @@ def frame_metrics(frames, hz):
 
 def regressions(metrics, baseline, limit):
     keys = ('median_launch_ms', 'p95_frame_ms', 'pss_after_MiB')
+    if sparse_frames(metrics) or sparse_frames(baseline):
+        keys = ('median_launch_ms', 'pss_after_MiB')
     return [k for k in keys if metrics.get(k) is not None and baseline.get(k)
             and metrics[k] > baseline[k] * (1 + limit / 100)]
 
@@ -81,8 +91,7 @@ def main():
     before=memory(pkg)
     frames={}
     for direction in [1,1,1,-1,-1,-1]*2:
-        focus=shell('dumpsys','window','windows')
-        if not any(pkg in l and 'MainActivity' in l for l in focus.splitlines() if 'mCurrentFocus' in l or 'mFocusedApp' in l):
+        if not home_focused(pkg):
             raise SystemExit('Cannot confirm Kiwami is in front. Stopped before swipe.')
         shell('dumpsys','gfxinfo',pkg,'reset')
         y=int(height*.19)*direction
@@ -94,12 +103,18 @@ def main():
         launch_ms=startup,median_launch_ms=statistics.median(startup),
         **frame_metrics(frames,args.hz),
         pss_before_MiB=before,pss_after_MiB=memory(pkg))
+    sparse = sparse_frames(metrics) or bool(baseline and sparse_frames(baseline))
+    if sparse:
+        metrics['frame_warning'] = 'Fewer than 60 frames in a run. Use display timestamps for scrolling comparisons.'
     if baseline:
         if 'percent_over_budget' not in baseline and args.hz == 60:
             baseline['percent_over_budget']=baseline.get('percent_over_16_67ms')
         keys=('median_launch_ms','median_frame_ms','p95_frame_ms','percent_over_budget','pss_before_MiB','pss_after_MiB')
         metrics['change_from_baseline']={k:round(metrics[k]-baseline[k],2) for k in keys
                                          if metrics[k] is not None and baseline.get(k) is not None}
+        if sparse:
+            for key in ('median_frame_ms', 'p95_frame_ms', 'percent_over_budget'):
+                metrics['change_from_baseline'].pop(key, None)
     result=json.dumps(metrics,indent=2)
     if args.output:
         args.output.write_text(result+'\n')
