@@ -6,9 +6,9 @@ import nox.kiwami.connections.local.LocalListUploader
 import nox.kiwami.connections.links.LinkDatabase
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import nox.kiwami.calendar.CalendarRepository
-import android.animation.ObjectAnimator
 import android.content.Intent
-import android.graphics.drawable.Animatable
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import nox.kiwami.ui.theme.KiwamiTheme
 import android.os.Build
 import android.os.SystemClock
 import android.os.Bundle
@@ -23,22 +23,17 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import nox.kiwami.R
 import android.widget.ImageView
 import nox.kiwami.connections.mal.MalProfile
 import nox.kiwami.Refresh
-import nox.kiwami.bottomBarOrNull
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.AnilistGate
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
 import nox.kiwami.connections.anilist.getUserId
-import nox.kiwami.connections.anilist.mediaSignature
 import nox.kiwami.connections.anilist.userStatusSignature
 import nox.kiwami.currContext
 import nox.kiwami.databinding.FragmentHomeBinding
@@ -47,9 +42,6 @@ import nox.kiwami.home.pill.InfoPillController
 import nox.kiwami.home.streak.HomeHeaderController
 import nox.kiwami.home.status.UserStatusAdapter
 import nox.kiwami.loadImage
-import nox.kiwami.media.Media
-import nox.kiwami.media.MediaAdaptor
-import nox.kiwami.media.MediaListViewActivity
 import nox.kiwami.media.user.ListActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.profile.ProfileActivity
@@ -64,7 +56,6 @@ import nox.kiwami.settings.saving.PrefManager.asLiveBool
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.statusBarHeight
-import nox.kiwami.toPx
 import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.tryWithSuspend
 import nox.kiwami.util.Logger
@@ -112,9 +103,8 @@ class HomeFragment : Fragment() {
         pillController?.release()
         pillController = null
         slotController = null
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            _binding?.homeScroll?.setOnScrollChangeListener(null as View.OnScrollChangeListener?)
-        }
+        reloadProfile = null
+        _binding?.homeRefresh?.setOnChildScrollUpCallback(null)
         super.onDestroyView()
         Refresh.activity.remove(this.hashCode())
         _binding = null
@@ -277,33 +267,10 @@ class HomeFragment : Fragment() {
             false
         }
 
-        binding.homeContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = navBarHeight
-        }
         binding.homeUserBg.updateLayoutParams { height += statusBarHeight }
         binding.homeUserBgNoKen.updateLayoutParams { height += statusBarHeight }
         binding.homeTopContainer.updatePadding(top = statusBarHeight)
 
-        var reached = false
-        val duration = ((PrefManager.getVal(PrefName.AnimationSpeed) as Float) * 200).toLong()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            binding.homeScroll.setOnScrollChangeListener { _, _, _, _, _ ->
-                val bar = bottomBarOrNull ?: return@setOnScrollChangeListener
-                if (!binding.homeScroll.canScrollVertically(1)) {
-                    reached = true
-                    bar.animate().translationZ(0f).setDuration(duration).start()
-                    ObjectAnimator.ofFloat(bar, "elevation", 4f, 0f).setDuration(duration)
-                        .start()
-                } else {
-                    if (reached) {
-                        bar.animate().translationZ(12f).setDuration(duration).start()
-                        ObjectAnimator.ofFloat(bar, "elevation", 0f, 4f).setDuration(duration)
-                            .start()
-                    }
-                }
-            }
-        }
         var height = statusBarHeight
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val displayCutout = activity?.window?.decorView?.rootWindowInsets?.displayCutout
@@ -335,228 +302,16 @@ class HomeFragment : Fragment() {
             }
         }
 
-        fun getSkeletonMediaList(count: Int = 7): ArrayList<Media> {
-            val list = ArrayList<Media>()
-            for (i in 0 until count) {
-                list.add(
-                    Media(
-                        anime = nox.kiwami.media.anime.Anime(),
-                        manga = null,
-                        id = -100 - i,
-                        name = "•••",
-                        nameRomaji = "•••",
-                        userPreferredName = "••••••••••••",
-                        cover = null,
-                        isAdult = false,
-                        meanScore = 0,
-                        userProgress = 0
-                    )
-                )
+        val views = binding
+        views.homeHost.removeView(views.homeContainer)
+        val feed = HomeFeedState(model, viewLifecycleOwner, requireActivity())
+        views.homeScroll.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        views.homeScroll.setContent {
+            KiwamiTheme {
+                HomeFeed(views, feed, navBarHeight) { headerController?.setHeaderVisible(it) }
             }
-            return list
         }
 
-        val cardPool = RecyclerView.RecycledViewPool().apply { setMaxRecycledViews(0, 16) }
-
-        fun initRecyclerView(
-            mode: LiveData<ArrayList<Media>>,
-            container: View,
-            recyclerView: RecyclerView,
-            progress: View,
-            empty: View,
-            title: View,
-            more: View,
-            string: String
-        ) {
-            container.visibility = View.VISIBLE
-            progress.visibility = View.GONE
-            empty.visibility = View.GONE
-            title.visibility = View.VISIBLE
-            more.visibility = View.VISIBLE
-            recyclerView.visibility = View.VISIBLE
-
-            recyclerView.setRecycledViewPool(cardPool)
-            recyclerView.adapter = MediaAdaptor(0, getSkeletonMediaList(), requireActivity())
-            recyclerView.layoutManager = LinearLayoutManager(
-                requireContext(),
-                LinearLayoutManager.HORIZONTAL,
-                false
-            )
-
-            var shownSigs: List<String> = emptyList()
-
-            mode.observe(viewLifecycleOwner) {
-                if (it != null) {
-                    if (it.isNotEmpty()) {
-                        empty.visibility = View.GONE
-                        recyclerView.visibility = View.VISIBLE
-                        val currentAdapter = recyclerView.adapter as? MediaAdaptor
-                        val shown = currentAdapter?.mediaList
-                        val freshSigs = it.map { m -> mediaSignature(m) }
-                        if (currentAdapter != null && shown != null && recyclerView.tag == "loaded") {
-                            // Real data is already on screen: change only what differs, so the
-                            // row neither rebuilds nor replays its entrance animation.
-                            val oldSigs = shownSigs
-                            val oldIds = shown.map { m -> m.id }
-                            val fresh = ArrayList(it)
-                            val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
-                                override fun getOldListSize() = oldIds.size
-                                override fun getNewListSize() = fresh.size
-                                override fun areItemsTheSame(o: Int, n: Int) =
-                                    oldIds[o] == fresh[n].id
-
-                                override fun areContentsTheSame(o: Int, n: Int) =
-                                    oldSigs.getOrNull(o) == freshSigs[n]
-                            })
-                            shown.clear()
-                            shown.addAll(fresh)
-                            diff.dispatchUpdatesTo(currentAdapter)
-                        } else {
-                            recyclerView.tag = "loaded"
-                            recyclerView.adapter = MediaAdaptor(0, ArrayList(it), requireActivity())
-                            recyclerView.layoutManager = LinearLayoutManager(
-                                requireContext(),
-                                LinearLayoutManager.HORIZONTAL,
-                                false
-                            )
-                            recyclerView.layoutAnimation =
-                                LayoutAnimationController(setSlideIn(), 0.25f)
-                        }
-                        shownSigs = freshSigs
-                        more.setOnClickListener { i ->
-                            MediaListViewActivity.passedMedia = it
-                            val intent = Intent(i.context, MediaListViewActivity::class.java)
-                                .putExtra("title", string)
-                            if (string == getString(R.string.recommended)) {
-                                intent.putExtra("type", "RECOMMENDED")
-                                intent.putExtra("page", model.recommendationPage)
-                            }
-                            ContextCompat.startActivity(
-                                i.context, intent,
-                                null
-                            )
-                        }
-                    } else {
-                        recyclerView.visibility = View.GONE
-                        empty.visibility = View.VISIBLE
-                    }
-                }
-            }
-
-        }
-
-        initRecyclerView(
-            model.getAnimeContinue(),
-            binding.homeContinueWatchingContainer,
-            binding.homeWatchingRecyclerView,
-            binding.homeWatchingProgressBar,
-            binding.homeWatchingEmpty,
-            binding.homeContinueWatch,
-            binding.homeContinueWatchMore,
-            getString(R.string.continue_watching)
-        )
-        binding.homeWatchingBrowseButton.setOnClickListener {
-            bottomBarOrNull?.selectTabAt(0)
-        }
-
-        initRecyclerView(
-            model.getAnimeFav(),
-            binding.homeFavAnimeContainer,
-            binding.homeFavAnimeRecyclerView,
-            binding.homeFavAnimeProgressBar,
-            binding.homeFavAnimeEmpty,
-            binding.homeFavAnime,
-            binding.homeFavAnimeMore,
-            getString(R.string.fav_anime)
-        )
-
-        initRecyclerView(
-            model.getAnimePlanned(),
-            binding.homePlannedAnimeContainer,
-            binding.homePlannedAnimeRecyclerView,
-            binding.homePlannedAnimeProgressBar,
-            binding.homePlannedAnimeEmpty,
-            binding.homePlannedAnime,
-            binding.homePlannedAnimeMore,
-            getString(R.string.planned_anime)
-        )
-        binding.homePlannedAnimeBrowseButton.setOnClickListener {
-            bottomBarOrNull?.selectTabAt(0)
-        }
-
-        initRecyclerView(
-            model.getMissingSequels(),
-            binding.homeMissingSequelsContainer,
-            binding.homeMissingSequelsRecyclerView,
-            binding.homeMissingSequelsProgressBar,
-            binding.homeMissingSequelsEmpty,
-            binding.homeMissingSequels,
-            binding.homeMissingSequelsMore,
-            getString(R.string.missing_sequels)
-        )
-
-        initRecyclerView(
-            model.getMangaContinue(),
-            binding.homeContinueReadingContainer,
-            binding.homeReadingRecyclerView,
-            binding.homeReadingProgressBar,
-            binding.homeReadingEmpty,
-            binding.homeContinueRead,
-            binding.homeContinueReadMore,
-            getString(R.string.continue_reading)
-        )
-        binding.homeReadingBrowseButton.setOnClickListener {
-            bottomBarOrNull?.selectTabAt(2)
-        }
-
-        initRecyclerView(
-            model.getMangaFav(),
-            binding.homeFavMangaContainer,
-            binding.homeFavMangaRecyclerView,
-            binding.homeFavMangaProgressBar,
-            binding.homeFavMangaEmpty,
-            binding.homeFavManga,
-            binding.homeFavMangaMore,
-            getString(R.string.fav_manga)
-        )
-
-        initRecyclerView(
-            model.getMangaPlanned(),
-            binding.homePlannedMangaContainer,
-            binding.homePlannedMangaRecyclerView,
-            binding.homePlannedMangaProgressBar,
-            binding.homePlannedMangaEmpty,
-            binding.homePlannedManga,
-            binding.homePlannedMangaMore,
-            getString(R.string.planned_manga)
-        )
-        binding.homePlannedMangaBrowseButton.setOnClickListener {
-            bottomBarOrNull?.selectTabAt(2)
-        }
-
-        initRecyclerView(
-            model.getRecommendation(),
-            binding.homeRecommendedContainer,
-            binding.homeRecommendedRecyclerView,
-            binding.homeRecommendedProgressBar,
-            binding.homeRecommendedEmpty,
-            binding.homeRecommended,
-            binding.homeRecommendedMore,
-            getString(R.string.recommended)
-        )
-binding.homeRecommendedRecyclerView.addOnScrollListener(object :
-            RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (!recyclerView.canScrollHorizontally(1)) {
-                    if (model.recommendationHasNextPage && !model.recommendationLoading) {
-                        scope.launch(Dispatchers.IO) {
-                            model.loadMoreRecommendations()
-                        }
-                    }
-                }
-                super.onScrolled(recyclerView, dx, dy)
-            }
-        })
         val storiesEnabled = PrefManager.getVal<List<Boolean>>(PrefName.HomeLayout)
             .getOrElse(7) { true }
         binding.homeUserStatusContainer.visibility =
@@ -615,111 +370,8 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
                         UserStatusAdapter(latestStatusUsers)
                 }
             }
-        binding.homeHiddenItemsContainer.visibility = View.GONE
-        model.getHidden().observe(viewLifecycleOwner) {
-            if (it != null) {
-                if (it.isNotEmpty()) {
-                    binding.homeHiddenItemsRecyclerView.adapter =
-                        MediaAdaptor(0, it, requireActivity())
-                    binding.homeHiddenItemsRecyclerView.layoutManager = LinearLayoutManager(
-                        requireContext(),
-                        LinearLayoutManager.HORIZONTAL,
-                        false
-                    )
-                    binding.homeContinueWatch.setOnLongClickListener {
-                        binding.homeHiddenItemsContainer.visibility = View.VISIBLE
-                        binding.homeHiddenItemsRecyclerView.layoutAnimation =
-                            LayoutAnimationController(setSlideIn(), 0.25f)
-                        true
-                    }
-                    binding.homeHiddenItemsMore.setSafeOnClickListener { _ ->
-                        MediaListViewActivity.passedMedia = it
-                        ContextCompat.startActivity(
-                            requireActivity(),
-                            Intent(requireActivity(), MediaListViewActivity::class.java)
-                                .putExtra("title", getString(R.string.hidden)),
-                            null
-                        )
-                    }
-                    binding.homeHiddenItemsTitle.setOnLongClickListener {
-                        binding.homeHiddenItemsContainer.visibility = View.GONE
-                        true
-                    }
-                } else {
-                    binding.homeContinueWatch.setOnLongClickListener {
-                        snackString(getString(R.string.no_hidden_items))
-                        true
-                    }
-                }
-            } else {
-                binding.homeContinueWatch.setOnLongClickListener {
-                    snackString(getString(R.string.no_hidden_items))
-                    true
-                }
-            }
-        }
-
-        binding.homeKiwamiIcon.setSafeOnClickListener {
-            (binding.homeKiwamiIcon.drawable as? Animatable)?.start()
-        }
-        model.empty.observe(viewLifecycleOwner)
-        {
-            val show = it == true
-            if (binding.homeKiwamiContainer.isVisible != show) {
-                binding.homeKiwamiContainer.visibility = if (show) View.VISIBLE else View.GONE
-                if (show) {
-                    (binding.homeKiwamiIcon.drawable as? Animatable)?.start()
-                    binding.homeKiwamiContainer.startAnimation(setSlideUp())
-                }
-            }
-        }
-
-
-        val array = arrayOf(
-            "AnimeContinue",
-            "AnimeFav",
-            "AnimePlanned",
-            "MangaContinue",
-            "MangaFav",
-            "MangaPlanned",
-            "Recommendation",
-            "UserStatus",
-            "MissingSequels",
-        )
-
-        val containers = arrayOf(
-            binding.homeContinueWatchingContainer,
-            binding.homeFavAnimeContainer,
-            binding.homePlannedAnimeContainer,
-            binding.homeContinueReadingContainer,
-            binding.homeFavMangaContainer,
-            binding.homePlannedMangaContainer,
-            binding.homeRecommendedContainer,
-            binding.homeUserStatusContainer,
-            binding.homeMissingSequelsContainer,
-        )
-
         var running = false
-        var appliedLayoutKey: String? = null
         val live = Refresh.activity.getOrPut(1) { MutableLiveData(true) }
-
-        run {
-            val alOnlySections = listOf(
-                binding.homeFavAnimeContainer,
-                binding.homeFavMangaContainer,
-                binding.homeUserStatusContainer,
-                binding.homeMissingSequelsContainer,
-            )
-            val homeLayoutShow: List<Boolean> = PrefManager.getVal(PrefName.HomeLayout)
-            val alOnlyIndices = listOf(1, 4, 7, 8)
-            alOnlySections.forEachIndexed { idx, view ->
-                if (TrackerAccounts.anilistConnected && homeLayoutShow.getOrElse(alOnlyIndices[idx]) { true }) {
-                    view.visibility = View.VISIBLE
-                } else {
-                    view.visibility = View.GONE
-                }
-            }
-        }
 
         live.observe(viewLifecycleOwner) { shouldRefresh ->
             if (!running && shouldRefresh) {
@@ -750,41 +402,8 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
                         model.loaded = true
                     }
 
-                    var empty = true
-                    val homeLayoutShow: List<Boolean> = PrefManager.getVal(PrefName.HomeLayout)
-                    var homeLayoutOrder: List<Int> = PrefManager.getVal(PrefName.HomeLayoutOrder)
-                    if (homeLayoutOrder.isEmpty()) {
-                        homeLayoutOrder = (0..7).toList()
-                    }
-
-                    withContext(Dispatchers.Main) {
-                        containers.indices.forEach { i ->
-                            if (homeLayoutShow.getOrElse(i) { true }) {
-                                empty = false
-                            } else {
-                                containers[i].visibility = View.GONE
-                            }
-                        }
-                        if (homeLayoutShow.getOrElse(9) { true }) empty = false
-                        slotController?.refresh()
-
-                        // re-ordering removes and re-adds every section (a full relayout), so only
-                        // do it when the order really changed since the last time
-                        val layoutKey = homeLayoutOrder.joinToString(",")
-                        if (layoutKey != appliedLayoutKey) {
-                            appliedLayoutKey = layoutKey
-                            var insertIndex = binding.homeContainer.indexOfChild(binding.homeHiddenItemsContainer) + 1
-
-                            homeLayoutOrder.forEach { i ->
-                                val container = containers.getOrNull(i)?.takeIf { i != 7 }
-                                if (container != null) {
-                                    binding.homeContainer.removeView(container)
-                                    binding.homeContainer.addView(container, insertIndex)
-                                    insertIndex++
-                                }
-                            }
-                        }
-                    }
+                    feed.refreshLayout()
+                    slotController?.refresh()
 
                     val isPullToRefresh = _binding?.homeRefresh?.isRefreshing == true
                     val initHomePage = async(Dispatchers.IO) { model.initHomePage(forceRefresh = isPullToRefresh) }
@@ -795,8 +414,8 @@ binding.homeRecommendedRecyclerView.addOnScrollListener(object :
                     nox.kiwami.connections.anilist.MainPageCache.warmUpInBackground()
 
                     withContext(Dispatchers.Main) {
-                        model.empty.postValue(empty)
-                        binding.homeHiddenItemsContainer.visibility = View.GONE
+                        model.empty.postValue(feed.empty)
+                        feed.showHidden = false
                     }
 
                     live.postValue(false)

@@ -30,6 +30,7 @@ class HomeHeaderController(private val b: FragmentHomeBinding) {
         b.root, com.google.android.material.R.attr.colorOnSurface
     )
 
+    private var headerVisible = false
     private var waveAnim: ValueAnimator? = null
     private var glowAnim: ValueAnimator? = null
     private var countAnim: ValueAnimator? = null
@@ -73,6 +74,17 @@ class HomeHeaderController(private val b: FragmentHomeBinding) {
             v.animate().alpha(target).translationY(0f)
                 .setStartDelay(120L + i * 120L).setDuration(520L)
                 .setInterpolator(DecelerateInterpolator()).start()
+        }
+    }
+
+    fun setHeaderVisible(visible: Boolean) {
+        headerVisible = visible
+        if (visible && b.homeStreakNumberBox.visibility == View.VISIBLE) {
+            waveAnim?.resume()
+            glowAnim?.resume()
+        } else {
+            waveAnim?.pause()
+            glowAnim?.pause()
         }
     }
 
@@ -128,6 +140,7 @@ class HomeHeaderController(private val b: FragmentHomeBinding) {
         b.homeStreakNumFire.visibility = View.GONE
 
         styleNumber(snap.status, stage)
+        setHeaderVisible(headerVisible)
         setCount(snap.count)
 
         val key = "${snap.status}-${band(snap.count)}-${StreakManager.today()}"
