@@ -300,7 +300,7 @@ class MediaAdaptor(
 
     private val descriptions by lazy { android.util.LruCache<String, String>(32) }
 
-    private fun sanitizeDescription(desc: String): String {
+    internal fun sanitizeDescription(desc: String): String {
         descriptions.get(desc)?.let { return it }
         return desc
             .replace(htmlTag, " ")

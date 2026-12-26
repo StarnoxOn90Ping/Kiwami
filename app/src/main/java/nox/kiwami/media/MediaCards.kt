@@ -156,24 +156,36 @@ internal fun CompactCard(
 
 @Composable
 internal fun LargeCard(info: CardInfo, cover: ImageView, modifier: Modifier) {
+    LargeCard(info, modifier, { CardImage(cover, it) }) {
+        AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+            modifier = Modifier.fillMaxWidth().height(152.dp),
+            onReset = null,
+            onRelease = { it.dispose() },
+            update = {
+                if (it.tag != info.banner) {
+                    it.tag = info.banner
+                    blurImage(it, info.banner)
+                }
+            })
+    }
+}
+
+@Composable
+internal fun LargeCard(
+    info: CardInfo,
+    modifier: Modifier,
+    poster: @Composable (Modifier) -> Unit,
+    banner: @Composable () -> Unit
+) {
     val base = colorResource(R.color.nav_bg)
     val top = colorResource(R.color.nav_bg_inv)
     Box(modifier.clip(RoundedCornerShape(28.dp)).background(base)) {
         if (!info.loading) {
-            AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
-                modifier = Modifier.fillMaxWidth().height(152.dp),
-                onReset = null,
-                onRelease = { it.dispose() },
-                update = {
-                    if (it.tag != info.banner) {
-                        it.tag = info.banner
-                        blurImage(it, info.banner)
-                    }
-                })
+            banner()
             Box(Modifier.fillMaxWidth().height(153.dp).background(Brush.verticalGradient(listOf(top, base))))
         }
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Bottom) {
-            Poster(info, true, null) { CardImage(cover, it) }
+            Poster(info, true, null, poster)
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 if (info.loading) {
                     KiwamiSkeleton(null, Modifier.fillMaxWidth().height(14.dp))

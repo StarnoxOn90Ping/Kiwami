@@ -247,7 +247,7 @@ private fun Shelf(shelf: HomeShelf, feed: HomeFeedState, pulse: State<Float>?) {
 }
 
 @Composable
-private fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>?) {
+internal fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>?) {
     val info = remember(entry) { cards.cardInfo(entry.media) }
     val image = rememberHomeBitmap(cards, entry.media.cover, 102.dp, 154.dp)
     var lastClick by remember(entry.key) { mutableLongStateOf(-1000L) }

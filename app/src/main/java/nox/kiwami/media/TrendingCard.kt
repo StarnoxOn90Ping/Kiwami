@@ -73,12 +73,28 @@ internal fun TrendingCard(
     open: () -> Unit,
     edit: () -> Unit
 ) {
+    TrendingCard(info, hero, modifier, open, edit, { TrendingTitle(info.title, hero.logo) }) {
+        CardImage(cover, it)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TrendingCard(
+    info: CardInfo,
+    hero: TrendingInfo,
+    modifier: Modifier,
+    open: () -> Unit,
+    edit: () -> Unit,
+    title: @Composable () -> Unit,
+    poster: @Composable (Modifier) -> Unit
+) {
     val colors = Kiwami.colors
     val pill = RoundedCornerShape(50)
     Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                TrendingTitle(info.title, hero.logo)
+                title()
                 FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -89,7 +105,7 @@ internal fun TrendingCard(
             }
             Spacer(Modifier.width(14.dp))
             val shape = RoundedCornerShape(12.dp)
-            CardImage(cover, Modifier.size(88.dp, 128.dp).clip(shape).border(1.dp, colors.divider, shape))
+            poster(Modifier.size(88.dp, 128.dp).clip(shape).border(1.dp, colors.divider, shape))
         }
         if (hero.synopsis.isNotBlank()) {
             Text(hero.synopsis, Modifier.padding(top = 12.dp), color = colors.onSurface.copy(alpha = .8f),

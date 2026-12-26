@@ -14,6 +14,8 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
+import coil3.request.transformations
+import nox.kiwami.onboarding.SoftBlurTransformation
 import coil3.size.Scale
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
@@ -27,13 +29,15 @@ internal fun rememberHomeBitmap(
     url: String?,
     width: Dp,
     height: Dp,
-    version: Long = 0
+    version: Long = 0,
+    blurred: Boolean = false,
+    fit: Boolean = false
 ): State<Bitmap?> {
     val context = LocalContext.current.applicationContext
     val density = LocalDensity.current
     val w = with(density) { width.roundToPx().coerceIn(1, 1440) }
     val h = with(density) { height.roundToPx().coerceIn(1, 1080) }
-    val result = remember(url, w, h, version) { mutableStateOf<Bitmap?>(null) }
+    val result = remember(url, w, h, version, blurred, fit) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(result) {
         if (url.isNullOrBlank()) return@LaunchedEffect
         val source = withContext(Dispatchers.IO) {
@@ -47,7 +51,8 @@ internal fun rememberHomeBitmap(
         val request = ImageRequest.Builder(context)
             .data(source)
             .size(w, h)
-            .scale(Scale.FILL)
+            .scale(if (fit) Scale.FIT else Scale.FILL)
+            .apply { if (blurred) transformations(SoftBlurTransformation(2)) }
             .allowHardware(false)
             .build()
         result.value = withContext(Dispatchers.IO) {
