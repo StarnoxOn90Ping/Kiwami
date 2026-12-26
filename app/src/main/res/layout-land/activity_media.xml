@@ -27,188 +27,19 @@
                 android:fitsSystemWindows="false"
                 app:layout_scrollFlags="scroll|exitUntilCollapsed">
 
-            <!-- Backdrop: the whole banner, sharp, panning slowly behind the header (size/animation set in code) -->
-            <FrameLayout
+            <androidx.compose.ui.platform.ComposeView
                 android:id="@+id/mediaBannerHolder"
                 android:layout_width="match_parent"
                 android:layout_height="200dp"
-                android:clipChildren="true"
                 app:layout_collapseMode="parallax"
-                app:layout_collapseParallaxMultiplier="0.6">
+                app:layout_collapseParallaxMultiplier="0.6" />
 
-                <ImageView
-                    android:id="@+id/mediaBanner"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    tools:ignore="ContentDescription,ImageContrastCheck"
-                    tools:srcCompat="@tools:sample/backgrounds/scenic[0]" />
-
-                <!-- Fades the banner into the page background (colours set in code) -->
-                <View
-                    android:id="@+id/mediaBannerFade"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clickable="false" />
-            </FrameLayout>
-
-            <LinearLayout
-                android:id="@+id/mediaHeaderColumn"
+            <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/mediaCollapseContainer"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:orientation="vertical">
+                android:layout_height="wrap_content" />
 
-                <LinearLayout
-                    android:id="@+id/mediaCollapseContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clipChildren="false"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:id="@+id/mediaTitleCollapseContainer"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="bottom"
-                        android:minHeight="160dp"
-                        android:layout_marginStart="140dp"
-                        android:layout_marginEnd="16dp"
-                        android:orientation="vertical"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp">
-
-                        <TextView
-                            android:id="@+id/mediaTitleCollapse"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:focusable="true"
-                            android:focusableInTouchMode="true"
-                            android:fontFamily="@font/poppins_bold"
-                            android:maxLines="4"
-                            android:scrollHorizontally="false"
-                            android:singleLine="false"
-                            android:text="@string/slogan"
-                            android:textColor="?attr/colorOnBackground"
-                            android:textSize="16sp"
-                            android:transitionName="mediaTitle" />
-
-                        <!-- Status line: "Finished / Releasing" on the left, quick actions on the far right -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingTop="4dp">
-
-                            <TextView
-                                android:id="@+id/mediaStatus"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:alpha="0.66"
-                                android:ellipsize="marquee"
-                                android:fontFamily="@font/poppins_bold"
-                                android:marqueeRepeatLimit="marquee_forever"
-                                android:singleLine="true"
-                                android:text="@string/status"
-                                android:textColor="?attr/colorPrimary"
-                                android:textSize="14sp"
-                                tools:ignore="TextContrastCheck" />
-
-                            <LinearLayout
-                                android:id="@+id/mediaActions"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                            <ImageView
-                                    android:id="@+id/mediaMapping"
-                                    android:layout_width="34dp"
-                                    android:layout_height="34dp"
-                                    android:padding="7dp"
-                                    android:visibility="gone"
-                                    app:srcCompat="@drawable/ic_round_search_sources_24"
-                                    app:tint="@color/bg_opp"
-                                    app:tintMode="src_atop"
-                                    tools:ignore="ContentDescription,ImageContrastCheck" />
-
-                                <ImageView
-                                    android:id="@+id/mediaFav"
-                                    android:layout_width="34dp"
-                                    android:layout_height="34dp"
-                                    android:layout_marginEnd="2dp"
-                                    android:padding="7dp"
-                                    android:tintMode="src_atop"
-                                    app:srcCompat="@drawable/ic_round_favorite_border_24"
-                                    app:tint="@color/bg_opp"
-                                    tools:ignore="ContentDescription,ImageContrastCheck" />
-
-                                <ImageView
-                                    android:id="@+id/mediaNotify"
-                                    android:layout_width="34dp"
-                                    android:layout_height="34dp"
-                                    android:padding="7dp"
-                                    android:tintMode="src_atop"
-                                    android:visibility="gone"
-                                    app:srcCompat="@drawable/ic_round_notifications_none_24"
-                                    app:tint="@color/bg_opp"
-                                    tools:ignore="ContentDescription,ImageContrastCheck"
-                                    tools:visibility="visible" />
-
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:clipChildren="false"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:layout_marginTop="2dp"
-    android:layout_marginBottom="2dp">
-
-<Button
-                            android:id="@+id/mediaAddToList"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-    android:layout_weight="1"
-    android:layout_marginVertical="6dp"
-                            android:layout_height="48dp"
-                            android:ellipsize="marquee"
-                            android:fontFamily="@font/poppins_bold"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:marqueeRepeatLimit="marquee_forever"
-                            android:padding="8dp"
-                            android:singleLine="true"
-                            android:text="@string/add_list"
-                            android:textAllCaps="true"
-                            android:textColor="?attr/colorSecondary"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="16dp"
-                            app:strokeColor="@color/bg_opp"
-                            tools:ignore="SmallSp,TextContrastCheck" />
-
-<nox.kiwami.connections.links.LinkBarView
-    android:id="@+id/mediaLinkBar"
-    android:layout_width="60dp"
-    android:layout_height="60dp"
-    android:visibility="gone" />
-</LinearLayout>
-
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-            </com.google.android.material.appbar.CollapsingToolbarLayout>
+        </com.google.android.material.appbar.CollapsingToolbarLayout>
 
             <LinearLayout
             android:layout_marginTop="-64dp"
@@ -236,26 +67,11 @@
                         android:alpha="0"
                         android:importantForAccessibility="no" />
 
-                    <TextView
-                        android:id="@+id/mediaTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:layout_gravity="center_vertical"
-                        android:ellipsize="marquee"
-                        android:focusable="true"
-                        android:focusableInTouchMode="true"
-                        android:fontFamily="@font/poppins_bold"
-                        android:gravity="center_vertical"
-                        android:marqueeRepeatLimit="marquee_forever"
-                        android:paddingStart="32dp"
-                        android:paddingEnd="64dp"
-                        android:scrollHorizontally="true"
-                        android:singleLine="true"
-                        android:text="@string/slogan"
-                        android:textSize="16sp"
-                        android:transitionName="mediaTitle"
-                        app:contentScrim="?android:colorBackground"
-                        tools:visibility="gone" />
+                    <androidx.compose.ui.platform.ComposeView
+                    android:id="@+id/mediaTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:transitionName="mediaTitle" />
 
                 </FrameLayout>
 
@@ -276,87 +92,42 @@
                 tools:ignore="SpeakableTextPresentCheck" />
         </LinearLayout>
 
-        <androidx.cardview.widget.CardView
-            android:id="@+id/mediaCover"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/mediaCover"
+            android:layout_width="108dp"
+            android:layout_height="160dp"
             android:layout_gravity="start|top"
             android:translationZ="5dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="16dp"
-            app:layout_anchor="@id/mediaTitleCollapseContainer"
-            app:layout_anchorGravity="bottom">
+        android:translationY="-78dp"
+        android:transitionName="mediaCover"
+        app:layout_anchor="@id/mediaCollapseContainer"
+        app:layout_anchorGravity="bottom" />
 
-            <com.google.android.material.imageview.ShapeableImageView
-                android:id="@+id/mediaCoverImage"
-                android:layout_width="108dp"
-                android:layout_height="160dp"
-                android:scaleType="centerCrop"
-                android:transitionName="mediaCover"
-                app:shapeAppearanceOverlay="@style/roundedImageView"
-                tools:ignore="ContentDescription,ImageContrastCheck"
-                tools:srcCompat="@tools:sample/backgrounds/scenic[2]" />
-        </androidx.cardview.widget.CardView>
-
-        <androidx.cardview.widget.CardView
-            android:id="@+id/mediaHome"
+        <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/mediaHome"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_gravity="start"
             android:layout_margin="16dp"
-            android:translationZ="7dp"
-            app:cardBackgroundColor="@color/nav_bg"
-            app:cardCornerRadius="16dp">
+            android:translationZ="7dp" />
 
-            <androidx.constraintlayout.utils.widget.ImageFilterView
-                android:id="@+id/mediaHomeImage"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_round_home_24"
-                tools:ignore="ContentDescription" />
-        </androidx.cardview.widget.CardView>
-
-        <androidx.cardview.widget.CardView
-            android:id="@+id/incognito"
+        <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/incognito"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_gravity="start"
             android:layout_marginTop="16dp"
             android:layout_marginStart="56dp"
             android:translationZ="7dp"
-            android:visibility="gone"
-            app:cardBackgroundColor="@color/nav_bg"
-            app:cardCornerRadius="16dp">
+            android:visibility="gone" />
 
-            <androidx.constraintlayout.utils.widget.ImageFilterView
-                android:id="@+id/incognitoImage"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_incognito_24"
-                app:tint="@color/incognito"
-                tools:ignore="ContentDescription" />
-        </androidx.cardview.widget.CardView>
-
-        <androidx.cardview.widget.CardView
-            android:id="@+id/mediaClose"
+        <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/mediaClose"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_gravity="end"
             android:layout_margin="16dp"
-            android:translationZ="7dp"
-            app:cardBackgroundColor="?android:colorBackground"
-            app:cardCornerRadius="16dp">
-
-            <androidx.constraintlayout.utils.widget.ImageFilterView
-                android:id="@+id/mediaCloseImage"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_round_close_24"
-                tools:ignore="ContentDescription" />
-        </androidx.cardview.widget.CardView>
+            android:translationZ="7dp" />
 
         <FrameLayout
             android:id="@+id/fragmentExtensionsContainer"

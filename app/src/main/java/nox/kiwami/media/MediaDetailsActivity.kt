@@ -1,38 +1,22 @@
 package nox.kiwami.media
 
 import nox.kiwami.util.renderTrace
-import coil3.request.crossfade
 import coil3.load
 import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.connections.tracking.TrackerAccounts
-import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
-import android.graphics.drawable.Drawable
-import android.view.Gravity
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
-import android.text.SpannableStringBuilder
-import android.view.GestureDetector
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.content.ContextCompat
-import androidx.core.text.bold
-import androidx.core.text.color
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updateMargins
-import androidx.core.view.doOnLayout
-import androidx.core.graphics.ColorUtils
-import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
@@ -40,11 +24,9 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewpager2.adapter.FragmentStateAdapter
-import nox.kiwami.GesturesListener
 import nox.kiwami.MainActivity
 import nox.kiwami.R
 import nox.kiwami.Refresh
-import nox.kiwami.blurImage
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.connections.links.LinkActions
@@ -57,7 +39,6 @@ import nox.kiwami.copyToClipboard
 import nox.kiwami.databinding.ActivityMediaBinding
 import nox.kiwami.getThemeColor
 import nox.kiwami.initActivity
-import nox.kiwami.loadImage
 import nox.kiwami.media.anime.AnimeWatchFragment
 import nox.kiwami.media.comments.CommentsFragment
 import nox.kiwami.notifications.comment.MediaNameFetch
@@ -77,10 +58,7 @@ import nox.kiwami.util.LauncherWrapper
 import nox.kiwami.util.TabPageTransformer
 import nox.kiwami.util.switchTabSmoothly
 import com.google.android.material.appbar.AppBarLayout
-import java.io.File
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
@@ -89,8 +67,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import nox.kiwami.ui.theme.KiwamiTheme
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.time.Duration.Companion.milliseconds
 
 
 class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedListener {
@@ -108,7 +84,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     private var adult = false
     lateinit var media: Media
 
-    private var notifyButton: PopImageButton? = null
+    private val header = DetailHeaderState()
+    private var titleVisible by mutableStateOf(false)
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) snackString(getString(R.string.notifications_permission_denied))
@@ -147,7 +124,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             if (!loaded) {
                 loaded = true
                 coverHandoffPending = false
-                binding.mediaCoverImage.loadImage(url)
+                header.cover = url
             }
         }
         val transition = window.sharedElementEnterTransition
@@ -232,15 +209,14 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             val isAnime = media.anime != null
             val title = media.userPreferredName
             val cover = media.cover.orEmpty()
-            val bar = binding.mediaLinkBar
-            bar.setOnClickListener {
+            header.onLink = {
                 TrackerListFragment.newInstance(media.id, isAnime, title, cover)
                     .show(supportFragmentManager, "tracker_list")
             }
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     holder.refresh()
-                    holder.state.collect { bar.render(it) }
+                    holder.state.collect { header.link = it }
                 }
             }
         }
@@ -286,10 +262,29 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
 
         binding = renderTrace("Kiwami.details.inflate") { ActivityMediaBinding.inflate(layoutInflater) }
         setContentView(binding.root)
-        coverHandoff?.let {
-            coverHandoffPending = true
-            binding.mediaCoverImage.setImageBitmap(it)
+        coverHandoffPending = coverHandoff != null
+        val cards = MediaAdaptor(0, null, this)
+        header.title = media.userPreferredName
+        header.status = media.status.orEmpty()
+        val incognito = PrefManager.getVal<Boolean>(PrefName.Incognito)
+        val animate = PrefManager.getVal<Boolean>(PrefName.BannerAnimations)
+        val speed = PrefManager.getVal<Float>(PrefName.AnimationSpeed)
+        binding.mediaCover.setContent {
+            KiwamiTheme { DetailCover(header, cards, coverHandoff) { showImageViewer(CustomMediaImages.Kind.COVER) } }
         }
+        binding.mediaBannerHolder.setContent {
+            KiwamiTheme {
+                DetailBanner(header, cards, animate && !isCollapsed, speed) { showImageViewer(CustomMediaImages.Kind.BANNER) }
+            }
+        }
+        binding.mediaCollapseContainer.setContent {
+            KiwamiTheme { DetailHeader(header) { copyToClipboard(media.userPreferredName) } }
+        }
+        binding.mediaTitle.setContent {
+            KiwamiTheme { DetailTitle(header.title, incognito, titleVisible) { copyToClipboard(media.userPreferredName) } }
+        }
+        binding.incognito.isVisible = incognito
+        binding.incognito.setContent { KiwamiTheme { DetailTopAction(R.drawable.ic_incognito_24, null) } }
         screenWidth = resources.displayMetrics.widthPixels.toFloat()
         navBar = binding.mediaBottomBar
 
@@ -307,7 +302,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         val coverTop = ((statusBarHeight + 58 * density) * 1.5f).toInt()
         binding.mediaCollapseContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = coverTop }
         binding.mediaBannerHolder.updateLayoutParams { height = coverTop + (72 * density).toInt() }
-        setupBannerFade()
         binding.mediaAppBar.apply {
             background = android.graphics.drawable.ColorDrawable(getThemeColor(android.R.attr.colorBackground))
             setLiftOnScroll(false)
@@ -331,25 +325,28 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         binding.incognito.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin += statusBarHeight }
         binding.mediaCollapsing.minimumHeight = statusBarHeight + (64 * density).toInt()
 
-        binding.mediaTitle.isSelected = true
 
         mMaxScrollSize = binding.mediaAppBar.totalScrollRange
         binding.mediaAppBar.addOnOffsetChangedListener(this)
 
-        binding.mediaHome.setOnClickListener {
-            val intent = Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                putExtra("goToHome", true)
+        binding.mediaHome.setContent {
+            KiwamiTheme {
+                DetailTopAction(R.drawable.ic_round_home_24, getString(R.string.home)) {
+                    startActivity(Intent(this@MediaDetailsActivity, MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        putExtra("goToHome", true)
+                    })
+                    finish()
+                }
             }
-            startActivity(intent)
-            finish()
         }
-
-        binding.mediaClose.setOnClickListener {
-            onBackPressedDispatcher.onBackPressed()
+        binding.mediaClose.setContent {
+            KiwamiTheme {
+                DetailTopAction(R.drawable.ic_round_close_24, getString(R.string.close)) {
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
         }
-
-        val banner = binding.mediaBanner
         val viewPager = binding.mediaViewPager
         if (media.cameFromContinue || intent.getBooleanExtra("download", false) ||
             intent.getBooleanExtra("forceContinue", false) ||
@@ -383,111 +380,28 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 if (coverHandoffPending) {
                     loadCoverAfterTransition(coverUrl)
                 } else {
-                    binding.mediaCoverImage.loadImage(coverUrl)
+                    header.cover = coverUrl
                 }
-                val realBanner = customBanner ?: media.banner
-                if (!realBanner.isNullOrEmpty()) {
-                    showSharpBanner(realBanner)
-                } else {
-                    showStaticBanner()
-                    blurImage(banner, coverUrl)
-                }
+                header.banner = customBanner ?: media.banner
+                header.version++
             }
         }
         applyMediaImages?.invoke()
-        binding.mediaCoverImage.setOnLongClickListener {
-            showImageViewer(CustomMediaImages.Kind.COVER)
-            true
-        }
-
-        val gestureDetector = GestureDetector(this, object : GesturesListener() {
-            override fun onLongClick(event: MotionEvent) {
-                showImageViewer(CustomMediaImages.Kind.BANNER)
-                banner.performClick()
-            }
-        })
-        banner.setOnTouchListener { _, motionEvent -> gestureDetector.onTouchEvent(motionEvent);true }
-        if (PrefManager.getVal(PrefName.Incognito)) {
-            val mediaTitle = "    ${media.userPreferredName}"
-            binding.mediaTitle.text = mediaTitle
-            binding.incognito.visibility = View.VISIBLE
-        } else {
-            binding.mediaTitle.text = media.userPreferredName
-        }
-        binding.mediaTitle.setOnLongClickListener {
-            copyToClipboard(media.userPreferredName)
-            true
-        }
-        binding.mediaTitleCollapse.text = media.userPreferredName
-        binding.mediaTitleCollapse.setOnLongClickListener {
-            copyToClipboard(media.userPreferredName)
-            true
-        }
         MediaNameFetch.cacheMedia(
             media.id,
             media.userPreferredName,
             media.cover ?: "",
             "#222222"
         )
-        binding.mediaStatus.text = media.status ?: ""
         setUpLinkLight(media)
         runMediaBackgroundChecks(media)
 
-        fun fav(media: Media):  PopImageButton? {
-            return if (Anilist.userid != null) {
-                if (media.isFav) binding.mediaFav.setImageDrawable(
-                    AppCompatResources.getDrawable(
-                        this,
-                        R.drawable.ic_round_favorite_24
-                    )
-                )
-
-                PopImageButton(
-                    scope,
-                    binding.mediaFav,
-                    R.drawable.ic_round_favorite_24,
-                    R.drawable.ic_round_favorite_border_24,
-                    R.color.bg_opp,
-                    R.color.violet_400,
-                    media.isFav
-                ) {
-                    media.isFav = it
-                    Anilist.mutation.toggleFav(media.anime != null, media.id)
-                    Refresh.all()
-                }
-            } else {
-                binding.mediaFav.visibility = View.GONE
-                null
-            }
-        }
-        fun setupNotifyButton(media: Media): PopImageButton {
-            val subscribed =
-                nox.kiwami.notifications.subscription.SubscriptionHelper.getSubscriptions()
-                    .containsKey(media.id)
-            binding.mediaNotify.visibility = View.VISIBLE
-            if (subscribed) {
-                binding.mediaNotify.setImageDrawable(
-                    AppCompatResources.getDrawable(this, R.drawable.ic_round_notifications_active_24)
-                )
-                binding.mediaNotify.setColorFilter(getColor(R.color.violet_400))
-            }
-            return PopImageButton(
-                scope,
-                binding.mediaNotify,
-                R.drawable.ic_round_notifications_active_24,
-                R.drawable.ic_round_notifications_none_24,
-                R.color.bg_opp,
-                R.color.violet_400,
-                subscribed
-            ) { enabled ->
-                nox.kiwami.notifications.subscription.SubscriptionHelper
-                    .saveSubscription(media, enabled)
-                withContext(Dispatchers.Main) { onNotifyToggled(media, enabled) }
-            }
-        }
         var isFavSyncRunning = false
-        fun syncMediaFavStateIfNeeded(favButton: PopImageButton?) {
-            if (Anilist.userid == null || favButton == null || media.isFav || isFavSyncRunning) return
+        var savingFavorite = false
+        var savingSubscription = false
+        fun syncMediaFavStateIfNeeded() {
+            if (Anilist.userid == null || media.isFav || isFavSyncRunning || savingFavorite) return
+            val target = media
             isFavSyncRunning = true
             scope.launch {
                 try {
@@ -499,9 +413,9 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                     val isUserFav = withContext(Dispatchers.IO) {
                         Anilist.query.isUserFav(favType, media.id)
                     }
-                    if (isUserFav) {
+                    if (isUserFav && media === target && !savingFavorite) {
                         media.isFav = true
-                        if (!favButton.clicked) favButton.clicked()
+                        header.favorite = true
                     }
                 } finally {
                     isFavSyncRunning = false
@@ -515,16 +429,9 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 else -> false
             }
             if (!showCount) return userStatus
-            val secondary = getThemeColor(com.google.android.material.R.attr.colorSecondary)
-            val onBackground =
-                getThemeColor(com.google.android.material.R.attr.colorOnBackground)
             val total = (if (media.anime != null) media.anime!!.totalEpisodes
             else media.manga?.totalChapters)?.toString() ?: "~"
-            return SpannableStringBuilder().apply {
-                append(userStatus)
-                color(ColorUtils.setAlphaComponent(secondary, 140)) { append("  •  ") }
-                bold { color(onBackground) { append("${media.userProgress ?: 0} | $total") } }
-            }
+            return "$userStatus  \u2022  ${media.userProgress ?: 0} | $total"
         }
 
         fun progress() {
@@ -537,23 +444,22 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 if (media.userStatus != null) statusStrings[statuses.indexOf(media.userStatus).coerceAtLeast(0)] else statusStrings[0]
 
             if (media.userStatus != null) {
-                binding.mediaAddToList.text = statusLabel(userStatus)
+                header.list = statusLabel(userStatus).toString()
             } else {
-                binding.mediaAddToList.setText(R.string.add_list)
+                header.list = getString(R.string.add_list)
             }
-            binding.mediaAddToList.setOnClickListener {
+            header.onList = {
                 if (TrackerAccounts.canSaveProgress) {
                     if (supportFragmentManager.findFragmentByTag("dialog") == null)
                         MediaListDialogFragment().show(supportFragmentManager, "dialog")
                 } else snackString(getString(TrackerAccounts.notConnectedMessage))
             }
-            binding.mediaAddToList.setOnLongClickListener {
+            header.onReset = {
                 PrefManager.setCustomVal(
                     "${media.id}_progressDialog",
                     true,
                 )
                 snackString(getString(R.string.auto_update_reset))
-                true
             }
         }
         progress()
@@ -577,8 +483,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 media = it
 
                 if (media.format?.startsWith("LOCAL") == true) {
-                    binding.mediaMapping?.visibility = View.VISIBLE
-                    binding.mediaMapping?.setOnClickListener {
+                    header.onMap = {
                         val isAnime = media.anime != null
                         val isNovel = media.format == "LOCAL_NOVEL"
                         val folderName = media.folderName ?: media.name ?: media.nameRomaji
@@ -595,18 +500,51 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                     }
                 }
 
-                notifyButton = setupNotifyButton(it)
-
-                scope.launch {
-                    val favIcon = fav(it)
-                    syncMediaFavStateIfNeeded(favIcon)
-                    if (media.isFav != favIcon?.clicked) favIcon?.clicked()
+                this.media = media
+                header.mapping = media.format?.startsWith("LOCAL") == true
+                header.title = media.userPreferredName
+                header.status = media.status.orEmpty()
+                header.favorite = if (Anilist.userid != null) media.isFav else null
+                header.subscribed = nox.kiwami.notifications.subscription.SubscriptionHelper
+                    .getSubscriptions().containsKey(media.id)
+                header.onFavorite = {
+                    if (!savingFavorite && Anilist.userid != null) {
+                        savingFavorite = true
+                        val target = media
+                        target.isFav = !target.isFav
+                        header.favorite = target.isFav
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    Anilist.mutation.toggleFav(target.anime != null, target.id)
+                                    Refresh.all()
+                                }
+                            } finally {
+                                savingFavorite = false
+                            }
+                        }
+                    }
                 }
-
-
-                binding.mediaCover.setOnClickListener {
-                    openLinkInBrowser(media.shareLink)
+                header.onNotify = {
+                    if (!savingSubscription) {
+                        savingSubscription = true
+                        val target = media
+                        val enabled = header.subscribed != true
+                        header.subscribed = enabled
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    nox.kiwami.notifications.subscription.SubscriptionHelper.saveSubscription(target, enabled)
+                                }
+                                onNotifyToggled(target, enabled)
+                            } finally {
+                                savingSubscription = false
+                            }
+                        }
+                    }
                 }
+                syncMediaFavStateIfNeeded()
+                header.onCover = { openLinkInBrowser(media.shareLink) }
 
                 if (oldId == 0 && media.id != 0) {
                     if (media.format?.startsWith("LOCAL") == true) {
@@ -667,7 +605,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                     val sel = model.loadSelected(media, isDownload)
                     sel.window = selected
                     model.saveSelected(media.id, sel)
-                }
                 }
             }
         }
@@ -738,10 +675,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         super.onResume()
         if (!::binding.isInitialized) return
         if (::media.isInitialized) {
-            notifyButton?.setState(
-                nox.kiwami.notifications.subscription.SubscriptionHelper.getSubscriptions()
-                    .containsKey(media.id)
-            )
+            if (header.subscribed != null) header.subscribed =
+                nox.kiwami.notifications.subscription.SubscriptionHelper.getSubscriptions().containsKey(media.id)
         }
         syncExtensionPrefsUi()
         binding.root.requestLayout()
@@ -817,98 +752,10 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         }
     }
 
-    private var isCollapsed = false
+    private var isCollapsed by mutableStateOf(false)
     private var mMaxScrollSize = 0
 
-    private var bannerPan: ObjectAnimator? = null
     private var screenWidth: Float = 0f
-
-    private fun setupBannerFade() {
-        val bg = getThemeColor(android.R.attr.colorBackground)
-        val colors = intArrayOf(
-            ColorUtils.setAlphaComponent(bg, (255 * 0.1f).toInt()),
-            ColorUtils.setAlphaComponent(bg, (255 * 0.5f).toInt()),
-            bg
-        )
-        val stops = floatArrayOf(0f, 0.45f, 1f)
-        binding.mediaBannerFade.background = android.graphics.drawable.PaintDrawable().apply {
-            shape = android.graphics.drawable.shapes.RectShape()
-            shaderFactory = object : android.graphics.drawable.ShapeDrawable.ShaderFactory() {
-                override fun resize(width: Int, height: Int): android.graphics.Shader =
-                    android.graphics.LinearGradient(
-                        0f, 0f, 0f, height.toFloat(), colors, stops, android.graphics.Shader.TileMode.CLAMP
-                    )
-            }
-        }
-    }
-
-    private fun showStaticBanner() {
-        bannerPan?.cancel()
-        bannerPan = null
-        binding.mediaBanner.translationX = 0f
-        binding.mediaBanner.scaleType = ImageView.ScaleType.CENTER_CROP
-        binding.mediaBanner.updateLayoutParams<FrameLayout.LayoutParams> {
-            width = ViewGroup.LayoutParams.MATCH_PARENT
-        }
-    }
-
-    private fun layoutBannerPan(imageW: Int, imageH: Int) {
-        if (!::binding.isInitialized || imageW <= 0 || imageH <= 0) return
-        binding.mediaBannerHolder.doOnLayout { holder ->
-            val viewW = holder.width.toFloat()
-            val viewH = holder.height.toFloat()
-            if (viewW <= 0f || viewH <= 0f) return@doOnLayout
-            val scale = max(viewH / imageH, viewW / imageW)
-            val scaledW = (imageW * scale).toInt()
-            val banner = binding.mediaBanner
-            banner.scaleType = ImageView.ScaleType.CENTER_CROP
-            banner.updateLayoutParams<FrameLayout.LayoutParams> {
-                width = scaledW
-                height = viewH.toInt()
-                gravity = Gravity.START
-            }
-            bannerPan?.cancel()
-            bannerPan = null
-            banner.translationX = 0f
-            val range = (scaledW - viewW).coerceAtLeast(0f)
-            if (range < 1f) return@doOnLayout
-            if (!(PrefManager.getVal(PrefName.BannerAnimations) as Boolean)) {
-                banner.translationX = -range / 2f
-                return@doOnLayout
-            }
-            val speed = PrefManager.getVal(PrefName.AnimationSpeed) as Float
-            banner.translationX = -range / 2f
-            bannerPan = ObjectAnimator.ofFloat(banner, "translationX", 0f, -range).apply {
-                duration = (10000 + 15000 * speed).toLong()
-                interpolator = AccelerateDecelerateInterpolator()
-                repeatCount = ObjectAnimator.INFINITE
-                repeatMode = ObjectAnimator.REVERSE
-                start()
-                currentPlayTime =
-                    if (kotlin.random.Random.nextBoolean()) duration / 2 else duration + duration / 2
-                if (isCollapsed) pause()
-            }
-        }
-    }
-
-    private fun showSharpBanner(url: String) {
-        val source: Any = when {
-            url.startsWith("content://") -> url.toUri()
-            !url.startsWith("http") && File(url).exists() -> File(url)
-            else -> CustomMediaImages.overrideFor(url)
-                ?: nox.kiwami.media.images.PinnedImages.fileFor(url)
-                ?: url
-        }
-        showStaticBanner()
-        binding.mediaBanner.load(source) {
-            size(coil3.size.ViewSizeResolver(binding.mediaBannerHolder))
-            scale(coil3.size.Scale.FILL)
-            crossfade(400)
-            listener(onSuccess = { _, result ->
-                layoutBannerPan(result.image.width, result.image.height)
-            })
-        }
-    }
 
     override fun onOffsetChanged(appBar: AppBarLayout, i: Int) {
         if (!::binding.isInitialized) return
@@ -941,99 +788,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         val title = binding.mediaTitle
         title.alpha = labelP
         title.translationX = 48f * resources.displayMetrics.density * (1f - labelP)
-        val titleActive = labelP > 0.5f
-        if (title.isLongClickable != titleActive) {
-            title.isLongClickable = titleActive
-            title.isClickable = titleActive
-        }
-
-        val nowCollapsed = t >= 0.95f
-        if (nowCollapsed != isCollapsed) {
-            isCollapsed = nowCollapsed
-            if (nowCollapsed) bannerPan?.pause() else bannerPan?.resume()
-        }
-    }
-
-    class PopImageButton(
-        private val scope: CoroutineScope,
-        private val image: ImageView,
-        private val d1: Int,
-        private val d2: Int,
-        private val c1: Int,
-        private val c2: Int,
-        var clicked: Boolean,
-        needsInitialClick: Boolean = false,
-        callback: suspend (Boolean) -> (Unit)
-    ) {
-        private var disabled = false
-        private val context = image.context
-        private var pressable = true
-
-        fun setState(state: Boolean) {
-            if (clicked != state) {
-                clicked = state
-                scope.launch {
-                    clicked()
-                }
-            }
-        }
-
-        init {
-            enabled(true)
-            if (needsInitialClick) {
-                scope.launch {
-                    clicked()
-                }
-            }
-            image.setOnClickListener {
-                if (pressable && !disabled) {
-                    pressable = false
-                    clicked = !clicked
-                    scope.launch {
-                        launch(Dispatchers.IO) {
-                            callback.invoke(clicked)
-                        }
-                        clicked()
-                        pressable = true
-                    }
-                }
-            }
-        }
-
-        suspend fun clicked() {
-            ObjectAnimator.ofFloat(image, "scaleX", 1f, 0f).setDuration(69).start()
-            ObjectAnimator.ofFloat(image, "scaleY", 1f, 0f).setDuration(100).start()
-            delay(100.milliseconds)
-
-            if (clicked) {
-                ObjectAnimator.ofArgb(
-                    image,
-                    "ColorFilter",
-                    ContextCompat.getColor(context, c1),
-                    ContextCompat.getColor(context, c2)
-                ).setDuration(120).start()
-                image.setImageDrawable(AppCompatResources.getDrawable(context, d1))
-            } else image.setImageDrawable(AppCompatResources.getDrawable(context, d2))
-            ObjectAnimator.ofFloat(image, "scaleX", 0f, 1.25f).setDuration(120).start()
-            ObjectAnimator.ofFloat(image, "scaleY", 0f, 1.25f).setDuration(100).start()
-            delay(120.milliseconds)
-            ObjectAnimator.ofFloat(image, "scaleX", 1.25f, 1f).setDuration(100).start()
-            ObjectAnimator.ofFloat(image, "scaleY", 1.25f, 1f).setDuration(100).start()
-            delay(200.milliseconds)
-            if (clicked) {
-                ObjectAnimator.ofArgb(
-                    image,
-                    "ColorFilter",
-                    ContextCompat.getColor(context, c2),
-                    ContextCompat.getColor(context, c1)
-                ).setDuration(200).start()
-            }
-        }
-
-        fun enabled(enabled: Boolean) {
-            disabled = !enabled
-            image.alpha = if (disabled) 0.33f else 1f
-        }
+        titleVisible = labelP > 0f
+        isCollapsed = slideP >= 1f
     }
 
     override fun onProvideAssistContent(outContent: android.app.assist.AssistContent?) {
@@ -1043,8 +799,6 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
 
     override fun onDestroy() {
         super.onDestroy()
-        bannerPan?.cancel()
-        bannerPan = null
         Refresh.activity.remove(this.hashCode())
         if (isFinishing && ::media.isInitialized) {
             MediaDetailsViewModel.endDownloadSession(media.id)

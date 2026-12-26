@@ -21,7 +21,7 @@ class LinkBarView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
-    private data class Look(
+    internal data class Look(
         @StringRes val label: Int,
         val tint: Int,
         val breathMillis: Long = 0,
@@ -57,25 +57,6 @@ class LinkBarView @JvmOverloads constructor(
         look = sampleLook(sample)
         contentDescription = context.getString(look.label)
         breathe()
-    }
-
-    private fun lookFor(state: LinkUiState): Look {
-        val link = state.link
-        return when {
-            link == null && state.failure != null -> Look(R.string.link_status_failed, RED, FAILED_MILLIS, "!")
-            link == null -> Look(R.string.link_bar_unchecked_title, GREY, badge = "+")
-            link.state == LinkState.Skipped -> Look(R.string.link_bar_skipped_title, DIM)
-            link.state == LinkState.Mismatch || link.remoteId == null ->
-                Look(R.string.link_bar_mismatch_title, GREY, badge = "+")
-
-            link.state == LinkState.Doubtful -> Look(R.string.link_bar_doubtful, AMBER, DOUBTFUL_MILLIS, "?")
-            state.badge == SyncBadge.Failed -> Look(R.string.link_bar_sync_failed, RED, FAILED_MILLIS, "!")
-            !state.syncEnabled || !link.syncEnabled -> Look(R.string.link_bar_sync_off, DIM)
-            state.badge == SyncBadge.Waiting || state.badge == SyncBadge.Queued ->
-                Look(R.string.link_bar_sync_queued, BLUE, QUEUED_MILLIS)
-
-            else -> Look(R.string.link_bar_in_sync, GREEN, IN_SYNC_MILLIS)
-        }
     }
 
     private fun breathe() {
@@ -168,6 +149,25 @@ class LinkBarView @JvmOverloads constructor(
     }
 
     companion object {
+        internal fun lookFor(state: LinkUiState): Look {
+            val link = state.link
+            return when {
+                link == null && state.failure != null -> Look(R.string.link_status_failed, RED, FAILED_MILLIS, "!")
+                link == null -> Look(R.string.link_bar_unchecked_title, GREY, badge = "+")
+                link.state == LinkState.Skipped -> Look(R.string.link_bar_skipped_title, DIM)
+                link.state == LinkState.Mismatch || link.remoteId == null ->
+                    Look(R.string.link_bar_mismatch_title, GREY, badge = "+")
+
+                link.state == LinkState.Doubtful -> Look(R.string.link_bar_doubtful, AMBER, DOUBTFUL_MILLIS, "?")
+                state.badge == SyncBadge.Failed -> Look(R.string.link_bar_sync_failed, RED, FAILED_MILLIS, "!")
+                !state.syncEnabled || !link.syncEnabled -> Look(R.string.link_bar_sync_off, DIM)
+                state.badge == SyncBadge.Waiting || state.badge == SyncBadge.Queued ->
+                    Look(R.string.link_bar_sync_queued, BLUE, QUEUED_MILLIS)
+
+                else -> Look(R.string.link_bar_in_sync, GREEN, IN_SYNC_MILLIS)
+            }
+        }
+
         private const val IN_SYNC_MILLIS = 3000L
         private const val QUEUED_MILLIS = 1100L
         private const val DOUBTFUL_MILLIS = 2000L
