@@ -350,14 +350,30 @@ class MediaAdaptor(
 
     internal fun openCard(media: Media, cover: ImageView) {
         val thumbnail = if (PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) {
-            resizeBitmap(getBitmapFromImageView(cover), 100)
+            themeThumbnail(getBitmapFromImageView(cover))
         } else null
         openMedia(media, cover, thumbnail)
     }
 
+    private var themeSource = java.lang.ref.WeakReference<Bitmap>(null)
+    private var themeGeneration = 0
+    private var themePreview: Bitmap? = null
+
+    private fun themeThumbnail(image: Bitmap?): Bitmap? {
+        if (image == null || image.isRecycled) return null
+        if (themeSource.get() === image && themeGeneration == image.generationId) {
+            themePreview?.takeUnless { it.isRecycled }?.let { return it }
+        }
+        val result = resizeBitmap(image, 100)
+        themeSource = java.lang.ref.WeakReference(image)
+        themeGeneration = image.generationId
+        themePreview = result
+        return result
+    }
+
     internal fun openBitmapCard(media: Media, image: Bitmap?) {
         val thumbnail = if (PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) {
-            resizeBitmap(image, 100)
+            themeThumbnail(image)
         } else null
         openMedia(media, null, thumbnail)
     }
@@ -436,7 +452,7 @@ class MediaAdaptor(
             newWidth = (width * (maxDimension.toFloat() / height)).toInt()
         }
 
-        return Bitmap.createScaledBitmap(source, newWidth, newHeight, true)
+        return Bitmap.createScaledBitmap(source, newWidth.coerceAtLeast(1), newHeight.coerceAtLeast(1), true)
     }
 
 }
