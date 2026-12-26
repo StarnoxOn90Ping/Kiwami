@@ -1,18 +1,12 @@
 package nox.kiwami.media.anime
 
-import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
 import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.net.Uri
-import android.view.View
-import android.widget.ImageButton
-import android.widget.NumberPicker
 import androidx.core.content.ContextCompat.getString
 import androidx.core.content.ContextCompat.startActivity
 import nox.kiwami.R
-import nox.kiwami.currContext
-import nox.kiwami.databinding.DialogLayoutBinding
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.SourcePicker
@@ -27,7 +21,6 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.toast
-import nox.kiwami.util.customAlertDialog
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import kotlinx.coroutines.launch
@@ -46,8 +39,44 @@ class AnimeWatchAdapter(
             fragment.onScanlatorChange(it)
             fragment.onScanlatorsSelected()
         }
-        filter = ::showFilterDialog
-        reset = ::resetProgress
+        filter = { dialog = "options" }
+        reset = { dialog = "reset" }
+        local = media.format == "LOCAL"
+        styles = listOf(R.string.list, R.string.grid, R.string.compact)
+        style = { media.selected?.recyclerStyle ?: PrefManager.getVal<Int>(PrefName.AnimeDefaultView) }
+        reversed = { media.selected?.recyclerReversed ?: false }
+        applyLayout = fragment::onIconPressed
+        batch = { fragment.multiDownload(n = it) }
+        refreshAfterWeb = { fragment.loadEpisodes(source, true) }
+        resetAction = {
+            val prefix = "${media.id}_"
+            val regex = Regex("^${prefix}\\d+$")
+
+            PrefManager.getAllCustomValsForMedia(prefix)
+                .keys
+                .filter { it.matches(regex) }
+                .onEach { key -> PrefManager.removeCustomVal(key) }
+            snackString("Deleted the progress of all Episodes for ${media.nameRomaji}")
+        }
+        web = {
+            if (!WebViewUtil.supportsWebView(fragment.requireContext())) {
+                nox.kiwami.toast(R.string.webview_not_installed)
+            } else if (source in watchSources.names.indices) {
+                val parser = watchSources[source] as? DynamicAnimeParser
+                val http = parser?.extension?.sources?.firstOrNull() as? AnimeHttpSource
+                if (http != null) {
+                    val headers = runCatching { http.headers.toMultimap().mapValues { it.value.firstOrNull().orEmpty() } }
+                        .getOrDefault(emptyMap())
+                    fragment.startActivity(Intent(fragment.requireContext(), CookieCatcher::class.java)
+                        .putExtra("url", http.baseUrl).putExtra("headers", HashMap(headers)))
+                }
+            }
+        }
+        metadata = { value ->
+            PrefManager.setVal(PrefName.EpisodeMetadataSource, value)
+            if (value == 0) fragment.loadKitsuEpisodesAsync()
+            fragment.loadEpisodes(source, true)
+        }
         faq = { fragment.startActivity(Intent(fragment.requireContext(), FAQActivity::class.java)) }
         hiddenScanlators = media.selected?.scanlators?.toMutableList() ?: mutableListOf()
         if (!TrackerList.isActive() && media.format != "LOCAL") {
@@ -96,10 +125,10 @@ class AnimeWatchAdapter(
     private fun openPicker() {
         autoSelect = false
         val names = watchSources.names.filter { it != "Local" }
-        SourcePicker.show(fragment.requireContext(), names.map { label ->
+        picker(names.map { label ->
             val extension = (watchSources[watchSources.names.indexOf(label)] as? DynamicAnimeParser)?.extension
             SourcePicker.Item(label, SourcePicker.subtitle(extension?.lang, extension?.versionName, extension?.isNsfw == true))
-        }, name, "anime", { pick(watchSources.names.indexOf(names[it])) }, {})
+        }, "anime", { pick(watchSources.names.indexOf(names[it])) })
     }
 
     private fun pick(index: Int) {
@@ -116,180 +145,6 @@ class AnimeWatchAdapter(
             !PrefManager.getVal<Boolean>(PrefName.SearchSources)) return
         val next = (source + 1 until watchSources.names.size).firstOrNull { watchSources.names[it] != "Local" } ?: return
         fragment.activity?.window?.decorView?.post { if (fragment.isAdded && total == 0 && !busy && next > source) pick(next) }
-    }
-
-    private fun resetProgress() {
-        fragment.requireContext().customAlertDialog().apply {
-            setTitle(" Delete Progress for all episodes of ${media.nameRomaji}")
-            setMessage("This will delete all the locally stored progress for all episodes")
-            setPosButton(R.string.ok) {
-                val prefix = "${media.id}_"
-                val regex = Regex("^${prefix}\\d+$")
-
-                PrefManager.getAllCustomValsForMedia(prefix)
-                    .keys
-                    .filter { it.matches(regex) }
-                    .onEach { key -> PrefManager.removeCustomVal(key) }
-                snackString("Deleted the progress of all Episodes for ${media.nameRomaji}")
-            }
-            setNegButton(R.string.no)
-            show()
-        }
-    }
-
-    private fun showFilterDialog() {
-        val dialogBinding = DialogLayoutBinding.inflate(fragment.layoutInflater)
-        dialogBinding.apply {
-            var refresh = false
-            var run = false
-            var reversed = media.selected!!.recyclerReversed
-            var style =
-                media.selected!!.recyclerStyle ?: PrefManager.getVal(PrefName.AnimeDefaultView)
-
-            mediaSourceTop.rotation = if (reversed) -90f else 90f
-            sortText.text = if (reversed) "Down to Up" else "Up to Down"
-            mediaSourceTop.setOnClickListener {
-                reversed = !reversed
-                mediaSourceTop.rotation = if (reversed) -90f else 90f
-                sortText.text = if (reversed) "Down to Up" else "Up to Down"
-                run = true
-            }
-
-            var metadataApi = PrefManager.getVal<Int>(PrefName.EpisodeMetadataSource)
-            metadataApiText.text = if (metadataApi == 0) "Kitsu" else "AniZip"
-            metadataApiTop.setOnClickListener {
-                metadataApi = if (metadataApi == 0) 1 else 0
-                metadataApiText.text = if (metadataApi == 0) "Kitsu" else "AniZip"
-                PrefManager.setVal(PrefName.EpisodeMetadataSource, metadataApi)
-
-                if (metadataApi == 0) {
-                    fragment.loadKitsuEpisodesAsync()
-                }
-                refresh = true
-            }
-
-            var selected = when (style) {
-                0 -> mediaSourceList
-                1 -> mediaSourceGrid
-                2 -> mediaSourceCompact
-                else -> mediaSourceList
-            }
-            when (style) {
-                0 -> layoutText.setText(R.string.list)
-                1 -> layoutText.setText(R.string.grid)
-                2 -> layoutText.setText(R.string.compact)
-                else -> mediaSourceList
-            }
-            selected.alpha = 1f
-            fun selected(it: ImageButton) {
-                selected.alpha = 0.33f
-                selected = it
-                selected.alpha = 1f
-            }
-            mediaSourceList.setOnClickListener {
-                selected(it as ImageButton)
-                style = 0
-                layoutText.setText(R.string.list)
-                run = true
-            }
-            mediaSourceGrid.setOnClickListener {
-                selected(it as ImageButton)
-                style = 1
-                layoutText.setText(R.string.grid)
-                run = true
-            }
-            mediaSourceCompact.setOnClickListener {
-                selected(it as ImageButton)
-                style = 2
-                layoutText.setText(R.string.compact)
-                run = true
-            }
-            mediaWebviewContainer.setOnClickListener {
-                if (!WebViewUtil.supportsWebView(fragment.requireContext())) {
-                    toast(R.string.webview_not_installed)
-                }
-                if (watchSources.names.isNotEmpty() && source in 0 until watchSources.names.size) {
-                    val sourceAHH = watchSources[source] as? DynamicAnimeParser
-                    val sourceHttp =
-                        sourceAHH?.extension?.sources?.firstOrNull() as? AnimeHttpSource
-                    val url = sourceHttp?.baseUrl
-                    url?.let {
-                        refresh = true
-                        val headersMap = try {
-                            sourceHttp.headers.toMultimap()
-                                .mapValues { it.value.getOrNull(0) ?: "" }
-                        } catch (e: Exception) {
-                            emptyMap()
-                        }
-                        val intent =
-                            Intent(fragment.requireContext(), CookieCatcher::class.java)
-                                .putExtra("url", url)
-                                .putExtra("headers", headersMap as HashMap<String, String>)
-                        startActivity(fragment.requireContext(), intent, null)
-                    }
-                }
-            }
-
-            downloadNo.setText("0")
-            if (!DownloaderGate.isEnabled()) animeDownloadContainer.visibility = View.GONE
-            if (media.format == "LOCAL") {
-                animeDownloadContainer.visibility = View.GONE
-                mediaWebviewContainer.visibility = View.GONE
-            }
-            mediaDownloadTop.setOnClickListener {
-                fragment.requireContext().customAlertDialog().apply {
-                    setTitle("Multi Episode Downloader")
-                    setMessage("Enter the number of episodes to download")
-                    val input = NumberPicker(currContext())
-                    input.minValue = 1
-                    input.maxValue = 20
-                    input.value = 1
-                    setCustomView(input)
-                    setPosButton(R.string.ok) {
-                        downloadNo.setText("${input.value}")
-                    }
-                    setNegButton(R.string.cancel)
-                    show()
-                }
-            }
-
-            resetProgress.setOnClickListener {
-                fragment.requireContext().customAlertDialog().apply {
-                    setTitle(" Delete Progress for all episodes of ${media.nameRomaji}")
-                    setMessage("This will delete all the locally stored progress for all episodes")
-                    setPosButton(R.string.ok) {
-                        val prefix = "${media.id}_"
-                        val regex = Regex("^${prefix}\\d+$")
-
-                        PrefManager.getAllCustomValsForMedia(prefix)
-                            .keys
-                            .filter { it.matches(regex) }
-                            .onEach { key -> PrefManager.removeCustomVal(key) }
-                        snackString("Deleted the progress of all Episodes for ${media.nameRomaji}")
-                    }
-                    setNegButton(R.string.no)
-                    show()
-                }
-            }
-
-            resetProgressDef.text = getString(currContext()!!, R.string.clear_stored_episode)
-
-            fragment.requireContext().customAlertDialog().apply {
-                setTitle("Options")
-                setCustomView(dialogBinding.root)
-                setPosButton("OK") {
-                    if (run) fragment.onIconPressed(style, reversed)
-                    if (downloadNo.text.toString() != "0") {
-                        fragment.multiDownload(n = downloadNo.text.toString().toInt())
-                    }
-                    if (refresh) fragment.loadEpisodes(source, true)
-                }
-                setNegButton("Cancel") {
-                    if (refresh) fragment.loadEpisodes(source, true)
-                }
-                show()
-            }
-        }
     }
 
     fun handleEpisodes() {

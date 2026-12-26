@@ -1,18 +1,11 @@
 package nox.kiwami.media.manga
 
-import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
 import androidx.lifecycle.lifecycleScope
 import android.content.Intent
-import android.view.View
-import android.widget.EditText
-import android.widget.ImageButton
-import android.widget.TextView
 import androidx.core.content.ContextCompat.getString
 import androidx.core.content.ContextCompat.startActivity
 import nox.kiwami.R
-import nox.kiwami.currContext
-import nox.kiwami.databinding.DialogLayoutBinding
 import nox.kiwami.media.Media
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.SourcePicker
@@ -27,7 +20,6 @@ import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.toast
-import nox.kiwami.util.customAlertDialog
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import kotlinx.coroutines.launch
@@ -46,8 +38,34 @@ class MangaReadAdapter(
             fragment.onScanlatorChange(it)
             fragment.onScanlatorsSelected()
         }
-        filter = ::showFilterDialog
-        reset = ::resetProgress
+        filter = { dialog = "options" }
+        reset = { dialog = "reset" }
+        local = media.format == "LOCAL"
+        styles = listOf(R.string.list, R.string.compact)
+        style = { media.selected?.recyclerStyle ?: PrefManager.getVal<Int>(PrefName.MangaDefaultView) }
+        reversed = { media.selected?.recyclerReversed ?: false }
+        applyLayout = fragment::onIconPressed
+        batch = { fragment.multiDownload(n = it) }
+        refreshAfterWeb = { fragment.loadChapters(source, true) }
+        resetAction = {
+            clearCustomValsForMedia("${media.id}", "_Chapter")
+            clearCustomValsForMedia("${media.id}", "_Vol")
+            snackString("Deleted the progress of Chapters for ${media.nameRomaji}")
+        }
+        web = {
+            if (!WebViewUtil.supportsWebView(fragment.requireContext())) {
+                nox.kiwami.toast(R.string.webview_not_installed)
+            } else if (source in mangaReadSources.names.indices) {
+                val parser = mangaReadSources[source] as? DynamicMangaParser
+                val http = parser?.extension?.sources?.firstOrNull() as? HttpSource
+                if (http != null) {
+                    val headers = runCatching { http.headers.toMultimap().mapValues { it.value.firstOrNull().orEmpty() } }
+                        .getOrDefault(emptyMap())
+                    fragment.startActivity(Intent(fragment.requireContext(), CookieCatcher::class.java)
+                        .putExtra("url", http.baseUrl).putExtra("headers", HashMap(headers)))
+                }
+            }
+        }
         faq = { fragment.startActivity(Intent(fragment.requireContext(), FAQActivity::class.java)) }
         hiddenScanlators = media.selected?.scanlators?.toMutableList() ?: mutableListOf()
         if (!TrackerList.isActive() && media.format != "LOCAL") {
@@ -91,10 +109,10 @@ class MangaReadAdapter(
     private fun openPicker() {
         autoSelect = false
         val names = mangaReadSources.names.filter { it != "Local" }
-        SourcePicker.show(fragment.requireContext(), names.map { label ->
+        picker(names.map { label ->
             val extension = (mangaReadSources[mangaReadSources.names.indexOf(label)] as? DynamicMangaParser)?.extension
             SourcePicker.Item(label, SourcePicker.subtitle(extension?.lang, extension?.versionName, extension?.isNsfw == true))
-        }, name, "manga", { pick(mangaReadSources.names.indexOf(names[it])) }, {})
+        }, "manga", { pick(mangaReadSources.names.indexOf(names[it])) })
     }
 
     private fun pick(index: Int) {
@@ -111,153 +129,6 @@ class MangaReadAdapter(
             !PrefManager.getVal<Boolean>(PrefName.SearchSources)) return
         val next = (source + 1 until mangaReadSources.names.size).firstOrNull { mangaReadSources.names[it] != "Local" } ?: return
         fragment.activity?.window?.decorView?.post { if (fragment.isAdded && total == 0 && !busy && next > source) pick(next) }
-    }
-
-    private fun resetProgress() {
-        fragment.requireContext().customAlertDialog().apply {
-            setTitle(" Delete Progress for all chapters of ${media.nameRomaji}")
-            setMessage("This will delete all the locally stored progress for chapters")
-            setPosButton(R.string.ok) {
-                clearCustomValsForMedia("${media.id}", "_Chapter")
-                clearCustomValsForMedia("${media.id}", "_Vol")
-                snackString("Deleted the progress of Chapters for ${media.nameRomaji}")
-            }
-            setNegButton(R.string.no)
-            show()
-        }
-    }
-
-    private fun showFilterDialog() {
-        val dialogBinding = DialogLayoutBinding.inflate(fragment.layoutInflater)
-        var refresh = false
-        var run = false
-        var reversed = media.selected!!.recyclerReversed
-        var style =
-            media.selected!!.recyclerStyle ?: PrefManager.getVal(PrefName.MangaDefaultView)
-        dialogBinding.apply {
-            mediaSourceTop.rotation = if (reversed) -90f else 90f
-            sortText.text = if (reversed) "Down to Up" else "Up to Down"
-            mediaSourceTop.setOnClickListener {
-                reversed = !reversed
-                mediaSourceTop.rotation = if (reversed) -90f else 90f
-                sortText.text = if (reversed) "Down to Up" else "Up to Down"
-                run = true
-            }
-
-            mediaSourceGrid.visibility = View.GONE
-            var selected = when (style) {
-                0 -> mediaSourceList
-                1 -> mediaSourceCompact
-                else -> mediaSourceList
-            }
-            when (style) {
-                0 -> layoutText.setText(R.string.list)
-                1 -> layoutText.setText(R.string.compact)
-                else -> mediaSourceList
-            }
-            selected.alpha = 1f
-            fun selected(it: ImageButton) {
-                selected.alpha = 0.33f
-                selected = it
-                selected.alpha = 1f
-            }
-            mediaSourceList.setOnClickListener {
-                selected(it as ImageButton)
-                style = 0
-                layoutText.setText(R.string.list)
-                run = true
-            }
-            mediaSourceCompact.setOnClickListener {
-                selected(it as ImageButton)
-                style = 1
-                layoutText.setText(R.string.compact)
-                run = true
-            }
-            mediaWebviewContainer.setOnClickListener {
-                if (!WebViewUtil.supportsWebView(fragment.requireContext())) {
-                    toast(R.string.webview_not_installed)
-                }
-                if (mangaReadSources.names.isNotEmpty() && source in 0 until mangaReadSources.names.size) {
-                    val sourceAHH = mangaReadSources[source] as? DynamicMangaParser
-                    val sourceHttp = sourceAHH?.extension?.sources?.firstOrNull() as? HttpSource
-                    val url = sourceHttp?.baseUrl
-                    url?.let {
-                        refresh = true
-                        val headersMap = try {
-                            sourceHttp.headers.toMultimap()
-                                .mapValues { it.value.getOrNull(0) ?: "" }
-                        } catch (e: Exception) {
-                            emptyMap()
-                        }
-                        val intent =
-                            Intent(fragment.requireContext(), CookieCatcher::class.java)
-                                .putExtra("url", url)
-                                .putExtra("headers", headersMap as HashMap<String, String>)
-                        startActivity(fragment.requireContext(), intent, null)
-                    }
-                }
-            }
-
-            if (!DownloaderGate.isEnabled()) animeDownloadContainer.visibility = View.GONE
-            if (media.format == "LOCAL") {
-                animeDownloadContainer.visibility = View.GONE
-                mediaWebviewContainer.visibility = View.GONE
-            } else {
-                mediaDownloadTop.visibility = View.VISIBLE
-                mediaDownloadTop.setOnClickListener {
-                    fragment.requireContext().customAlertDialog().apply {
-                        setTitle("Multi Chapter Downloader")
-                    setMessage("Enter the number of chapters to download")
-                    val input = View.inflate(currContext(), R.layout.dialog_layout, null)
-                    val editText = input.findViewById<EditText>(R.id.downloadNo)
-                    setCustomView(input)
-                    setPosButton(R.string.ok) {
-                        val value = editText.text.toString().toIntOrNull()
-                        if (value != null && value > 0) {
-                            downloadNo.setText(value.toString(), TextView.BufferType.EDITABLE)
-                            fragment.multiDownload(value)
-                        } else {
-                            toast("Please enter a valid number")
-                        }
-                    }
-                    setNegButton(R.string.cancel)
-                    show()
-                }
-            }
-            }
-            resetProgress.setOnClickListener {
-                fragment.requireContext().customAlertDialog().apply {
-                    setTitle(" Delete Progress for all chapters of ${media.nameRomaji}")
-                    setMessage("This will delete all the locally stored progress for chapters")
-                    setPosButton(R.string.ok) {
-                        clearCustomValsForMedia("${media.id}", "_Chapter")
-                        clearCustomValsForMedia("${media.id}", "_Vol")
-
-                        snackString("Deleted the progress of Chapters for ${media.nameRomaji}")
-                    }
-                    setNegButton(R.string.no)
-                    show()
-                }
-            }
-            resetProgressDef.text = getString(currContext()!!, R.string.clear_stored_chapter)
-
-            fragment.requireContext().customAlertDialog().apply {
-                setTitle("Options")
-                setCustomView(root)
-                setPosButton("OK") {
-                    if (run) fragment.onIconPressed(style, reversed)
-                    val value = downloadNo.text.toString().toIntOrNull()
-                    if (value != null && value > 0) {
-                        fragment.multiDownload(value)
-                    }
-                    if (refresh) fragment.loadChapters(source, true)
-                }
-                setNegButton("Cancel") {
-                    if (refresh) fragment.loadChapters(source, true)
-                }
-                show()
-            }
-        }
     }
 
     private fun clearCustomValsForMedia(mediaId: String, suffix: String) {

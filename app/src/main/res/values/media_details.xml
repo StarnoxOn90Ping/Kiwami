@@ -23,4 +23,11 @@
     <string name="media_groups">Scanlators</string>
     <string name="media_dub">Dubbed</string>
     <string name="media_no_source">Source not found · FAQ</string>
+    <string name="media_clear_progress">Clear local progress</string>
+    <string name="media_clear_confirm">Delete all locally stored progress for this title?</string>
+    <string name="media_reverse">Reverse order</string>
+    <string name="media_metadata">Episode metadata</string>
+    <string name="media_download_count">Number to download</string>
+    <string name="media_browser">Open in WebView</string>
+    <string name="media_cover">Cover</string>
 </resources>

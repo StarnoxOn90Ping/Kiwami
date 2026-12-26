@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.launch
 import nox.kiwami.R
+import nox.kiwami.settings.saving.PrefManager
+import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.home.HomeImage
 import nox.kiwami.home.rememberHomeBitmap
@@ -41,6 +43,27 @@ internal class CatalogState {
 }
 
 open class CatalogHeader {
+    var dialog by mutableStateOf("")
+    var choices by mutableStateOf<List<SourcePicker.Item>>(emptyList())
+    var recents = ""
+    var onPickSource: (Int) -> Unit = {}
+    var styles = listOf<Int>()
+    var style: () -> Int = { 0 }
+    var reversed: () -> Boolean = { false }
+    var applyLayout: (Int, Boolean) -> Unit = { _, _ -> }
+    var batch: (Int) -> Unit = {}
+    var resetAction: () -> Unit = {}
+    var metadata: ((Int) -> Unit)? = null
+    var web: (() -> Unit)? = null
+    var local = false
+    var refreshAfterWeb: (() -> Unit)? = null
+    fun picker(items: List<SourcePicker.Item>, key: String, onPick: (Int) -> Unit) {
+        choices = items
+        recents = key
+        onPickSource = onPick
+        dialog = "picker"
+    }
+
     var busy by mutableStateOf(true)
     var name by mutableStateOf("")
     var status by mutableStateOf("")
@@ -74,7 +97,9 @@ open class CatalogHeader {
     fun clearChips() { pages = emptyList() }
     fun updateChips(limit: Int, names: Array<String>, arr: Array<Int>, selected: Int = 0) {
         this.limit = limit
-        pages = arr.indices.map { i -> names[i * limit] + " – " + names[minOf(names.lastIndex, (i + 1) * limit - 1)] }
+        pages = arr.indices.filter { it * limit in names.indices }.map { i ->
+            names[i * limit] + " \u2013 " + names[minOf(names.lastIndex, (i + 1) * limit - 1)]
+        }
         activePage = selected
     }
     fun updateManualProgress(show: Boolean) { manual = show }
@@ -116,6 +141,7 @@ internal fun DetailPage.mountCatalog(
                 else {
                     val revision = screen.revision
                     val controls = header()
+                    CatalogDialogs(controls)
                     val cols = columns().coerceAtLeast(1)
                     val size = count()
                     val compact by remember { derivedStateOf { grid.firstVisibleItemIndex > 0 } }
@@ -159,6 +185,104 @@ internal fun DetailPage.mountCatalog(
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CatalogDialogs(h: CatalogHeader) {
+    val colors = Kiwami.colors
+    when (h.dialog) {
+        "picker" -> {
+            val key = "kiwami_recent_sources_${h.recents}"
+            val recent = remember(key) { PrefManager.getCustomVal(key, "").split("\n").filter(String::isNotBlank) }
+            val ordered = remember(h.choices, h.name) {
+                val names = h.choices.map { it.name }
+                val priority = listOf(h.name) + recent.filter { it in names && it != h.name }.take(3)
+                h.choices.indices.sortedBy { i -> priority.indexOf(names[i]).takeIf { it >= 0 } ?: Int.MAX_VALUE }
+            }
+            var term by remember { mutableStateOf("") }
+            val feedback = LocalHapticFeedback.current
+            ModalBottomSheet(onDismissRequest = { h.dialog = "" }, containerColor = colors.surface) {
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    Text(stringResource(R.string.source) + "  " + ordered.size, fontFamily = cardBold,
+                        color = colors.onSurface, fontSize = 20.sp)
+                    if (ordered.size > 5) OutlinedTextField(term, { term = it }, Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.search)) }, singleLine = true)
+                    val rows = ordered.filter { h.choices[it].name.contains(term, true) || h.choices[it].subtitle.contains(term, true) }
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                        items(rows.size) { position ->
+                            val index = rows[position]
+                            val item = h.choices[index]
+                            Row(Modifier.fillMaxWidth().clickable {
+                                h.dialog = ""
+                                feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                PrefManager.setCustomVal(key, (listOf(item.name) + recent).distinct().take(5).joinToString("\n"))
+                                if (item.name != h.name) h.onPickSource(index)
+                            }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.name, color = if (item.name == h.name) colors.primary else colors.onSurface,
+                                        fontFamily = cardSemi)
+                                    if (item.subtitle.isNotBlank()) Text(item.subtitle, color = colors.onSurfaceVariant, fontSize = 12.sp)
+                                }
+                                if (item.name == h.name) Text("\u2713", color = colors.primary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        "reset" -> AlertDialog(onDismissRequest = { h.dialog = "" },
+            title = { Text(stringResource(R.string.media_clear_progress)) },
+            text = { Text(stringResource(R.string.media_clear_confirm)) },
+            confirmButton = { TextButton(onClick = { h.dialog = ""; h.resetAction() }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { h.dialog = "" }) { Text(stringResource(R.string.cancel)) } })
+        "options" -> {
+            var style by remember { mutableIntStateOf(h.style()) }
+            var reversed by remember { mutableStateOf(h.reversed()) }
+            var metadata by remember { mutableIntStateOf(PrefManager.getVal<Int>(PrefName.EpisodeMetadataSource)) }
+            var amount by remember { mutableStateOf("") }
+            var refresh by remember { mutableStateOf(false) }
+            fun close() {
+                h.dialog = ""
+                if (refresh) h.refreshAfterWeb?.invoke()
+            }
+            AlertDialog(onDismissRequest = { close() }, title = { Text(stringResource(R.string.filter)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            h.styles.forEachIndexed { i, label ->
+                                FilterChip(style == i, { style = i }, label = { Text(stringResource(label)) })
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.media_reverse), Modifier.weight(1f))
+                            Switch(reversed, { reversed = it })
+                        }
+                        if (h.metadata != null) TextButton(onClick = { metadata = if (metadata == 0) 1 else 0 }) {
+                            Text(stringResource(R.string.media_metadata) + "  " + if (metadata == 0) "Kitsu" else "AniZip")
+                        }
+                        if (!h.local && !TrackerList.isActive()) {
+                            if (DownloaderGate.isEnabled()) OutlinedTextField(amount, {
+                                if (it.isEmpty() || (it.toIntOrNull() ?: 0) in 1..(if (h.metadata != null) 20 else Int.MAX_VALUE)) amount = it
+                            }, label = { Text(stringResource(R.string.media_download_count)) },
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), singleLine = true)
+                            h.web?.let { action -> TextButton(onClick = { action(); refresh = true }) {
+                                Text(stringResource(R.string.media_browser))
+                            } }
+                        }
+                        TextButton(onClick = { h.dialog = "reset" }) { Text(stringResource(R.string.media_clear_progress)) }
+                    }
+                }, confirmButton = {
+                    TextButton(onClick = {
+                        if (style != h.style() || reversed != h.reversed()) h.applyLayout(style, reversed)
+                        if (metadata != PrefManager.getVal<Int>(PrefName.EpisodeMetadataSource)) h.metadata?.invoke(metadata)
+                        if (DownloaderGate.isEnabled()) amount.toIntOrNull()?.let { h.batch(it) }
+                        close()
+                    }) { Text(stringResource(R.string.ok)) }
+                }, dismissButton = { TextButton(onClick = { close() }) { Text(stringResource(R.string.cancel)) } })
         }
     }
 }
