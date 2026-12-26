@@ -162,40 +162,12 @@ class MangaFragment : Fragment() {
         })
         mangaPageAdapter.ready.observe(viewLifecycleOwner) { i ->
             if (i == true) {
-                model.getPopularNovel().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        mangaPageAdapter.updateNovel(MediaAdaptor(0, it, requireActivity()), it)
-                    }
-                }
-                model.getPopularManga().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        mangaPageAdapter.updateTrendingManga(
-                            MediaAdaptor(0, it, requireActivity()),
-                            it
-                        )
-                    }
-                }
-                model.getPopularManhwa().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        mangaPageAdapter.updateTrendingManhwa(
-                            MediaAdaptor(
-                                0,
-                                it,
-                                requireActivity()
-                            ), it
-                        )
-                    }
-                }
-                model.getTopRated().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        mangaPageAdapter.updateTopRated(MediaAdaptor(0, it, requireActivity()), it)
-                    }
-                }
-                model.getMostFav().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        mangaPageAdapter.updateMostFav(MediaAdaptor(0, it, requireActivity()), it)
-                    }
-                }
+                val shelves = DiscoveryShelves(viewLifecycleOwner, requireActivity())
+                shelves.observe(model.getPopularManga(), mangaPageAdapter::updateTrendingManga)
+                shelves.observe(model.getPopularManhwa(), mangaPageAdapter::updateTrendingManhwa)
+                shelves.observe(model.getPopularNovel(), mangaPageAdapter::updateNovel)
+                shelves.observe(model.getTopRated(), mangaPageAdapter::updateTopRated)
+                shelves.observe(model.getMostFav(), mangaPageAdapter::updateMostFav)
                 if (mangaPageAdapter.trendingViewPager != null) {
                     mangaPageAdapter.updateHeight()
                     model.getTrending().observe(viewLifecycleOwner) {

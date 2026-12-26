@@ -214,26 +214,11 @@ class AnimeFragment : Fragment() {
         })
         animePageAdapter.ready.observe(viewLifecycleOwner) { i ->
             if (i) {
-                model.getUpdated().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        animePageAdapter.updateRecent(MediaAdaptor(0, it, requireActivity()), it)
-                    }
-                }
-                model.getMovies().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        animePageAdapter.updateMovies(MediaAdaptor(0, it, requireActivity()), it)
-                    }
-                }
-                model.getTopRated().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        animePageAdapter.updateTopRated(MediaAdaptor(0, it, requireActivity()), it)
-                    }
-                }
-                model.getMostFav().observe(viewLifecycleOwner) {
-                    if (it != null) {
-                        animePageAdapter.updateMostFav(MediaAdaptor(0, it, requireActivity()), it)
-                    }
-                }
+                val shelves = DiscoveryShelves(viewLifecycleOwner, requireActivity())
+                shelves.observe(model.getUpdated(), animePageAdapter::updateRecent)
+                shelves.observe(model.getMovies(), animePageAdapter::updateMovies)
+                shelves.observe(model.getTopRated(), animePageAdapter::updateTopRated)
+                shelves.observe(model.getMostFav(), animePageAdapter::updateMostFav)
                 if (animePageAdapter.trendingViewPager != null) {
                     animePageAdapter.updateHeight()
                     model.getTrending().observe(viewLifecycleOwner) {
