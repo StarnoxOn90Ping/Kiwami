@@ -22,12 +22,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.doOnAttach
 import androidx.core.view.updateLayoutParams
 import androidx.documentfile.provider.DocumentFile
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
-import androidx.viewpager2.adapter.FragmentStateAdapter
+import nox.kiwami.home.MainFeedPage
+import nox.kiwami.home.MainFeed
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.connections.anilist.AnilistHomeViewModel
 import nox.kiwami.databinding.ActivityMainBinding
@@ -244,8 +243,6 @@ class MainActivity : AppCompatActivity() {
                 else -> PrefManager.getVal<Int>(PrefName.DefaultStartUpTab).coerceIn(0, 2)
             }
             offlineMode = !isOnline(this) || Anilist.anilistDisabledSignal
-            // The token used to be loaded only by loadMain() on a background thread, so the pager
-            // could build Home before it was set and fall back to the Login page. Read it right now.
             Anilist.getSavedToken()
             val navbar = nox.kiwami.home.WaveNavigation()
             navbar.initialize(selectedOption, offlineMode)
@@ -256,34 +253,16 @@ class MainActivity : AppCompatActivity() {
                 nox.kiwami.ui.theme.KiwamiTheme { MainNavigation(navbar, sideButtons) }
             }
             binding.mainProgressBar.visibility = View.GONE
-            val mainViewPager = binding.viewpager
-            mainViewPager.isUserInputEnabled = false
-            val pages = ViewPagerAdapter(supportFragmentManager, lifecycle, offlineMode)
-            mainViewPager.adapter = pages
-            mainViewPager.setPageTransformer(ZoomOutPageTransformer())
-            var visited = if (offlineMode) 0 else 1 shl selectedOption
-            val retainTabs = getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == false
+            binding.mainFeed.setContent { MainFeed(currentFeed.value, disconnectedFeed.value) }
             navbar.onTabSelected = { index ->
                 selectedOption = index
-                mainViewPager.setCurrentItem(index, false)
-                visited = visited or (1 shl index)
-                if (retainTabs && visited == 7 && mainViewPager.offscreenPageLimit < 2) {
-                    mainViewPager.post {
-                        if (!offlineMode && mainViewPager.adapter === pages && visited == 7) {
-                            mainViewPager.offscreenPageLimit = 2
-                        }
-                    }
-                }
+                displayFeed()
             }
-            mainViewPager.setCurrentItem(if (offlineMode) 0 else selectedOption, false)
+            feedsReady = true
+            displayFeed()
             OfflinePill(this, navbar, offlineMode) { disconnected ->
                 offlineMode = disconnected
-                if (disconnected) {
-                    visited = 0
-                    mainViewPager.offscreenPageLimit = androidx.viewpager2.widget.ViewPager2.OFFSCREEN_PAGE_LIMIT_DEFAULT
-                }
-                pages.setDisconnected(disconnected)
-                mainViewPager.setCurrentItem(if (disconnected) 0 else selectedOption, false)
+                displayFeed()
                 if (!disconnected) {
                     val home: AnilistHomeViewModel by viewModels()
                     lifecycleScope.launch(Dispatchers.IO) { home.loadMain(this@MainActivity) }
@@ -526,44 +505,54 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private class ViewPagerAdapter(
-        fragmentManager: FragmentManager,
-        lifecycle: Lifecycle,
-        private var offline: Boolean
-    ) : FragmentStateAdapter(fragmentManager, lifecycle) {
+    private val currentFeed = androidx.compose.runtime.mutableStateOf<MainFeedPage?>(null)
+    private val disconnectedFeed = androidx.compose.runtime.mutableStateOf(false)
+    private var feedsReady = false
+    private var pendingFeed = false
 
-        fun setDisconnected(value: Boolean) {
-            if (value == offline) return
-            offline = value
-            notifyDataSetChanged()
+    override fun onResumeFragments() {
+        super.onResumeFragments()
+        if (pendingFeed) displayFeed()
+    }
+
+    private fun displayFeed() {
+        if (!feedsReady) return
+        val manager = supportFragmentManager
+        if (manager.isDestroyed) return
+        pendingFeed = manager.isStateSaved
+        if (pendingFeed) return
+        val index = if (offlineMode) 1 else selectedOption
+        val login = index == 1 && Anilist.token.isNullOrEmpty() && !Anilist.getSavedToken() &&
+            !MalAuth.isLoggedIn && !PrefManager.getVal<Boolean>(PrefName.GuestMode)
+        val tag = when {
+            login -> "main-login"
+            offlineMode -> "main-offline"
+            else -> "main-feed-$index"
         }
-
-        override fun getItemCount(): Int = if (offline) 1 else 3
-
-        override fun getItemId(position: Int): Long =
-            if (offline) OFFLINE_ITEM_ID else position.toLong()
-
-        override fun containsItem(itemId: Long): Boolean =
-            if (offline) itemId == OFFLINE_ITEM_ID else itemId in 0L..2L
-
-        private fun homeOrLogin(): Fragment =
-            if (!Anilist.token.isNullOrEmpty() || Anilist.getSavedToken() || MalAuth.isLoggedIn ||
-                PrefManager.getVal<Boolean>(PrefName.GuestMode)
-            ) HomeFragment() else LoginFragment()
-
-        override fun createFragment(position: Int): Fragment {
-            if (offline) return homeOrLogin()
-            when (position) {
-                0 -> return AnimeFragment()
-                1 -> return homeOrLogin()
-                2 -> return MangaFragment()
+        val existing = manager.findFragmentByTag(tag)
+        val target = existing ?: when {
+            login -> LoginFragment()
+            index == 0 -> AnimeFragment()
+            index == 2 -> MangaFragment()
+            else -> HomeFragment()
+        }
+        val tx = manager.beginTransaction().setReorderingAllowed(true)
+        for (page in manager.fragments) {
+            if (page === target) continue
+            if (page.tag == "main-login") tx.remove(page)
+            else if (page is MainFeedPage) {
+                if (offlineMode || page.tag == "main-offline" || login) tx.remove(page)
+                else tx.setMaxLifecycle(page, Lifecycle.State.CREATED)
             }
-            return LoginFragment()
         }
-
-        private companion object {
-            const val OFFLINE_ITEM_ID = 1000L
+        if (existing == null) {
+            if (login) tx.add(R.id.loginHost, target, tag) else tx.add(target, tag)
         }
+        tx.setMaxLifecycle(target, Lifecycle.State.RESUMED)
+        tx.commitNow()
+        binding.loginHost.visibility = if (login) View.VISIBLE else View.GONE
+        disconnectedFeed.value = offlineMode
+        currentFeed.value = target as? MainFeedPage
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -573,10 +562,10 @@ class MainActivity : AppCompatActivity() {
             selectedOption = 1
             if (offlineMode) {
                 bottomBarOrNull?.initialize(1, true)
-                binding.viewpager.setCurrentItem(0, false)
+                displayFeed()
             } else {
                 bottomBarOrNull?.selectTabAt(1)
-                binding.viewpager.setCurrentItem(1, false)
+                if (currentFeed.value !is HomeFragment) displayFeed()
             }
         }
         if (Intent.ACTION_VIEW == intent.action) {
@@ -653,9 +642,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (::binding.isInitialized) {
-            binding.viewpager.adapter = null
-        }
         clearBottomBar()
     }
 }

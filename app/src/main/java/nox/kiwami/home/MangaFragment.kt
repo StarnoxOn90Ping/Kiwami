@@ -8,11 +8,10 @@ import nox.kiwami.connections.anilist.AnilistMangaViewModel
 
 class MangaFragment : DiscoveryFragment() {
     val model: AnilistMangaViewModel by activityViewModels()
-    override val screenId = R.id.discoveryManga
     override val loaded get() = model.loaded
 
     internal override fun state(): DiscoveryState {
-        val owner = viewLifecycleOwner
+        val owner = this
         if (model.notSet) {
             model.notSet = false
             model.aniMangaSearchResults = AniMangaSearchResults(

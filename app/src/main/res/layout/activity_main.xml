@@ -15,10 +15,16 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center" />
 
-    <androidx.viewpager2.widget.ViewPager2
-        android:id="@+id/viewpager"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/mainFeed"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/loginHost"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
     <include
         android:id="@+id/included_navbar"

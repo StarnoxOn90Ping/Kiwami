@@ -1,15 +1,8 @@
 package nox.kiwami.home
 
 import android.content.Intent
-import android.os.Bundle
 import android.os.SystemClock
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
@@ -38,7 +31,7 @@ import nox.kiwami.tryWithSuspend
 import nox.kiwami.ui.components.KiwamiConfirmDialog
 import nox.kiwami.ui.theme.KiwamiTheme
 
-class HomeFragment : Fragment() {
+class HomeFragment : MainFeedPage() {
     private var header: HomeHeaderState? = null
     private var lastStatsFetch = 0L
 
@@ -54,28 +47,17 @@ class HomeFragment : Fragment() {
         tryWithSuspend { AnilistGate.background { Anilist.query.refreshUserStats() } }
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        return ComposeView(requireContext()).apply {
-            id = R.id.homeScroll
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        }
-    }
-
-    override fun onDestroyView() {
+    override fun onDestroy() {
         header?.pill?.release()
         header = null
-        super.onDestroyView()
+        super.onDestroy()
         Refresh.activity.remove(this.hashCode())
     }
 
     val model: AnilistHomeViewModel by activityViewModels()
 
     private fun openList(anime: Boolean) {
-        viewLifecycleOwner.lifecycleScope.launch {
+        this@HomeFragment.lifecycleScope.launch {
             if (TrackerAccounts.anilistConnected && Anilist.userid == null) {
                 withContext(Dispatchers.IO) {
                     Anilist.userid = PrefManager.getNullableVal<String>(PrefName.AnilistUserId, null)
@@ -93,14 +75,14 @@ class HomeFragment : Fragment() {
         }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val scope = viewLifecycleOwner.lifecycleScope
+    override fun prepareFeed() {
+        val scope = this@HomeFragment.lifecycleScope
         val host = requireActivity()
-        val state = HomeHeaderState(host, viewLifecycleOwner, model, ::openList)
+        val state = HomeHeaderState(host, this@HomeFragment, model, ::openList)
         header = state
-        val feed = HomeFeedState(model, viewLifecycleOwner, host)
+        val feed = HomeFeedState(model, this@HomeFragment, host)
         val live = Refresh.activity.getOrPut(1) { MutableLiveData(true) }
-        (view as ComposeView).setContent {
+        render = {
             KiwamiTheme {
                 HomeFeed(state, feed, navBarHeight) {
                     state.refreshing = true
@@ -139,10 +121,10 @@ class HomeFragment : Fragment() {
             val count = withContext(Dispatchers.IO) { LinkDatabase.get().localList().count() }
             if (count > 0 && count != PrefManager.getVal<Int>(PrefName.LocalUploadHandled)) state.uploadCount = count
         }
-        model.getAnimeContinue().observe(viewLifecycleOwner) { CalendarRepository.warm() }
+        model.getAnimeContinue().observe(this@HomeFragment) { CalendarRepository.warm() }
         var running = false
 
-        live.observe(viewLifecycleOwner) { shouldRefresh ->
+        live.observe(this@HomeFragment) { shouldRefresh ->
             if (!running && shouldRefresh) {
                 running = true
                 scope.launch {
@@ -201,11 +183,11 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         if (!model.loaded) Refresh.activity[1]!!.postValue(true)
         if (model.loaded) {
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) { model.refreshIfDirty() }
+            this@HomeFragment.lifecycleScope.launch(Dispatchers.IO) { model.refreshIfDirty() }
         }
         header?.refresh(returning = true)
         if (Anilist.initialized) {
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) { fetchStats(force = false) }
+            this@HomeFragment.lifecycleScope.launch(Dispatchers.IO) { fetchStats(force = false) }
         }
         super.onResume()
     }

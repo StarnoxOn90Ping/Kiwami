@@ -1,11 +1,7 @@
 package nox.kiwami.home
 
 import android.content.Intent
-import android.view.View
 import androidx.compose.runtime.*
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
@@ -170,24 +166,17 @@ internal class DiscoveryState(
     }
 }
 
-abstract class DiscoveryFragment : Fragment() {
+abstract class DiscoveryFragment : MainFeedPage() {
     internal abstract fun state(): DiscoveryState
     protected abstract val loaded: Boolean
-    protected abstract val screenId: Int
 
-    override fun onCreateView(inflater: android.view.LayoutInflater, container: android.view.ViewGroup?,
-                              savedInstanceState: android.os.Bundle?) = ComposeView(requireContext()).apply {
-        id = screenId
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: android.os.Bundle?) {
+    override fun prepareFeed() {
         val feed = state()
         val refresh = Refresh.activity.getOrPut(hashCode()) { MutableLiveData(false) }
-        refresh.observe(viewLifecycleOwner) {
+        refresh.observe(this@DiscoveryFragment) {
             if (it) feed.refresh(false) { refresh.value = false }
         }
-        (view as ComposeView).setContent {
+        render = {
             KiwamiTheme { DiscoveryFeed(feed) }
         }
     }
@@ -197,8 +186,8 @@ abstract class DiscoveryFragment : Fragment() {
         if (!loaded) Refresh.activity[hashCode()]?.value = true
     }
 
-    override fun onDestroyView() {
+    override fun onDestroy() {
         Refresh.activity.remove(hashCode())
-        super.onDestroyView()
+        super.onDestroy()
     }
 }
