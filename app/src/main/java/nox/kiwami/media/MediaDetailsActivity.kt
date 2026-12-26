@@ -344,7 +344,12 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
 
         val banner = binding.mediaBanner
         val viewPager = binding.mediaViewPager
-        viewPager.offscreenPageLimit = 2
+        if (media.cameFromContinue || intent.getBooleanExtra("download", false) ||
+            intent.getBooleanExtra("forceContinue", false) ||
+            intent.hasExtra("FRAGMENT_TO_LOAD") || savedInstanceState != null
+        ) {
+            viewPager.offscreenPageLimit = 2
+        }
         viewPager.isUserInputEnabled = false
         viewPager.setPageTransformer(TabPageTransformer())
 
@@ -661,6 +666,9 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 newIndex: Int,
                 newTab: AnimatedBottomBar.Tab
             ) {
+                if (newIndex != 0 && viewPager.offscreenPageLimit < 1) {
+                    viewPager.offscreenPageLimit = 1
+                }
                 selected = newIndex
                 binding.commentInputLayout.isVisible = selected == 2 && CommentsAPI.commentsEnabled
                 viewPager.switchTabSmoothly(selected)
