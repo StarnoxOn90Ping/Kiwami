@@ -38,7 +38,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import nox.kiwami.R
 import nox.kiwami.home.pill.InfoPillController
-import nox.kiwami.home.pill.SleepyCatPainter
 import nox.kiwami.home.streak.CardFirePainter
 import nox.kiwami.home.streak.FirePainter
 import nox.kiwami.home.streak.StreakManager
@@ -228,13 +227,10 @@ private fun ButtonFire(style: FireStyle, frame: State<Long>, scrolling: Boolean,
 @Composable
 private fun Announcement(controller: InfoPillController, page: InfoPillController.Page, frame: State<Long>, running: Boolean) {
     val colors = Kiwami.colors
-    val density = LocalDensity.current.density
-    val cat = remember(density) { SleepyCatPainter(density) }
     val haptic = LocalHapticFeedback.current
     var forward by remember { mutableStateOf(true) }
     fun move(next: Boolean) {
         forward = next
-        cat.nudge()
         controller.move(next)
     }
     Box(Modifier.fillMaxWidth().padding(horizontal = 32.dp).padding(top = 16.dp)) {
@@ -281,10 +277,6 @@ private fun Announcement(controller: InfoPillController, page: InfoPillControlle
                 Box(Modifier.padding(start = 3.dp).size(width, 4.dp).background(
                     colors.onPrimary.copy(alpha = if (page.index == i) .85f else .35f), CircleShape))
             }
-        }
-        Canvas(Modifier.align(Alignment.TopEnd).offset(y = (-32).dp).size(56.dp, 32.dp)) {
-            if (running) frame.value
-            cat.draw(drawContext.canvas.nativeCanvas, size.height, running)
         }
     }
 }
