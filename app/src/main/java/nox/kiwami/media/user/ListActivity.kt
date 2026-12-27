@@ -36,7 +36,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 
-class ListActivity : AppCompatActivity() {
+open class ListActivity : AppCompatActivity() {
+    protected open fun installList(root: View) = setContentView(root)
+
     private lateinit var binding: ActivityListBinding
     private val scope = lifecycleScope
     private var selectedTabIdx = 0
@@ -60,7 +62,12 @@ class ListActivity : AppCompatActivity() {
         binding.listTabLayout.setTabTextColors(secondaryTextColor, primaryTextColor)
         binding.listTabLayout.setSelectedTabIndicatorColor(primaryTextColor)
         binding.listTabLayout.visibility = View.GONE
-        if (!PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) {
+        if (this is nox.kiwami.home.HomeLibraryActivity) {
+            nox.kiwami.initActivity(this)
+            binding.root.setBackgroundColor(primaryColor)
+            binding.root.fitsSystemWindows = false
+            binding.root.setPadding(0, 0, 0, navBarHeight)
+        } else if (!PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) {
             this.window.statusBarColor =
                 ContextCompat.getColor(this, R.color.nav_bg_inv)
             binding.root.fitsSystemWindows = true
@@ -73,7 +80,7 @@ class ListActivity : AppCompatActivity() {
                 topMargin = statusBarHeight
             }
         }
-        setContentView(binding.root)
+        installList(binding.root)
 
         val anime = intent.getBooleanExtra("anime", true)
         binding.listTitle.text = getString(
@@ -99,7 +106,7 @@ class ListActivity : AppCompatActivity() {
         (binding.listActionsRow as LinearLayout).gravity = Gravity.CENTER
 
         val density = resources.displayMetrics.density
-        val extraBottom = if (PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) navBarHeight else 0
+        val extraBottom = if (this !is nox.kiwami.home.HomeLibraryActivity && PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) navBarHeight else 0
         binding.listCategoryBar.apply {
             visibility = View.VISIBLE
             updateLayoutParams<ViewGroup.MarginLayoutParams> {

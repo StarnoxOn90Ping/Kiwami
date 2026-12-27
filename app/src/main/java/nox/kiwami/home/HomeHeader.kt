@@ -1,15 +1,8 @@
 package nox.kiwami.home
 
 import android.animation.ValueAnimator
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.*
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -22,15 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -44,7 +33,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import nox.kiwami.R
-import nox.kiwami.home.pill.InfoPillController
 import nox.kiwami.home.streak.CardFirePainter
 import nox.kiwami.home.streak.StreakManager
 import nox.kiwami.media.MediaAdaptor
@@ -74,7 +62,8 @@ internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Bo
     val colors = Kiwami.colors
     val style = remember(state.streak, visible) { FireStyle(state.streak) }
     val frame = remember { mutableLongStateOf(0L) }
-    val running = visible && !scrolling && ValueAnimator.areAnimatorsEnabled()
+    val running = visible && !scrolling && ValueAnimator.areAnimatorsEnabled() &&
+        androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     val page = state.pill.page
     val animate = running && (page != null || style.show && style.animated)
     LaunchedEffect(animate) {
@@ -109,12 +98,10 @@ internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Bo
                             val url = state.listImages.getOrNull(index) ?: if (index == 0)
                                 "https://bit.ly/31bsIHq" else "https://bit.ly/2ZGfcuG"
                             val image = rememberHomeBitmap(cards, url, width / 2, 60.dp)
-                            val art = remember { HomeArt() }
                             val shape = RoundedCornerShape(16.dp)
                             Box(Modifier.weight(1f).height(60.dp)) {
                                 Box(Modifier.fillMaxSize().clip(shape).background(colors.card)
-                                    .onGloballyPositioned { art.coordinates = it }
-                                    .clickable { state.openList(index == 0, art.capture(image.value)) }, contentAlignment = Alignment.Center) {
+                                    .clickable { state.openList(index == 0) }, contentAlignment = Alignment.Center) {
                                     HomeImage(image, Modifier.matchParentSize())
                                     Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(
                                         colors.surface, colors.surface.copy(alpha = .85f), colors.surface.copy(alpha = .24f)))))
@@ -251,63 +238,6 @@ private fun ButtonFire(style: FireStyle, frame: State<Long>, scrolling: Boolean,
 }
 
 @Composable
-private fun Announcement(controller: InfoPillController, page: InfoPillController.Page, frame: State<Long>, running: Boolean) {
-    val colors = Kiwami.colors
-    val haptic = LocalHapticFeedback.current
-    var forward by remember { mutableStateOf(true) }
-    fun move(next: Boolean) {
-        forward = next
-        controller.move(next)
-    }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 32.dp).padding(top = 16.dp)) {
-        val shape = RoundedCornerShape(9.dp)
-        Row(Modifier.fillMaxWidth().height(24.dp).clip(shape).background(colors.primary)
-            .drawBehind {
-                if (running) {
-                    val x = (frame.value % 5400L) / 1800f
-                    if (x < 1.5f) drawRect(Brush.horizontalGradient(
-                        listOf(Color.Transparent, colors.onPrimary.copy(alpha = .12f), Color.Transparent),
-                        (x - .5f) * size.width, x * size.width))
-                }
-            }.pointerInput(controller) {
-                var distance = 0f
-                detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
-                    if (kotlin.math.abs(distance) >= 18.dp.toPx()) move(distance < 0)
-                }) { change, dx -> change.consume(); distance += dx }
-            }.clickable { move(true) }.padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            page.action?.let { action ->
-                val calendar = action == InfoPillController.Action.CALENDAR
-                Icon(painterResource(if (calendar) R.drawable.ic_nav_calendar else R.drawable.ic_shuffle_24),
-                    stringResource(if (calendar) R.string.release_calendar else R.string.random_selection),
-                    Modifier.size(22.dp).clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        controller.runAction()
-                    }.padding(4.dp), tint = colors.onPrimary)
-            }
-            AnimatedContent(page, modifier = Modifier.weight(1f), contentKey = { it.index },
-                transitionSpec = {
-                    val direction = if (forward) 1 else -1
-                    (slideInVertically { it * direction } + fadeIn()) togetherWith
-                        (slideOutVertically { -it * direction } + fadeOut())
-                }, label = "Announcement") { current ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    Text(current.text, Modifier.weight(1f, fill = false), fontFamily = cardSemi,
-                        fontSize = 12.sp, maxLines = 1, color = colors.onPrimary, overflow = TextOverflow.Ellipsis)
-                    if (current.suffix.isNotEmpty()) Text(current.suffix, fontFamily = cardSemi,
-                        fontSize = 12.sp, maxLines = 1, color = colors.onPrimary)
-                }
-            }
-            if (page.count > 1) repeat(page.count) { i ->
-                val width by animateDpAsState(if (page.index == i) 10.dp else 4.dp, label = "Pill dot")
-                Box(Modifier.padding(start = 3.dp).size(width, 4.dp).background(
-                    colors.onPrimary.copy(alpha = if (page.index == i) .85f else .35f), CircleShape))
-            }
-        }
-    }
-}
-
-@Composable
 internal fun EmptyLogo() {
     var turns by remember { mutableIntStateOf(0) }
     val angle = animateFloatAsState(turns * 360f, tween(600), label = "Logo")
@@ -362,7 +292,6 @@ private fun CinematicContinue(
             val index = page % count
             val media = rows[index]
             val anime = media.anime != null
-            val art = remember { HomeArt() }
             val cover = media.cover?.takeIf { it.isNotBlank() }
             val image = rememberHomeBitmap(cards, cover ?: media.banner, width, height,
                 fallbackUrl = media.banner?.takeIf { cover != null && it != cover })
@@ -372,9 +301,9 @@ private fun CinematicContinue(
             }
             val trackingOnly = state.trackingOnly
             val open = {
-                cards.openBitmapCard(media.copy(cameFromContinue = false), image.value, fromHome = true, art = art.capture(image.value))
+                cards.openBitmapCard(media.copy(cameFromContinue = false), image.value, fromHome = true)
             }
-            Box(Modifier.fillMaxSize().clipToBounds().onGloballyPositioned { art.coordinates = it }
+            Box(Modifier.fillMaxSize().clipToBounds()
                 .combinedClickable(onClick = open,
                 onLongClick = { cards.editCard(media) })) {
                 HomeImage(image, Modifier.matchParentSize().graphicsLayer {
@@ -414,7 +343,7 @@ private fun CinematicContinue(
                         if (trackingOnly) open()
                         else if (index == 0 && state.entry != null) state.resumeMedia()
                         else cards.openBitmapCard(media.copy(cameFromContinue = true), image.value,
-                            fromHome = true, resume = true, art = art.capture(image.value))
+                            fromHome = true, resume = true)
                     }, contentAlignment = Alignment.Center) {
                     Icon(painterResource(if (trackingOnly) R.drawable.ic_round_info_24 else if (anime) R.drawable.ic_round_play_arrow_24 else R.drawable.ic_round_import_contacts_24),
                         action, tint = colors.onPrimary)

@@ -50,8 +50,8 @@ import nox.kiwami.navBarHeight
 import nox.kiwami.ui.theme.Kiwami
 
 class WaveNavigation {
+    internal var travelPx by mutableFloatStateOf(0f)
     internal var layer by mutableStateOf<HomeLayer?>(null)
-    internal var library: java.lang.ref.WeakReference<HomeLibraryActivity>? = null
     var current by mutableIntStateOf(1)
         private set
     var offline by mutableStateOf(false)
@@ -207,20 +207,27 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
         return width * (logical + 1.5f) / 5f
     }
 
-    fun draw(canvas: Canvas, w: Int, h: Int) {
+    fun drawRear(canvas: Canvas, w: Int, h: Int, expanded: Float) {
         if (width != w || height != h) resize(w, h)
-        val cx = slot(position)
-        val cy = (paddingTop + height) / 2f
         paint.style = Paint.Style.FILL
         paint.alpha = 255
         paint.shader = rearShade
         canvas.drawPath(back, paint)
         paint.shader = null
         paint.color = accent
-        val half = min(14f * density, width * 0.035f)
-        val mid = paddingTop / 2f
-        canvas.drawRoundRect(width / 2f - half, mid - 1.5f * density,
-            width / 2f + half, mid + 1.5f * density, density * 2f, density * 2f, paint)
+        val half = min(14f * density, width * 0.035f) * (1f + .8f * expanded)
+        val mid = paddingTop / 2f + 9.5f * density * expanded
+        val thickness = (1.5f + .5f * expanded) * density
+        canvas.drawRoundRect(width / 2f - half, mid - thickness,
+            width / 2f + half, mid + thickness, density * 2f, density * 2f, paint)
+    }
+
+    fun draw(canvas: Canvas, w: Int, h: Int) {
+        if (width != w || height != h) resize(w, h)
+        val cx = slot(position)
+        val cy = (paddingTop + height) / 2f
+        paint.style = Paint.Style.FILL
+        paint.alpha = 255
         paint.shader = frontShade
         canvas.drawPath(front, paint)
         paint.shader = null
@@ -334,70 +341,82 @@ internal fun MainNavigation(nav: WaveNavigation, buttons: HomeSideButtons) {
     }
     SideEffect { nav.height = with(density) { 89.dp.roundToPx() } }
     val elevation = animateFloatAsState(if (nav.atEnd) 0f else 4f, label = "Bar elevation")
-    Box(Modifier.fillMaxWidth().height(180.dp + inset).graphicsLayer {
-        translationY = (nav.layer?.progress ?: 0f) * size.height
-    }.background(fade).padding(bottom = inset)) {
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(89.dp)
-            .graphicsLayer { shadowElevation = elevation.value }
-            .pointerInput(offline, rtl) {
-                if (!offline) {
-                    var drag = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = {
-                            if (kotlin.math.abs(drag) > 30.dp.toPx()) {
-                                nav.selectTabAt(nav.current + if ((drag < 0f) != rtl) 1 else -1)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxWidth().height(180.dp + inset).graphicsLayer {
+            alpha = 1f - (nav.layer?.progress ?: 0f)
+        }.background(fade))
+        ComposeCanvas(Modifier.fillMaxWidth().height(89.dp).graphicsLayer {
+            val progress = nav.layer?.progress ?: 0f
+            translationY = -inset.toPx() - nav.travelPx * progress
+        }) {
+            painter.drawRear(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt(),
+                nav.layer?.progress ?: 0f)
+        }
+        Box(Modifier.fillMaxWidth().height(89.dp + inset).graphicsLayer {
+            translationY = (nav.layer?.progress ?: 0f) * size.height
+        }.padding(bottom = inset)) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(89.dp)
+                .graphicsLayer { shadowElevation = elevation.value }
+                .pointerInput(offline, rtl) {
+                    if (!offline) {
+                        var drag = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { drag = 0f },
+                            onDragEnd = {
+                                if (kotlin.math.abs(drag) > 30.dp.toPx()) {
+                                    nav.selectTabAt(nav.current + if ((drag < 0f) != rtl) 1 else -1)
+                                }
+                            }
+                        ) { change, dx -> change.consume(); drag += dx }
+                    }
+                }) {
+                ComposeCanvas(Modifier.matchParentSize()) {
+                    tick
+                    painter.glow = glow.value
+                    painter.progress = fraction.value
+                    painter.draw(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt())
+                }
+                Row(Modifier.fillMaxSize().padding(top = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = buttons::openCalendar),
+                        contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_nav_calendar), stringResource(R.string.release_calendar),
+                            Modifier.size(26.dp), tint = colors.onSurfaceVariant)
+                    }
+                    if (offline) {
+                        val online = nav.recovered
+                        val scale = remember { Animatable(1f) }
+                        LaunchedEffect(online) {
+                            if (online && motion) {
+                                scale.animateTo(1.07f, tween(180))
+                                scale.animateTo(1f, tween(240))
                             }
                         }
-                    ) { change, dx -> change.consume(); drag += dx }
-                }
-            }) {
-            ComposeCanvas(Modifier.matchParentSize()) {
-                tick
-                painter.glow = glow.value
-                painter.progress = fraction.value
-                painter.draw(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt())
-            }
-            Row(Modifier.fillMaxSize().padding(top = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = buttons::openCalendar),
-                    contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_nav_calendar), stringResource(R.string.release_calendar),
-                        Modifier.size(26.dp), tint = colors.onSurfaceVariant)
-                }
-                if (offline) {
-                    val online = nav.recovered
-                    val scale = remember { Animatable(1f) }
-                    LaunchedEffect(online) {
-                        if (online && motion) {
-                            scale.animateTo(1.07f, tween(180))
-                            scale.animateTo(1f, tween(240))
+                        Row(Modifier.weight(3f).fillMaxHeight().graphicsLayer {
+                            tick
+                            alpha = (painter.expanded * 2f - 1f).coerceIn(0f, 1f)
+                            scaleX = scale.value
+                            scaleY = scale.value
+                        }.semantics { liveRegion = LiveRegionMode.Polite }
+                            .clickable(enabled = nav.retryEnabled, onClickLabel = stringResource(R.string.wave_retry)) {
+                                nav.retry?.invoke()
+                            }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(if (online) R.drawable.ic_source_check_24 else R.drawable.ic_wifi_off_24),
+                                null, Modifier.size(20.dp), colors.primary)
+                            Text(stringResource(if (online) R.string.wave_online else R.string.offline_title),
+                                Modifier.padding(start = 8.dp), color = colors.primary, fontFamily = cardSemi,
+                                fontSize = 15.sp, maxLines = 1)
+                        }
+                    } else {
+                        listOf(R.string.anime, R.string.home, R.string.manga).forEachIndexed { index, id ->
+                            val label = stringResource(id)
+                            Box(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = label }
+                                .selectable(index == current, role = Role.Tab) { nav.selectTabAt(index) })
                         }
                     }
-                    Row(Modifier.weight(3f).fillMaxHeight().graphicsLayer {
-                        tick
-                        alpha = (painter.expanded * 2f - 1f).coerceIn(0f, 1f)
-                        scaleX = scale.value
-                        scaleY = scale.value
-                    }.semantics { liveRegion = LiveRegionMode.Polite }
-                        .clickable(enabled = nav.retryEnabled, onClickLabel = stringResource(R.string.wave_retry)) {
-                            nav.retry?.invoke()
-                        }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(if (online) R.drawable.ic_source_check_24 else R.drawable.ic_wifi_off_24),
-                            null, Modifier.size(20.dp), colors.primary)
-                        Text(stringResource(if (online) R.string.wave_online else R.string.offline_title),
-                            Modifier.padding(start = 8.dp), color = colors.primary, fontFamily = cardSemi,
-                            fontSize = 15.sp, maxLines = 1)
+                    Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = buttons::onDownloadsClick),
+                        contentAlignment = Alignment.Center) {
+                        DownloadArrow(buttons, motion)
                     }
-                } else {
-                    listOf(R.string.anime, R.string.home, R.string.manga).forEachIndexed { index, id ->
-                        val label = stringResource(id)
-                        Box(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = label }
-                            .selectable(index == current, role = Role.Tab) { nav.selectTabAt(index) })
-                    }
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = buttons::onDownloadsClick),
-                    contentAlignment = Alignment.Center) {
-                    DownloadArrow(buttons, motion)
                 }
             }
         }

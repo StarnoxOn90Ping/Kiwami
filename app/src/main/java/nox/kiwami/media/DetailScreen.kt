@@ -59,7 +59,8 @@ internal fun DetailScreen(
     val rail = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val density = LocalDensity.current
     val ime = WindowInsets.ime.getBottom(density) > 0
-    val status = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val layer = nox.kiwami.home.LocalHomeLayer.current
+    val status = if (layer != null) 0.dp else with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     val coverTop = (status + 58.dp) * 1.5f
     val bar = status + 64.dp
     val colors = Kiwami.colors
@@ -138,7 +139,10 @@ internal fun DetailScreen(
                     Box(Modifier.size(32.dp)) { DetailTopAction(R.drawable.ic_round_close_24, stringResource(R.string.close), onClose) }
                 }
             }
-            if (!rail && !ime) Box(Modifier.height(64.dp).fillMaxWidth().background(colors.surface)) {
+            if (!rail && !ime) Box(Modifier.height(64.dp).fillMaxWidth().graphicsLayer {
+                val p = layer?.progress ?: 1f
+                translationY = size.height * (1f - p * p)
+            }.background(colors.surface)) {
                 DetailsTabs(anime, format, comments, selected, select)
             }
         }

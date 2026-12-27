@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import nox.kiwami.ui.components.KiwamiMotion
@@ -249,7 +248,6 @@ private fun Shelf(shelf: HomeShelf, feed: HomeFeedState, pulse: State<Float>?) {
 
 @Composable
 internal fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>?, fromHome: Boolean = false) {
-    val art = remember(entry) { HomeArt() }
     val info = remember(entry) { cards.cardInfo(entry.media) }
     val image = rememberHomeBitmap(cards, entry.media.cover, 102.dp, 154.dp)
     var lastClick by remember(entry.key) { mutableLongStateOf(-1000L) }
@@ -266,12 +264,12 @@ internal fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>
             val now = SystemClock.elapsedRealtime()
             if (now - lastClick >= 1000L) {
                 lastClick = now
-                cards.openBitmapCard(entry.media, image.value, fromHome, art = art.capture(image.value))
+                cards.openBitmapCard(entry.media, image.value, fromHome)
             }
         },
         onLongClick = { cards.editCard(entry.media) }
     ), pulse, home = fromHome) { frame ->
-        HomeImage(image, if (fromHome) frame.onGloballyPositioned { art.coordinates = it } else frame)
+        HomeImage(image, frame)
     }
 }
 
