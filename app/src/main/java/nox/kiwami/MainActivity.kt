@@ -253,7 +253,9 @@ class MainActivity : AppCompatActivity() {
                 nox.kiwami.ui.theme.KiwamiTheme { MainNavigation(navbar, sideButtons) }
             }
             binding.mainProgressBar.visibility = View.GONE
-            binding.mainFeed.setContent { MainFeed(currentFeed.value, disconnectedFeed.value) }
+            binding.mainFeed.setContent {
+                nox.kiwami.home.HomeBackdrop(navbar) { MainFeed(currentFeed.value, disconnectedFeed.value) }
+            }
             navbar.onTabSelected = { index ->
                 selectedOption = index
                 displayFeed()

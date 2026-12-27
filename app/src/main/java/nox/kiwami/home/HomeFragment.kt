@@ -55,7 +55,7 @@ class HomeFragment : MainFeedPage() {
 
     val model: AnilistHomeViewModel by activityViewModels()
 
-    private fun openList(anime: Boolean) {
+    private fun openList(anime: Boolean, art: LayerArt?) {
         this@HomeFragment.lifecycleScope.launch {
             if (TrackerAccounts.anilistConnected && Anilist.userid == null) {
                 withContext(Dispatchers.IO) {
@@ -68,7 +68,7 @@ class HomeFragment : MainFeedPage() {
             openHomeLayer(host, Intent(host, ListActivity::class.java)
                 .putExtra("anime", anime)
                 .putExtra("userId", Anilist.userid ?: 0)
-                .putExtra("username", Anilist.username))
+                .putExtra("username", Anilist.username), art)
         }
     }
 

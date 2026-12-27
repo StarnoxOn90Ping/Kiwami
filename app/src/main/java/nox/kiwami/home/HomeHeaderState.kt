@@ -37,7 +37,7 @@ internal class HomeHeaderState(
     private val activity: FragmentActivity,
     private val owner: LifecycleOwner,
     private val model: AnilistHomeViewModel,
-    val openList: (Boolean) -> Unit
+    val openList: (Boolean, LayerArt?) -> Unit
 ) {
     val pill = InfoPillController(activity, owner, model)
     private val lines = StreakLines(activity)

@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,16 +63,16 @@ internal fun CardImage(view: ImageView, modifier: Modifier) {
 }
 
 @Composable
-internal fun Rating(info: CardInfo, hero: Boolean = false) {
-    val shape = RoundedCornerShape(if (hero) 16.dp else 9.dp)
+internal fun Rating(info: CardInfo, hero: Boolean = false, home: Boolean = false) {
+    val shape = RoundedCornerShape(if (hero) 16.dp else if (home) 10.dp else 9.dp)
     val colors = Kiwami.colors
     val ink = colorResource(android.R.color.white)
     val shade = colorResource(android.R.color.black)
     val edge = if (info.personal) colors.tertiary else ink.copy(alpha = if (hero) .25f else .12f)
     Row(
         Modifier.background(shade.copy(alpha = if (hero) .4f else .6f), shape)
-            .border(1.dp, edge, shape)
-            .padding(horizontal = if (hero) 10.dp else 5.dp, vertical = if (hero) 3.dp else 1.dp),
+            .then(if (home && !info.personal) Modifier else Modifier.border(1.dp, edge, shape))
+            .padding(horizontal = if (hero) 10.dp else if (home) 6.dp else 5.dp, vertical = if (hero) 3.dp else if (home) 2.dp else 1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(info.score, color = ink, fontFamily = cardSemi, fontSize = if (hero) 13.sp else 11.sp)
@@ -87,6 +86,7 @@ internal fun Rating(info: CardInfo, hero: Boolean = false) {
 private fun Poster(
     info: CardInfo,
     large: Boolean,
+    home: Boolean,
     pulse: State<Float>?,
     image: @Composable (Modifier) -> Unit
 ) {
@@ -95,7 +95,7 @@ private fun Poster(
         val frame = Modifier.matchParentSize().shadow(4.dp, shape).background(Kiwami.colors.card)
         image(frame)
         if (!info.loading) {
-            if (info.score.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { Rating(info) }
+            if (info.score.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { Rating(info, home = home) }
             if (info.ongoing) {
                 val corner = when (info.dotPosition) {
                     1 -> Alignment.TopEnd
@@ -127,11 +127,11 @@ internal fun CompactCard(
     info: CardInfo,
     modifier: Modifier,
     pulse: State<Float>?,
-    homeBadge: Boolean = false,
+    home: Boolean = false,
     image: @Composable (Modifier) -> Unit
 ) {
     Column(modifier.padding(top = 6.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Poster(info, false, pulse, image)
+        Poster(info, false, home, pulse, image)
         Spacer(Modifier.height(6.dp))
         Column(Modifier.width(108.dp)) {
             if (info.loading) {
@@ -150,10 +150,7 @@ internal fun CompactCard(
                 Text(info.title, style = Kiwami.typography.body.copy(platformStyle = PlatformTextStyle(includeFontPadding = true)), color = ink, maxLines = 2, fontSize = with(LocalDensity.current) { 14.dp.toSp() },
                     lineHeight = with(LocalDensity.current) { 17.dp.toSp() },
                     overflow = TextOverflow.Ellipsis)
-                if (info.showProgress) {
-                    if (homeBadge && info.progress.watched != null) HomeProgress(info.progress)
-                    else CardProgress(info.progress, info.style)
-                }
+                if (info.showProgress) CardProgress(info.progress, info.style)
             }
         }
     }
@@ -190,7 +187,7 @@ internal fun LargeCard(
             Box(Modifier.fillMaxWidth().height(153.dp).background(Brush.verticalGradient(listOf(top, base))))
         }
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Bottom) {
-            Poster(info, true, null, poster)
+            Poster(info, true, false, null, poster)
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 if (info.loading) {
                     KiwamiSkeleton(null, Modifier.fillMaxWidth().height(14.dp))
@@ -211,21 +208,5 @@ internal fun NovelCard(title: String, cover: ImageView, expanded: Boolean, modif
         Spacer(Modifier.height(6.dp))
         Text(title, if (expanded) Modifier else Modifier.basicMarquee(),
             style = Kiwami.typography.body, color = Kiwami.colors.onSurface, fontSize = 14.sp, maxLines = if (expanded) Int.MAX_VALUE else 1)
-    }
-}
-
-@Composable
-private fun HomeProgress(progress: EpisodeNumbers) {
-    val colors = Kiwami.colors
-    val label = if (progress.isManga) R.string.numbers_chapter else R.string.numbers_episode
-    Row(Modifier.padding(top = 4.dp).background(colors.primary.copy(alpha = .14f), RoundedCornerShape(7.dp))
-        .padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(if (progress.isManga) R.drawable.ic_round_import_contacts_24
-            else R.drawable.ic_round_movie_filter_24), null, Modifier.size(13.dp), tint = colors.primary)
-        Text(stringResource(label, progress.watched.toString()), Modifier.padding(start = 4.dp),
-            color = colors.primary, fontSize = 10.sp, fontFamily = cardSemi, maxLines = 1)
-        (progress.total ?: progress.aired)?.let {
-            Text(" / $it", color = colors.onSurface, fontSize = 10.sp, fontFamily = cardSemi, maxLines = 1)
-        }
     }
 }

@@ -68,9 +68,10 @@ internal fun rememberHomeBitmap(
 }
 
 @Composable
-internal fun HomeImage(image: State<Bitmap?>, modifier: Modifier, label: String? = null) {
+internal fun HomeImage(image: State<Bitmap?>, modifier: Modifier, label: String? = null,
+    alignment: androidx.compose.ui.Alignment = androidx.compose.ui.Alignment.Center) {
     Box(modifier) {
         val bitmap = image.value ?: return@Box
-        Image(remember(bitmap) { bitmap.asImageBitmap() }, label, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Image(remember(bitmap) { bitmap.asImageBitmap() }, label, Modifier.matchParentSize(), alignment = alignment, contentScale = ContentScale.Crop)
     }
 }

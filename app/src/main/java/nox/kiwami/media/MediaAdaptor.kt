@@ -371,14 +371,15 @@ class MediaAdaptor(
         return result
     }
 
-    internal fun openBitmapCard(media: Media, image: Bitmap?, fromHome: Boolean = false, resume: Boolean = false) {
+    internal fun openBitmapCard(media: Media, image: Bitmap?, fromHome: Boolean = false,
+        resume: Boolean = false, art: nox.kiwami.home.LayerArt? = null) {
         val thumbnail = if (PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) {
             themeThumbnail(image)
         } else null
         if (fromHome && media.id >= 0) {
             val intent = Intent(activity, MediaDetailsActivity::class.java)
                 .putExtra("media", media as Serializable).putExtra("forceContinue", resume)
-            nox.kiwami.home.openHomeLayer(activity, intent) { MediaSingleton.bitmap = thumbnail }
+            nox.kiwami.home.openHomeLayer(activity, intent, art) { MediaSingleton.bitmap = thumbnail }
         } else openMedia(media, null, thumbnail)
     }
 

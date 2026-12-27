@@ -1,6 +1,6 @@
 package nox.kiwami.media
 
-import nox.kiwami.home.setHomeContent
+import nox.kiwami.home.HomePanel
 import nox.kiwami.util.renderTrace
 import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.connections.tracking.TrackerAccounts
@@ -49,7 +49,7 @@ import androidx.compose.ui.platform.ComposeView
 import nox.kiwami.ui.theme.KiwamiTheme
 
 
-class MediaDetailsActivity : AppCompatActivity() {
+open class MediaDetailsActivity : AppCompatActivity() {
     lateinit var launcher: LauncherWrapper
     private val pages = androidx.compose.runtime.mutableStateMapOf<Int, DetailPage>()
     private lateinit var root: ComposeView
@@ -206,7 +206,8 @@ class MediaDetailsActivity : AppCompatActivity() {
         MediaSingleton.bitmap = null
 
         root = ComposeView(this)
-        setHomeContent(root)
+        if (this is nox.kiwami.home.HomeDetailsActivity) window.setBackgroundDrawableResource(android.R.color.transparent)
+        setContentView(root)
         val cards = MediaAdaptor(0, null, this)
         header.title = media.userPreferredName
         header.status = media.status.orEmpty()
@@ -420,28 +421,30 @@ class MediaDetailsActivity : AppCompatActivity() {
         activatePage(selected, preload)
         root.setContent {
             KiwamiTheme {
-                DetailScreen(header, cards, coverHandoff, anime, media.format, selected, showComments,
-                    pages, incognito, animate, speed,
-                    onHome = {
-                        startActivity(Intent(this@MediaDetailsActivity, MainActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                            putExtra("goToHome", true)
-                        })
-                        finish()
-                    },
-                    onClose = { onBackPressedDispatcher.onBackPressed() },
-                    copy = { copyToClipboard(media.userPreferredName) },
-                    cover = { showImageViewer(CustomMediaImages.Kind.COVER) },
-                    banner = { showImageViewer(CustomMediaImages.Kind.BANNER) },
-                    select = { index ->
-                        if (index != selected && !supportFragmentManager.isStateSaved) {
-                            activatePage(index)
-                            val sel = model.loadSelected(media, isDownload)
-                            sel.window = selected
-                            model.saveSelected(media.id, sel)
-                        }
-                    },
-                    onTop = { top -> if (model.scrolledToTop.value != top) model.scrolledToTop.value = top })
+                HomePanel {
+                    DetailScreen(header, cards, coverHandoff, anime, media.format, selected, showComments,
+                        pages, incognito, animate, speed,
+                        onHome = {
+                            startActivity(Intent(this@MediaDetailsActivity, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                putExtra("goToHome", true)
+                            })
+                            finish()
+                        },
+                        onClose = { onBackPressedDispatcher.onBackPressed() },
+                        copy = { copyToClipboard(media.userPreferredName) },
+                        cover = { showImageViewer(CustomMediaImages.Kind.COVER) },
+                        banner = { showImageViewer(CustomMediaImages.Kind.BANNER) },
+                        select = { index ->
+                            if (index != selected && !supportFragmentManager.isStateSaved) {
+                                activatePage(index)
+                                val sel = model.loadSelected(media, isDownload)
+                                sel.window = selected
+                                model.saveSelected(media.id, sel)
+                            }
+                        },
+                        onTop = { top -> if (model.scrolledToTop.value != top) model.scrolledToTop.value = top })
+                }
             }
         }
 
