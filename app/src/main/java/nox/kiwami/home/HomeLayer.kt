@@ -5,7 +5,7 @@ import android.app.ActivityOptions
 import android.content.Intent
 import android.view.View
 import android.widget.FrameLayout
-import androidx.activity.compose.BackHandler
+import androidx.activity.OnBackPressedCallback
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -35,7 +35,7 @@ import nox.kiwami.ui.theme.KiwamiTheme
 
 private const val FROM_HOME = "nox.kiwami.home.layer"
 
-internal class HomeLayer(val launch: () -> Unit) {
+internal class HomeLayer(val host: FragmentActivity, val launch: () -> Unit) {
     var launched = false
 }
 
@@ -49,7 +49,7 @@ internal fun openHomeLayer(host: FragmentActivity, intent: Intent, prepare: () -
         host.startActivity(intent)
         return
     }
-    nav.layer = HomeLayer {
+    nav.layer = HomeLayer(host) {
         if (!host.isFinishing && host.lifecycle.currentState == Lifecycle.State.RESUMED) {
             prepare()
             host.startActivity(intent, ActivityOptions.makeCustomAnimation(host,
@@ -70,7 +70,15 @@ internal fun HomeNavigationLayer(
     Box(if (request == null) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter) {
         if (request != null) {
-            BackHandler { nav.layer = null }
+            DisposableEffect(request) {
+                val callback = object : OnBackPressedCallback(true) {
+                    override fun handleOnBackPressed() {
+                        nav.layer = null
+                    }
+                }
+                request.host.onBackPressedDispatcher.addCallback(request.host, callback)
+                onDispose { callback.remove() }
+            }
             val colors = Kiwami.colors
             val distance = with(LocalDensity.current) { (68.dp + inset).toPx() }
             Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) {}
