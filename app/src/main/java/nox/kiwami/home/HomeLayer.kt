@@ -164,10 +164,22 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                         if (layer.destination.getBooleanExtra("anime", true)) R.string.anime_list else R.string.manga_list)
                     androidx.compose.foundation.text.BasicText(title, Modifier.padding(20.dp),
                         style = androidx.compose.ui.text.TextStyle(color = Kiwami.colors.onSurface))
-                    if (media != null) Box(Modifier.align(Alignment.BottomCenter)) {
-                        nox.kiwami.media.DetailsTabs(media.anime != null, media.format,
-                            nox.kiwami.settings.saving.PrefManager.getVal<Int>(
-                                nox.kiwami.settings.saving.PrefName.CommentsEnabled) != 2, 0) {}
+                    if (media != null) {
+                        val rail = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+                            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                        val bounds = if (rail) Modifier.align(Alignment.CenterEnd).width(92.dp).fillMaxHeight()
+                        else Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp).graphicsLayer {
+                            translationY = size.height * (1f - layer.progress * layer.progress)
+                        }
+                        Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+                            Box(bounds.background(Kiwami.colors.surface)) {
+                                nox.kiwami.media.DetailsTabs(media.anime != null, media.format,
+                                    nox.kiwami.settings.saving.PrefManager.getVal<Int>(
+                                        nox.kiwami.settings.saving.PrefName.CommentsEnabled) != 2, 0) {
+                                    layer.destination.putExtra("panelTab", it)
+                                }
+                            }
+                        }
                     }
                 }
             }

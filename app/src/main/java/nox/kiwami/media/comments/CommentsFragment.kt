@@ -40,7 +40,8 @@ import nox.kiwami.ui.theme.Kiwami
 import nox.kiwami.ui.theme.KiwamiTheme
 
 class CommentsFragment : nox.kiwami.media.DetailPage() {
-    private val host get() = requireParentFragment() as nox.kiwami.media.DetailSession
+    private val host get() = requireActivity()
+    private val session get() = requireParentFragment() as nox.kiwami.media.DetailSession
     private val model: MediaDetailsViewModel by detailModel()
     private var mediaId = -1
     private var mediaName = ""
@@ -616,7 +617,7 @@ class CommentsFragment : nox.kiwami.media.DetailPage() {
                 dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) } })
         }
         when (prompt) {
-            "consent" -> AlertDialog(onDismissRequest = { prompt = ""; host.leaveCommentsTab() },
+            "consent" -> AlertDialog(onDismissRequest = { prompt = ""; session.leaveCommentsTab() },
                 title = { Text(stringResource(R.string.comments_consent_title)) },
                 text = { Text(stringResource(R.string.comments_consent_message), Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = {
@@ -631,7 +632,7 @@ class CommentsFragment : nox.kiwami.media.DetailPage() {
                         PrefManager.setVal(PrefName.CommentsEnabled, 2)
                         consent = 2
                         prompt = ""
-                        host.removeCommentsTab()
+                        session.removeCommentsTab()
                     }) { Text(stringResource(R.string.comments_consent_decline)) }
                 })
             "rules" -> AlertDialog(onDismissRequest = { prompt = "" },

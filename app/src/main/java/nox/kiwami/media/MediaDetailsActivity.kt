@@ -248,6 +248,7 @@ class DetailSession : Fragment() {
         intent.putExtra("mediaId", media.id)
         mediaSingleton = null
         val coverHandoff = if (intent.getBooleanExtra("download", false)) MediaSingleton.bitmap else null
+        val palette = if (host is MainActivity) MediaSingleton.bitmap else null
         MediaSingleton.bitmap = null
         val cards = MediaAdaptor(0, null, host)
         header.title = media.userPreferredName
@@ -456,35 +457,39 @@ class DetailSession : Fragment() {
                     PrefManager.getVal(PrefName.ContinueMedia))
         }
         val requested = savedInstanceState?.getInt("details_page")
+            ?: intent.getIntExtra("panelTab", -1).takeIf { it >= 0 }
             ?: if (intent.hasExtra("FRAGMENT_TO_LOAD") && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) 2 else 0
         selected = requested.coerceIn(0, if (showComments) 2 else 1)
         val preload = media.cameFromContinue || isDownload || intent.getBooleanExtra("forceContinue", false)
         activatePage(selected, preload)
+        val themedHost = palette?.let { ThemeManager(host).detailContext(it) }
         content = {
-            DetailScreen(header, cards, coverHandoff, anime, media.format, selected, showComments,
-                pages, incognito, animate, speed,
-                onHome = {
-                    if (host is MainActivity) host.onBackPressedDispatcher.onBackPressed() else {
-                        startActivity(Intent(host, MainActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                            putExtra("goToHome", true)
-                        })
-                        host.finish()
-                    }
-                },
-                onClose = { host.onBackPressedDispatcher.onBackPressed() },
-                copy = { copyToClipboard(media.userPreferredName) },
-                cover = { showImageViewer(CustomMediaImages.Kind.COVER) },
-                banner = { showImageViewer(CustomMediaImages.Kind.BANNER) },
-                select = { index ->
-                    if (index != selected && !childFragmentManager.isStateSaved) {
-                        activatePage(index)
-                        val sel = model.loadSelected(media, isDownload)
-                        sel.window = selected
-                        model.saveSelected(media.id, sel)
-                    }
-                },
-                onTop = { top -> if (model.scrolledToTop.value != top) model.scrolledToTop.value = top })
+            KiwamiTheme(themedHost ?: host) {
+                DetailScreen(header, cards, coverHandoff, anime, media.format, selected, showComments,
+                    pages, incognito, animate, speed,
+                    onHome = {
+                        if (host is MainActivity) host.onBackPressedDispatcher.onBackPressed() else {
+                            startActivity(Intent(host, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                putExtra("goToHome", true)
+                            })
+                            host.finish()
+                        }
+                    },
+                    onClose = { host.onBackPressedDispatcher.onBackPressed() },
+                    copy = { copyToClipboard(media.userPreferredName) },
+                    cover = { showImageViewer(CustomMediaImages.Kind.COVER) },
+                    banner = { showImageViewer(CustomMediaImages.Kind.BANNER) },
+                    select = { index ->
+                        if (index != selected && !childFragmentManager.isStateSaved) {
+                            activatePage(index)
+                            val sel = model.loadSelected(media, isDownload)
+                            sel.window = selected
+                            model.saveSelected(media.id, sel)
+                        }
+                    },
+                    onTop = { top -> if (model.scrolledToTop.value != top) model.scrolledToTop.value = top })
+            }
         }
 
         var initialLoadDone = false

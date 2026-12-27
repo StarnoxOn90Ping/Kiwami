@@ -16,6 +16,15 @@ import com.google.android.material.color.DynamicColorsOptions
 
 
 class ThemeManager(private val context: Activity) {
+    internal fun detailContext(image: Bitmap): Context {
+        if (!PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) return context
+        val options = DynamicColorsOptions.Builder().setContentBasedSource(image)
+        if (PrefManager.getVal<Boolean>(PrefName.UseOLED) && isDarkThemeActive(context)) {
+            options.setThemeOverlay(R.style.AppTheme_Amoled)
+        }
+        return DynamicColors.wrapContextIfAvailable(context, options.build())
+    }
+
     fun applyTheme(fromImage: Bitmap? = null) {
         val useOLED = PrefManager.getVal(PrefName.UseOLED) && isDarkThemeActive(context)
         val useCustomTheme: Boolean = PrefManager.getVal(PrefName.UseCustomTheme)
