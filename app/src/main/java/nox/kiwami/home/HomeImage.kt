@@ -32,14 +32,19 @@ internal fun rememberHomeBitmap(
     version: Long = 0,
     blurred: Boolean = false,
     fit: Boolean = false,
-    fallbackUrl: String? = null
+    fallbackUrl: String? = null,
+    cinematic: Boolean = false,
+    highRes: String? = null,
+    prefetch: Boolean = false
 ): State<Bitmap?> {
     val context = LocalContext.current.applicationContext
     val density = LocalDensity.current
     val w = with(density) { width.roundToPx().coerceIn(1, 1440) }
     val h = with(density) { height.roundToPx().coerceIn(1, 1080) }
-    val result = remember(url, w, h, version, blurred, fit, fallbackUrl) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(result) {
+    val result = remember(url, w, h, version, blurred, fit, fallbackUrl, cinematic, highRes) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(result, prefetch) {
+        if (result.value != null) return@LaunchedEffect
+        if (prefetch) kotlinx.coroutines.delay(450)
         if (url.isNullOrBlank()) return@LaunchedEffect
         val source = withContext(Dispatchers.IO) {
             try {
@@ -57,10 +62,18 @@ internal fun rememberHomeBitmap(
             .allowHardware(false)
             .build()
         result.value = withContext(Dispatchers.IO) {
-            val loaded = context.imageLoader.execute(request) as? SuccessResult
-            loaded?.image?.toBitmap() ?: fallbackUrl?.let { fallback ->
-                val retry = request.newBuilder().data(fallback).build()
-                (context.imageLoader.execute(retry) as? SuccessResult)?.image?.toBitmap()
+            val upgrade = highRes?.takeIf { source == url && it.isNotBlank() }
+            val candidates = listOfNotNull(upgrade, source, fallbackUrl).distinct()
+            candidates.firstNotNullOfOrNull { data ->
+                val load = request.newBuilder().data(data).apply {
+                    if (cinematic) precision(coil3.size.Precision.EXACT)
+                }.build()
+                val loaded = context.imageLoader.execute(load) as? SuccessResult
+                loaded?.image?.toBitmap()?.also {
+                    if (cinematic && android.util.Log.isLoggable("KiwamiHero", android.util.Log.DEBUG)) {
+                        android.util.Log.d("KiwamiHero", "target=${w}x$h decoded=${it.width}x${it.height} upgraded=${data == upgrade}")
+                    }
+                }
             }
         }
     }

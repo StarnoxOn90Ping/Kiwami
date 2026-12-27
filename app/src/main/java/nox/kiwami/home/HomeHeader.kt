@@ -288,13 +288,26 @@ private fun CinematicContinue(
                 if (!pager.isScrollInProgress) pager.animateScrollToPage(current + 1, animationSpec = tween(680))
             }
         }
+        val settled = pager.settledPage % count
+        @Composable
+        fun artwork(index: Int, prefetch: Boolean = false): androidx.compose.runtime.State<android.graphics.Bitmap?> {
+            val media = rows[index]
+            val cover = media.cover?.takeIf { it.isNotBlank() }
+            return rememberHomeBitmap(cards, cover ?: media.banner, width * 1.12f, height * 1.12f,
+                fallbackUrl = media.banner?.takeIf { cover != null && it != cover },
+                cinematic = true, highRes = media.cinematicCover, prefetch = prefetch)
+        }
+        val ready = mutableMapOf<Int, androidx.compose.runtime.State<android.graphics.Bitmap?>>()
+        for (index in rows.indices) {
+            if (index == settled || (active && index == (settled + 1) % count)) {
+                key(index) { ready[index] = artwork(index, index != settled) }
+            }
+        }
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(height)) { page ->
             val index = page % count
             val media = rows[index]
             val anime = media.anime != null
-            val cover = media.cover?.takeIf { it.isNotBlank() }
-            val image = rememberHomeBitmap(cards, cover ?: media.banner, width, height,
-                fallbackUrl = media.banner?.takeIf { cover != null && it != cover })
+            val image = ready[index] ?: artwork(index)
             val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters ?: state.entry?.takeIf { index == 0 }?.last
             val number = state.number?.takeIf { index == 0 } ?: media.userProgress?.let { done ->
                 (done + 1).coerceAtMost(total?.takeIf { it > 0 } ?: Int.MAX_VALUE)

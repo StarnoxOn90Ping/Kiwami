@@ -23,6 +23,7 @@ object LastPlayed {
         val novel: Boolean,
         val name: String,
         val cover: String?,
+        val cinematicCover: String? = null,
         val banner: String?,
         val adult: Boolean,
         val at: Long
@@ -35,6 +36,7 @@ object LastPlayed {
             nameRomaji = name,
             userPreferredName = name,
             cover = cover,
+            cinematicCover = cinematicCover,
             banner = banner,
             isAdult = adult,
             cameFromContinue = true
@@ -67,6 +69,7 @@ object LastPlayed {
             .put("id", media.id)
             .put("name", media.mainName())
             .put("cover", media.cover ?: "")
+            .put("cinematicCover", media.cinematicCover ?: "")
             .put("banner", media.banner ?: "")
             .put("adult", media.isAdult)
             .put("novel", media.format?.contains("NOVEL", ignoreCase = true) == true)
@@ -90,6 +93,7 @@ object LastPlayed {
                 last = if (json.has("last")) json.getInt("last") else null,
                 novel = json.optBoolean("novel"),
                 name = json.getString("name"),
+                cinematicCover = json.optString("cinematicCover").takeIf { it.isNotBlank() },
                 cover = json.optString("cover").takeIf { it.isNotEmpty() },
                 banner = json.optString("banner").takeIf { it.isNotEmpty() },
                 adult = json.optBoolean("adult"),

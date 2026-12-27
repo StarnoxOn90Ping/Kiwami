@@ -108,7 +108,8 @@ data class Media(
     var idIMDB: String? = null,
     var idTMDB: String? = null,
 
-    var cameFromContinue: Boolean = false
+    var cameFromContinue: Boolean = false,
+    var cinematicCover: String? = null
 ) : Serializable {
 
     constructor(apiMedia: ApiMedia) : this(
@@ -205,6 +206,7 @@ data class Media(
                 }
             }
         }
+        if (cover == apiMedia.coverImage?.large) cinematicCover = apiMedia.coverImage?.extraLarge
         apiMedia.tags?.let { tagList ->
             this.tags = ArrayList(tagList.mapNotNull { it.name })
             this.tagsIsSpoiler = ArrayList(tagList.map { it.isMediaSpoiler == true })
