@@ -126,6 +126,7 @@ internal fun CompactCard(
     info: CardInfo,
     modifier: Modifier,
     pulse: State<Float>?,
+    homeBadge: Boolean = false,
     image: @Composable (Modifier) -> Unit
 ) {
     Column(modifier.padding(top = 6.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -148,7 +149,10 @@ internal fun CompactCard(
                 Text(info.title, style = Kiwami.typography.body.copy(platformStyle = PlatformTextStyle(includeFontPadding = true)), color = ink, maxLines = 2, fontSize = with(LocalDensity.current) { 14.dp.toSp() },
                     lineHeight = with(LocalDensity.current) { 17.dp.toSp() },
                     overflow = TextOverflow.Ellipsis)
-                if (info.showProgress) CardProgress(info.progress, info.style)
+                if (info.showProgress) {
+                    if (homeBadge && info.progress.watched != null) HomeProgress(info.progress)
+                    else CardProgress(info.progress, info.style)
+                }
             }
         }
     }
@@ -206,5 +210,21 @@ internal fun NovelCard(title: String, cover: ImageView, expanded: Boolean, modif
         Spacer(Modifier.height(6.dp))
         Text(title, if (expanded) Modifier else Modifier.basicMarquee(),
             style = Kiwami.typography.body, color = Kiwami.colors.onSurface, fontSize = 14.sp, maxLines = if (expanded) Int.MAX_VALUE else 1)
+    }
+}
+
+@Composable
+private fun HomeProgress(progress: EpisodeNumbers) {
+    val colors = Kiwami.colors
+    val label = if (progress.isManga) R.string.numbers_chapter else R.string.numbers_episode
+    Row(Modifier.padding(top = 4.dp).background(colors.primary.copy(alpha = .14f), RoundedCornerShape(7.dp))
+        .padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(if (progress.isManga) R.drawable.ic_round_import_contacts_24
+            else R.drawable.ic_round_movie_filter_24), null, Modifier.size(13.dp), tint = colors.primary)
+        Text(stringResource(label, progress.watched.toString()), Modifier.padding(start = 4.dp),
+            color = colors.primary, fontSize = 10.sp, fontFamily = cardSemi, maxLines = 1)
+        (progress.total ?: progress.aired)?.let {
+            Text(" / $it", color = colors.onSurface, fontSize = 10.sp, fontFamily = cardSemi, maxLines = 1)
+        }
     }
 }

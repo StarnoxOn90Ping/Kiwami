@@ -1,5 +1,6 @@
 package nox.kiwami.media
 
+import nox.kiwami.home.setHomeContent
 import nox.kiwami.util.renderTrace
 import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.connections.tracking.TrackerAccounts
@@ -205,7 +206,7 @@ class MediaDetailsActivity : AppCompatActivity() {
         MediaSingleton.bitmap = null
 
         root = ComposeView(this)
-        setContentView(root)
+        setHomeContent(root)
         val cards = MediaAdaptor(0, null, this)
         header.title = media.userPreferredName
         header.status = media.status.orEmpty()

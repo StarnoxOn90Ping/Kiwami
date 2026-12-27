@@ -11,6 +11,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -19,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import nox.kiwami.R
 import nox.kiwami.home.pill.InfoPillController
 import nox.kiwami.home.streak.CardFirePainter
@@ -86,7 +92,6 @@ internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Bo
     }
     val width = LocalConfiguration.current.screenWidthDp.dp
     val inset = with(LocalDensity.current) { statusBarHeight.toDp() }
-    val banner = rememberHomeBitmap(cards, state.banner, width, 252.dp + inset, state.bannerVersion)
     val intro = remember(state) { Animatable(if (state.introPlayed) 1f else 0f) }
     LaunchedEffect(state) {
         if (!state.introPlayed) {
@@ -96,35 +101,28 @@ internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Bo
     }
     Column {
         Box(Modifier.fillMaxWidth()) {
-            HomeImage(banner, Modifier.matchParentSize())
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
-                colors.background.copy(alpha = .28f), colors.background.copy(alpha = .56f), colors.background
-            ))))
-            Column(Modifier.fillMaxWidth().padding(top = inset).graphicsLayer {
-                alpha = intro.value
-                translationY = (1f - intro.value) * 12.dp.toPx()
-            }) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp).heightIn(min = 64.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Streak(state, style, frame, Modifier.weight(1f))
-                    ProfileButtons(state, cards)
-                }
+            Column {
+                CinematicContinue(state, cards, width, inset, running)
                 if (state.showLists) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (index in 0..1) {
                             val url = state.listImages.getOrNull(index) ?: if (index == 0)
                                 "https://bit.ly/31bsIHq" else "https://bit.ly/2ZGfcuG"
-                            val image = rememberHomeBitmap(cards, url, width / 2, 72.dp)
+                            val image = rememberHomeBitmap(cards, url, width / 2, 60.dp)
                             val shape = RoundedCornerShape(16.dp)
-                            Box(Modifier.weight(1f).height(72.dp)) {
+                            Box(Modifier.weight(1f).height(60.dp)) {
                                 Box(Modifier.fillMaxSize().clip(shape).background(colors.card)
                                     .clickable { state.openList(index == 0) }, contentAlignment = Alignment.Center) {
                                     HomeImage(image, Modifier.matchParentSize())
-                                    Box(Modifier.matchParentSize().background(colors.background.copy(alpha = .48f)))
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(stringResource(if (index == 0) R.string.anime_list else R.string.manga_list).uppercase(),
-                                            color = colors.onSurface, fontFamily = cardBold, fontSize = 16.sp, maxLines = 1)
-                                        Box(Modifier.width(64.dp).height(2.dp).background(colors.primary))
+                                    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(
+                                        colors.surface, colors.surface.copy(alpha = .85f), colors.surface.copy(alpha = .24f)))))
+                                    Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp)) {
+                                        Text(stringResource(if (index == 0) R.string.anime_list else R.string.manga_list),
+                                            color = colors.onSurface, fontFamily = cardBold, fontSize = 14.sp,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        val count = if (index == 0) state.counts.first else state.counts.second
+                                        Text(stringResource(if (index == 0) R.string.home_watching_count else R.string.home_reading_count, count),
+                                            color = colors.onSurface, fontFamily = cardSemi, fontSize = 11.sp, maxLines = 1)
                                     }
                                 }
                                 if (style.buttons) ButtonFire(style, frame, scrolling, Modifier.matchParentSize())
@@ -135,6 +133,31 @@ internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Bo
                 if (page != null) Announcement(state.pill, page, frame, running)
                 Spacer(Modifier.height(16.dp))
             }
+            Row(Modifier.fillMaxWidth().padding(top = inset + 10.dp, start = 16.dp, end = 16.dp)
+                .graphicsLayer { alpha = intro.value }, verticalAlignment = Alignment.CenterVertically) {
+                ProfileButtons(state, cards)
+                Column(Modifier.weight(1f).padding(horizontal = 9.dp)) {
+                    val greeting = remember(visible) {
+                        when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
+                            in 5..11 -> R.string.home_morning
+                            in 12..17 -> R.string.home_afternoon
+                            else -> R.string.home_evening
+                        }
+                    }
+                    Text(stringResource(greeting), color = colors.onSurface, fontSize = 11.sp, maxLines = 1)
+                    Text(state.username ?: stringResource(R.string.guest_name), color = colors.onSurface,
+                        fontFamily = cardBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (style.show) Streak(state, style, frame, Modifier.clip(CircleShape)
+                    .background(colors.background.copy(alpha = .72f))
+                    .border(1.dp, colors.primary.copy(alpha = .5f), CircleShape))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(44.dp).clip(CircleShape).background(colors.background.copy(alpha = .65f))
+                    .border(1.dp, colors.onSurface.copy(alpha = .32f), CircleShape)
+                    .clickable(onClick = state::search), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_round_search_24), stringResource(R.string.search), tint = colors.onSurface)
+                }
+            }
         }
         HomeSlot(state, cards)
     }
@@ -143,17 +166,13 @@ internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Bo
 @Composable
 private fun ProfileButtons(state: HomeHeaderState, cards: MediaAdaptor) {
     val colors = Kiwami.colors
-    val circle = Modifier.size(52.dp).clip(CircleShape).background(colors.background.copy(alpha = .3f))
-        .border(1.dp, colors.onSurface.copy(alpha = .22f), CircleShape)
-    Box(circle.clickable(onClick = state::search), contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_round_search_24), stringResource(R.string.search), tint = colors.onSurface)
-    }
-    Spacer(Modifier.width(10.dp))
+    val circle = Modifier.size(44.dp).clip(CircleShape).background(colors.card)
+        .border(2.dp, colors.primary, CircleShape)
     Box {
         val avatar = rememberHomeBitmap(cards, state.avatar, 52.dp, 52.dp, state.avatarVersion)
         Box(circle.combinedClickable(onClick = state::openSettings, onLongClick = state::profile),
             contentAlignment = Alignment.Center) {
-            if (avatar.value == null) Icon(painterResource(R.drawable.ic_round_settings_24),
+            if (avatar.value == null) Icon(painterResource(R.drawable.ic_round_person_24),
                 stringResource(R.string.settings), tint = colors.onSurface)
             else HomeImage(avatar, Modifier.matchParentSize(), stringResource(R.string.settings))
         }
@@ -184,21 +203,34 @@ private fun Streak(state: HomeHeaderState, style: FireStyle, frame: State<Long>,
     val count by animateIntAsState(state.streak.count, tween(800), label = "Streak")
     val ink = Kiwami.colors.onSurface
     val accent = Kiwami.colors.primary
+    var showLine by remember { mutableStateOf(false) }
+    LaunchedEffect(showLine) {
+        if (showLine) {
+            delay(3000)
+            showLine = false
+        }
+    }
     Row(modifier.clickable {
+        showLine = style.lines
         if (PrefManager.getVal<Boolean>(PrefName.StreakHaptics)) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         painter.flare()
-    }, verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(52.dp, 60.dp)) {
+    }.padding(start = 5.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(31.dp, 44.dp)) {
             if (style.animated) frame.value
             painter.draw(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt())
         }
         Text(count.toString(), color = if (style.dim == 1f) ink.copy(alpha = .55f) else accent,
-            fontFamily = cardBold, fontSize = 34.sp, modifier = Modifier.graphicsLayer {
+            fontFamily = cardBold, fontSize = 16.sp, modifier = Modifier.graphicsLayer {
                 if (style.animated && style.dim < 1f) alpha = .9f + .1f * kotlin.math.sin(frame.value / 290f)
             })
-        if (style.lines) Text(state.message, Modifier.weight(1f).padding(horizontal = 12.dp),
-            style = Kiwami.typography.body, color = ink, fontSize = 12.sp, lineHeight = 20.sp,
-            maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
+    if (showLine) androidx.compose.ui.window.Popup(
+        alignment = Alignment.BottomCenter,
+        offset = androidx.compose.ui.unit.IntOffset(0, with(LocalDensity.current) { 52.dp.roundToPx() }),
+        onDismissRequest = { showLine = false }
+    ) {
+        Text(state.message, Modifier.widthIn(max = 220.dp).background(Kiwami.colors.surface, RoundedCornerShape(12.dp))
+            .padding(12.dp), color = ink, fontSize = 12.sp)
     }
 }
 
@@ -233,14 +265,14 @@ private fun Announcement(controller: InfoPillController, page: InfoPillControlle
         forward = next
         controller.move(next)
     }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 32.dp).padding(top = 16.dp)) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp)) {
         val shape = RoundedCornerShape(9.dp)
-        Row(Modifier.fillMaxWidth().height(24.dp).clip(shape).background(colors.primary)
+        Row(Modifier.fillMaxWidth().height(32.dp).clip(shape).background(colors.primary.copy(alpha = .14f))
             .drawBehind {
                 if (running) {
                     val x = (frame.value % 5400L) / 1800f
                     if (x < 1.5f) drawRect(Brush.horizontalGradient(
-                        listOf(Color.Transparent, colors.onPrimary.copy(alpha = .12f), Color.Transparent),
+                        listOf(Color.Transparent, colors.primary.copy(alpha = .12f), Color.Transparent),
                         (x - .5f) * size.width, x * size.width))
                 }
             }.pointerInput(controller) {
@@ -257,7 +289,7 @@ private fun Announcement(controller: InfoPillController, page: InfoPillControlle
                     Modifier.size(22.dp).clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         controller.runAction()
-                    }.padding(4.dp), tint = colors.onPrimary)
+                    }.padding(4.dp), tint = colors.primary)
             }
             AnimatedContent(page, modifier = Modifier.weight(1f), contentKey = { it.index },
                 transitionSpec = {
@@ -267,15 +299,15 @@ private fun Announcement(controller: InfoPillController, page: InfoPillControlle
                 }, label = "Announcement") { current ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     Text(current.text, Modifier.weight(1f, fill = false), fontFamily = cardSemi,
-                        fontSize = 12.sp, maxLines = 1, color = colors.onPrimary, overflow = TextOverflow.Ellipsis)
+                        fontSize = 12.sp, maxLines = 1, color = colors.primary, overflow = TextOverflow.Ellipsis)
                     if (current.suffix.isNotEmpty()) Text(current.suffix, fontFamily = cardSemi,
-                        fontSize = 12.sp, maxLines = 1, color = colors.onPrimary)
+                        fontSize = 12.sp, maxLines = 1, color = colors.primary)
                 }
             }
             if (page.count > 1) repeat(page.count) { i ->
                 val width by animateDpAsState(if (page.index == i) 10.dp else 4.dp, label = "Pill dot")
                 Box(Modifier.padding(start = 3.dp).size(width, 4.dp).background(
-                    colors.onPrimary.copy(alpha = if (page.index == i) .85f else .35f), CircleShape))
+                    colors.primary.copy(alpha = if (page.index == i) .85f else .35f), CircleShape))
             }
         }
     }
@@ -287,4 +319,126 @@ internal fun EmptyLogo() {
     val angle = animateFloatAsState(turns * 360f, tween(600), label = "Logo")
     Image(painterResource(R.drawable.kiwami_icon_round), stringResource(R.string.app_name),
         Modifier.fillMaxWidth().height(480.dp).padding(32.dp).graphicsLayer { rotationZ = angle.value }.clickable { turns++ })
+}
+
+@Composable
+private fun CinematicContinue(
+    state: HomeHeaderState,
+    cards: MediaAdaptor,
+    width: androidx.compose.ui.unit.Dp,
+    inset: androidx.compose.ui.unit.Dp,
+    running: Boolean
+) {
+    val rows = state.recent
+    val colors = Kiwami.colors
+    val height = (width * .86f).coerceIn(286.dp, 390.dp) + inset
+    val shade = remember(colors) {
+        Brush.verticalGradient(listOf(colors.background.copy(alpha = .78f),
+            colors.background.copy(alpha = .12f), colors.background.copy(alpha = .52f), colors.background))
+    }
+    if (rows.isEmpty()) {
+        val banner = rememberHomeBitmap(cards, state.banner, width, 148.dp + inset, state.bannerVersion)
+        Box(Modifier.fillMaxWidth().height(148.dp + inset)) {
+            HomeImage(banner, Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(shade))
+        }
+        return
+    }
+    val count = rows.size
+    val motion = ValueAnimator.areAnimatorsEnabled()
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    key(rows.map { it.id to (it.anime != null) }) {
+        val scope = rememberCoroutineScope()
+        val pager = rememberPagerState(initialPage = if (count > 1) count * 2 else 0) {
+            if (count > 1) count * 5 else 1
+        }
+        val dragging by pager.interactionSource.collectIsDraggedAsState()
+        val active = running && focused && !dragging && count > 1
+        LaunchedEffect(active, dragging, pager.settledPage) {
+            if (count == 1 || dragging) return@LaunchedEffect
+            val current = pager.settledPage
+            if (current !in count until count * 4) {
+                pager.scrollToPage(count * 2 + current % count)
+            } else if (active) {
+                delay(6000)
+                if (!pager.isScrollInProgress) pager.animateScrollToPage(current + 1, animationSpec = tween(680))
+            }
+        }
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(height)) { page ->
+            val index = page % count
+            val media = rows[index]
+            val anime = media.anime != null
+            val image = rememberHomeBitmap(cards, media.banner?.takeIf { it.isNotBlank() } ?: media.cover,
+                width, height, fallbackUrl = media.cover)
+            val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters ?: state.entry?.takeIf { index == 0 }?.last
+            val number = state.number?.takeIf { index == 0 } ?: media.userProgress?.let { done ->
+                (done + 1).coerceAtMost(total?.takeIf { it > 0 } ?: Int.MAX_VALUE)
+            }
+            val trackingOnly = state.trackingOnly
+            val open = {
+                cards.openBitmapCard(media.copy(cameFromContinue = false), image.value, fromHome = true)
+            }
+            Box(Modifier.fillMaxSize().clipToBounds().combinedClickable(onClick = open,
+                onLongClick = { cards.editCard(media) })) {
+                HomeImage(image, Modifier.matchParentSize().graphicsLayer {
+                    val offset = if (motion) (pager.currentPage - page + pager.currentPageOffsetFraction).coerceIn(-1f, 1f) else 0f
+                    scaleX = 1f + abs(offset) * .12f
+                    scaleY = scaleX
+                    translationX = size.width * offset * .24f
+                })
+                Box(Modifier.matchParentSize().background(shade))
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 84.dp, bottom = 16.dp)
+                    .graphicsLayer {
+                        val distance = if (motion) abs(pager.currentPage - page + pager.currentPageOffsetFraction) else 0f
+                        alpha = (1f - distance * 1.6f).coerceIn(0f, 1f)
+                        translationY = distance * 24.dp.toPx()
+                    }) {
+                    Text(stringResource(if (anime) R.string.continue_watching else R.string.continue_reading).uppercase(),
+                        fontFamily = cardBold, color = colors.primary, letterSpacing = 1.4.sp, fontSize = 10.sp)
+                    Text(media.userPreferredName, color = colors.onSurface, fontFamily = cardBold,
+                        fontSize = 29.sp, lineHeight = 33.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (number != null) {
+                        val label = stringResource(if (anime) R.string.numbers_episode else R.string.numbers_chapter, number.toString())
+                        Text(if (total == null) label else "$label / $total", Modifier.padding(top = 5.dp),
+                            fontSize = 12.sp, fontFamily = cardSemi, color = colors.onSurface)
+                    }
+                    if (total != null && total > 0 && number != null) {
+                        Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(3.dp).clip(CircleShape)
+                            .background(colors.onSurface.copy(alpha = .24f))) {
+                            Box(Modifier.fillMaxWidth((number.toFloat() / total).coerceIn(0f, 1f))
+                                .fillMaxHeight().background(colors.primary))
+                        }
+                    }
+                }
+                val action = if (trackingOnly) media.userPreferredName else stringResource(if (anime) R.string.continue_watching else R.string.continue_reading)
+                Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 22.dp)
+                    .size(56.dp).background(colors.primary.copy(alpha = .25f), CircleShape).padding(5.dp)
+                    .clip(CircleShape).background(colors.primary).clickable {
+                        if (trackingOnly) open()
+                        else if (index == 0 && state.entry != null) state.resumeMedia()
+                        else cards.openBitmapCard(media.copy(cameFromContinue = true), image.value,
+                            fromHome = true, resume = true)
+                    }, contentAlignment = Alignment.Center) {
+                    Icon(painterResource(if (trackingOnly) R.drawable.ic_round_info_24 else if (anime) R.drawable.ic_round_play_arrow_24 else R.drawable.ic_round_import_contacts_24),
+                        action, tint = colors.onPrimary)
+                }
+            }
+        }
+        if (count > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            repeat(count) { i ->
+                val selected = pager.currentPage % count == i
+                val length by animateDpAsState(if (selected) 22.dp else 6.dp, tween(260), label = "Recent title")
+                Box(Modifier.size(32.dp, 32.dp).clickable(onClickLabel = rows[i].userPreferredName) {
+                    scope.launch {
+                        val current = pager.currentPage
+                        val target = current - current % count + i
+                        if (motion) pager.animateScrollToPage(target, animationSpec = tween(520)) else pager.scrollToPage(target)
+                    }
+                }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(length, 5.dp).background(
+                        if (selected) colors.primary else colors.onSurface.copy(alpha = .35f), CircleShape))
+                }
+            }
+        } else Spacer(Modifier.height(12.dp))
+    }
 }

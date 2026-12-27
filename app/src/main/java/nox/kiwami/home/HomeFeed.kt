@@ -167,6 +167,10 @@ internal fun HomeFeed(
     LaunchedEffect(feed.showHidden) {
         if (feed.showHidden && scroll.firstVisibleItemIndex > 1) scroll.scrollToItem(1)
     }
+    val heroLimit = with(LocalDensity.current) { 285.dp.roundToPx() }
+    val heroVisible by remember(scroll, heroLimit) {
+        derivedStateOf { scroll.firstVisibleItemIndex == 0 && scroll.firstVisibleItemScrollOffset < heroLimit }
+    }
     val sections = feed.visible
     val visible by remember { derivedStateOf { scroll.firstVisibleItemIndex == 0 } }
     PullToRefreshBox(isRefreshing = header.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
@@ -176,7 +180,7 @@ internal fun HomeFeed(
             contentPadding = PaddingValues(bottom = 128.dp + with(LocalDensity.current) { bottomInset.toDp() })
         ) {
             item(key = "profile", contentType = "profile") {
-                HomeHeader(header, feed.cards, resumed && visible, scroll.isScrollInProgress)
+                HomeHeader(header, feed.cards, resumed && visible, scroll.isScrollInProgress || !heroVisible)
             }
             if (feed.showHidden && !feed.hidden.entries.isNullOrEmpty()) {
                 item(key = -1, contentType = "shelf") { Shelf(feed.hidden, feed, pulse) }
@@ -228,7 +232,7 @@ private fun Shelf(shelf: HomeShelf, feed: HomeFeedState, pulse: State<Float>?) {
                 LazyRow(state = scroll, contentPadding = PaddingValues(horizontal = 20.dp),
                     modifier = Modifier.fillMaxWidth()) {
                     items(entries, key = { it.key }, contentType = { "media" }) { entry ->
-                        HomeTile(entry, feed.cards, pulse)
+                        HomeTile(entry, feed.cards, pulse, fromHome = true)
                     }
                 }
                 if (shelf.index == 6 && LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED) {
@@ -243,7 +247,7 @@ private fun Shelf(shelf: HomeShelf, feed: HomeFeedState, pulse: State<Float>?) {
 }
 
 @Composable
-internal fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>?) {
+internal fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>?, fromHome: Boolean = false) {
     val info = remember(entry) { cards.cardInfo(entry.media) }
     val image = rememberHomeBitmap(cards, entry.media.cover, 102.dp, 154.dp)
     var lastClick by remember(entry.key) { mutableLongStateOf(-1000L) }
@@ -260,11 +264,11 @@ internal fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>
             val now = SystemClock.elapsedRealtime()
             if (now - lastClick >= 1000L) {
                 lastClick = now
-                cards.openBitmapCard(entry.media, image.value)
+                cards.openBitmapCard(entry.media, image.value, fromHome)
             }
         },
         onLongClick = { cards.editCard(entry.media) }
-    ), pulse) { frame -> HomeImage(image, frame) }
+    ), pulse, homeBadge = fromHome) { frame -> HomeImage(image, frame) }
 }
 
 @Composable

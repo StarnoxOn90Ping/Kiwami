@@ -1,5 +1,6 @@
 package nox.kiwami.media.user
 
+import nox.kiwami.home.setHomeContent
 import android.os.Bundle
 import android.view.Menu
 import android.view.View
@@ -73,7 +74,7 @@ class ListActivity : AppCompatActivity() {
                 topMargin = statusBarHeight
             }
         }
-        setContentView(binding.root)
+        setHomeContent(binding.root)
 
         val anime = intent.getBooleanExtra("anime", true)
         binding.listTitle.text = getString(

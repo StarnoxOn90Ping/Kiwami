@@ -2,7 +2,6 @@ package nox.kiwami.home
 
 import android.content.Intent
 import android.os.SystemClock
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
@@ -66,12 +65,10 @@ class HomeFragment : MainFeedPage() {
                 }
             }
             val host = activity ?: return@launch
-            ContextCompat.startActivity(
-                host, Intent(host, ListActivity::class.java)
-                    .putExtra("anime", anime)
-                    .putExtra("userId", Anilist.userid ?: 0)
-                    .putExtra("username", Anilist.username), null
-            )
+            openHomeLayer(host, Intent(host, ListActivity::class.java)
+                .putExtra("anime", anime)
+                .putExtra("userId", Anilist.userid ?: 0)
+                .putExtra("username", Anilist.username))
         }
     }
 

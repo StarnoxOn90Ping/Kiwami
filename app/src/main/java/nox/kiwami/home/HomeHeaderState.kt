@@ -20,6 +20,7 @@ import nox.kiwami.home.status.StatusActivity
 import nox.kiwami.home.status.sortUserStatusList
 import nox.kiwami.home.streak.StreakLines
 import nox.kiwami.home.streak.StreakManager
+import nox.kiwami.media.Media
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.profile.User
@@ -47,14 +48,17 @@ internal class HomeHeaderState(
     var avatarVersion by mutableLongStateOf(0L)
     var bannerVersion by mutableLongStateOf(0L)
     var unread by mutableIntStateOf(0)
+    var trackingOnly by mutableStateOf(true)
     var showLists by mutableStateOf(false)
     var listImages by mutableStateOf<List<String?>>(emptyList())
+    var recent by mutableStateOf<List<Media>>(emptyList())
+    var counts by mutableStateOf(0 to 0)
+    var username by mutableStateOf<String?>(null)
     var entry by mutableStateOf<LastPlayed.Entry?>(null)
     var number by mutableStateOf<Int?>(null)
     var stories by mutableStateOf<ArrayList<User>?>(null, neverEqualPolicy())
     var seen by mutableStateOf<Set<String>>(emptySet())
     var social by mutableStateOf(false)
-    var slot by mutableIntStateOf(PrefManager.getVal<Int>(PrefName.HomeSlotPage).coerceIn(0, 1))
     var refreshing by mutableStateOf(false)
     var uploadCount by mutableIntStateOf(0)
     private var profileJob: Job? = null
@@ -83,20 +87,29 @@ internal class HomeHeaderState(
     fun updateSlot() {
         val layout = PrefManager.getVal<List<Boolean>>(PrefName.HomeLayout)
         social = layout.getOrElse(7) { true } && TrackerAccounts.anilistConnected
+        val anime = model.getAnimeContinue().value.orEmpty().toList()
+        val manga = model.getMangaContinue().value.orEmpty().toList()
+        counts = anime.size to manga.size
         slotJob?.cancel()
         if (!layout.getOrElse(9) { true }) {
+            recent = emptyList()
             entry = null
             return
         }
-        val anime = model.getAnimeContinue().value
-        val manga = model.getMangaContinue().value
         slotJob = owner.lifecycleScope.launch {
-            val (last, shown) = withContext(Dispatchers.IO) {
+            val (last, shown, rows) = withContext(Dispatchers.IO) {
                 val last = LastPlayed.get() ?: LastPlayed.backfill(anime, manga)
-                last to last?.shownNumber()
+                val all = (anime + manga).filter { it.id >= 0 }.sortedByDescending { it.userUpdatedAt ?: 0L }
+                val first = last?.let { saved ->
+                    all.firstOrNull { it.id == saved.mediaId && (it.anime != null) == saved.anime }
+                        ?: saved.toMedia()
+                }
+                Triple(last, last?.shownNumber(), (listOfNotNull(first) + all)
+                    .distinctBy { it.id to (it.anime != null) }.take(3))
             }
             number = shown
             entry = last
+            recent = rows
         }
     }
 
@@ -105,6 +118,8 @@ internal class HomeHeaderState(
         if (next != streak || returning && returned) message = lines.pickLine(next)
         streak = next
         if (returning) returned = true
+        username = if (TrackerAccounts.malConnected && !TrackerAccounts.anilistConnected) MalProfile.name else Anilist.username
+        trackingOnly = nox.kiwami.media.TrackerList.isActive()
         showLists = TrackerAccounts.anilistConnected || TrackerAccounts.hasLibrary
         unread = if (TrackerAccounts.anilistConnected && PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot))
             Anilist.unreadNotificationCount else 0
@@ -148,17 +163,12 @@ internal class HomeHeaderState(
             activity.startActivity(Intent(activity, ProfileActivity::class.java).putExtra("userId", Anilist.userid))
     }
 
-    fun toggle() {
-        slot = 1 - slot
-        PrefManager.setVal(PrefName.HomeSlotPage, slot)
-    }
-
     fun resumeMedia() {
         val last = entry ?: return
         val intent = if (last.novel) Intent(activity, MediaDetailsActivity::class.java)
             .putExtra("media", last.toMedia() as Serializable).putExtra("forceContinue", true)
         else Intent(activity, QuickLaunchActivity::class.java)
-        activity.startActivity(intent)
+        if (last.novel) openHomeLayer(activity, intent) else activity.startActivity(intent)
     }
 
     fun story(index: Int, longPress: Boolean) {

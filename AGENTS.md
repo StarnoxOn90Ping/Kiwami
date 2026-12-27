@@ -117,3 +117,15 @@ Use `--fail-over` only with an agreed percentage regression threshold. Keep devi
 ## Main feed performance follow-up
 
 The local main tab host renders one Compose feed with per-tab saveable state. MainFeedPage fragments own the feed controllers and have no View. Login uses its own container. Verify rapid tab switches, restored scroll, guest login, offline recovery and memory on a CI build before claiming performance gains. The trailer WebView starts on tap and the smaller thumbnail is requested only after the primary request fails.
+
+## Part 10 direction and device checkpoint
+
+The main feed follow-up was pushed through 9aeea58. On SM-A207F, Android 11, 60 Hz with Battery Saver on, five launches had a 1754 ms median. Six Home swipes showed up to 67 ms between presented frames. Nine tab switches showed gaps up to 150 ms. The standard script captured only 24 frames, so use display timestamps for comparisons. No matched earlier baseline was available.
+
+Start design exploration with Home. Develop shared styling and motion alongside real layouts, check regressions incrementally, then profile the finished interactions before continuing the broader XML migration. Preserve HomeLayout and HomeLayoutOrder, tracker-only use, themes and the approved navigation. The user approved Cinematic V3 for Home. Keep this guide current as decisions change.
+
+## 10A - Cinematic Home
+
+The approved Home implementation places up to three titles in the hero. Prefer the saved last play, then distinct current anime and manga ordered by tracker update time. The carousel advances after six seconds while active, supports swipes and dots, and respects reduced motion. The avatar opens the quick menu and a long press opens the linked profile. Keep Search and Streak on the right, without a gear or scrolling Home heading. Tap Streak for its line. Keep the illustrated lists, announcement, optional stories row and Home progress badges. Stories now sit below the header and the old HomeSlotPage value remains untouched.
+
+Home list and media taps expand the rear navigation layer. HomeLayer.kt hands off to the existing activities with a top grip. Their real content and tabs stay in place pending separate design approval. Other entry points retain their ordinary presentation. Verify opening, grip dismissal, system Back, screen rotation, rapid taps, progress, settings, tracker-only use, quick resume, theme contrast and scroll restoration on a CI build. No device or performance result is established for 10A.

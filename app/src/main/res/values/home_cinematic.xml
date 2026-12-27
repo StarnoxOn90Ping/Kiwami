@@ -1,0 +1,7 @@
+<resources>
+    <string name="home_morning">Good morning,</string>
+    <string name="home_afternoon">Good afternoon,</string>
+    <string name="home_evening">Good evening,</string>
+    <string name="home_watching_count">%1$d watching</string>
+    <string name="home_reading_count">%1$d reading</string>
+</resources>
