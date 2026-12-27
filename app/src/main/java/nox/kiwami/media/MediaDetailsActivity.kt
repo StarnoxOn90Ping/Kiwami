@@ -251,6 +251,8 @@ class DetailSession : Fragment() {
         val palette = if (host is MainActivity) MediaSingleton.bitmap else null
         MediaSingleton.bitmap = null
         val cards = MediaAdaptor(0, null, host)
+        header.cover = media.cover
+        header.banner = media.banner
         header.title = media.userPreferredName
         header.status = media.status.orEmpty()
         val incognito = PrefManager.getVal<Boolean>(PrefName.Incognito)
@@ -287,8 +289,8 @@ class DetailSession : Fragment() {
             media.cover ?: "",
             "#222222"
         )
-        setUpLinkLight(media)
-        runMediaBackgroundChecks(media)
+        val entrance = if (host is MainActivity) nox.kiwami.bottomBarOrNull?.layer else null
+
 
         var isFavSyncRunning = false
         var savingFavorite = false
@@ -457,11 +459,21 @@ class DetailSession : Fragment() {
                     PrefManager.getVal(PrefName.ContinueMedia))
         }
         val requested = savedInstanceState?.getInt("details_page")
-            ?: intent.getIntExtra("panelTab", -1).takeIf { it >= 0 }
             ?: if (intent.hasExtra("FRAGMENT_TO_LOAD") && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) 2 else 0
         selected = requested.coerceIn(0, if (showComments) 2 else 1)
         val preload = media.cameFromContinue || isDownload || intent.getBooleanExtra("forceContinue", false)
-        activatePage(selected, preload)
+        if (entrance == null || entrance.progress == 1f) {
+            activatePage(selected, preload)
+            setUpLinkLight(media)
+            runMediaBackgroundChecks(media)
+        } else {
+            lifecycleScope.launch {
+                entrance.awaitOpen()
+                if (pages.isEmpty()) activatePage(selected, preload)
+                setUpLinkLight(media)
+                runMediaBackgroundChecks(media)
+            }
+        }
         val themedHost = palette?.let { ThemeManager(host).detailContext(it) }
         content = {
             KiwamiTheme(themedHost ?: host) {
@@ -499,6 +511,7 @@ class DetailSession : Fragment() {
                 val isRefresh = initialLoadDone
                 initialLoadDone = true
                 scope.launch(Dispatchers.IO) {
+                    entrance?.awaitOpen()
                     model.loadMedia(media, bypassMemory = isRefresh, downloaded = isDownload)
                     live.postValue(false)
                 }

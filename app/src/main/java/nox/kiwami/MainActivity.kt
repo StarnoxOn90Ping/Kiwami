@@ -266,9 +266,10 @@ class MainActivity : AppCompatActivity() {
                 nox.kiwami.ui.theme.KiwamiTheme {
                     androidx.compose.foundation.layout.Box {
                         nox.kiwami.home.HomeBackdrop(navbar) { MainFeed(currentFeed.value, disconnectedFeed.value) }
-                        MainNavigation(navbar, sideButtons)
-                        navbar.layer?.let { layer ->
-                            androidx.compose.runtime.key(layer) { HomePanel(navbar, layer, binding.homeLibrary) }
+                        MainNavigation(navbar, sideButtons) {
+                            navbar.layer?.let { layer ->
+                                androidx.compose.runtime.key(layer) { HomePanel(navbar, layer, binding.homeLibrary) }
+                            }
                         }
                     }
                 }

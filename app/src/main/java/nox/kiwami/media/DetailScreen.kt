@@ -140,7 +140,7 @@ internal fun DetailScreen(
                 }
             }
             if (!rail && !ime) Box(Modifier.height(64.dp).fillMaxWidth().graphicsLayer {
-                val p = layer?.progress ?: 1f
+                val p = layer?.reveal ?: 1f
                 translationY = size.height * (1f - p * p)
             }.background(colors.surface)) {
                 DetailsTabs(anime, format, comments, selected, select)

@@ -117,6 +117,7 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
     private var rearShade: Shader? = null
     private val front = Path()
     private val back = Path()
+    private val rearRim = Path()
     private val weights = FloatArray(3)
     private var lift = 0f
     private val shapes = listOf(
@@ -175,10 +176,7 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
         rim.quadTo(0f, 0f, radius, 0f)
         rim.lineTo(right - radius, 0f)
         rim.quadTo(right, 0f, right, radius)
-        back.set(rim)
-        back.lineTo(right, h.toFloat())
-        back.lineTo(0f, h.toFloat())
-        back.close()
+        rearRim.set(rim)
         rim.offset(0f, top)
         rimMeasure.setPath(rim, false)
         front.set(rim)
@@ -207,10 +205,16 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
         return width * (logical + 1.5f) / 5f
     }
 
-    fun drawRear(canvas: Canvas, w: Int, h: Int, expanded: Float) {
+    fun drawRear(canvas: Canvas, w: Int, h: Int, top: Float, bottom: Float, expanded: Float) {
         if (width != w || height != h) resize(w, h)
         paint.style = Paint.Style.FILL
         paint.alpha = 255
+        canvas.save()
+        canvas.translate(0f, top)
+        back.set(rearRim)
+        back.lineTo(w.toFloat(), bottom - top)
+        back.lineTo(0f, bottom - top)
+        back.close()
         paint.shader = rearShade
         canvas.drawPath(back, paint)
         paint.shader = null
@@ -220,6 +224,7 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
         val thickness = (1.5f + .5f * expanded) * density
         canvas.drawRoundRect(width / 2f - half, mid - thickness,
             width / 2f + half, mid + thickness, density * 2f, density * 2f, paint)
+        canvas.restore()
     }
 
     fun draw(canvas: Canvas, w: Int, h: Int) {
@@ -299,7 +304,7 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
 }
 
 @Composable
-internal fun MainNavigation(nav: WaveNavigation, buttons: HomeSideButtons) {
+internal fun MainNavigation(nav: WaveNavigation, buttons: HomeSideButtons, destination: @Composable () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -345,15 +350,15 @@ internal fun MainNavigation(nav: WaveNavigation, buttons: HomeSideButtons) {
         Box(Modifier.fillMaxWidth().height(180.dp + inset).graphicsLayer {
             alpha = 1f - (nav.layer?.progress ?: 0f)
         }.background(fade))
-        ComposeCanvas(Modifier.fillMaxWidth().height(89.dp).graphicsLayer {
+        ComposeCanvas(Modifier.fillMaxSize()) {
             val progress = nav.layer?.progress ?: 0f
-            translationY = -inset.toPx() - nav.travelPx * progress
-        }) {
-            painter.drawRear(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt(),
-                nav.layer?.progress ?: 0f)
+            val bar = 89.dp.roundToPx()
+            val top = size.height - inset.toPx() - bar - nav.travelPx * progress
+            painter.drawRear(drawContext.canvas.nativeCanvas, size.width.toInt(), bar, top, size.height, progress)
         }
+        destination()
         Box(Modifier.fillMaxWidth().height(89.dp + inset).graphicsLayer {
-            translationY = (nav.layer?.progress ?: 0f) * size.height
+            translationY = (nav.layer?.front ?: 0f) * size.height
         }.padding(bottom = inset)) {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(89.dp)
                 .graphicsLayer { shadowElevation = elevation.value }

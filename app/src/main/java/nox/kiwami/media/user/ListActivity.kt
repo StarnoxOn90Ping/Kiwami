@@ -175,10 +175,12 @@ class LibrarySession : Fragment() {
             }
         }
 
+        val entrance = if (embedded) nox.kiwami.bottomBarOrNull?.layer else null
         val live = Refresh.activity.getOrPut(this.hashCode()) { MutableLiveData(true) }
         live.observe(viewLifecycleOwner) {
             if (it) {
                 scope.launch {
+                    entrance?.awaitOpen()
                     withContext(Dispatchers.IO) {
                         model.loadLists(
                             anime,
