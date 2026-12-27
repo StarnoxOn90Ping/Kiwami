@@ -26,9 +26,10 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
-    <include
-        android:id="@+id/included_navbar"
-        layout="@layout/item_navbar" />
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/homeLibrary"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
     <LinearLayout
         android:layout_width="match_parent"

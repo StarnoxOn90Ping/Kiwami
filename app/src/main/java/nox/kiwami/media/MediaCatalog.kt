@@ -123,7 +123,7 @@ internal fun DetailPage.mountCatalog(
     refresh: () -> Unit, header: () -> CatalogHeader, columns: () -> Int,
     count: () -> Int, key: (Int) -> String, entry: @Composable (Int, MediaAdaptor, Int) -> Unit
 ) {
-    val host = requireActivity() as MediaDetailsActivity
+    val host = requireActivity()
     val cards = MediaAdaptor(0, null, host)
     content = {
         KiwamiTheme {

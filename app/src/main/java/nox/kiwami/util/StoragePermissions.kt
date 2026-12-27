@@ -99,13 +99,14 @@ class StoragePermissions {
 
 class LauncherWrapper(
     activity: AppCompatActivity,
-    contract: ActivityResultContracts.OpenDocumentTree
+    contract: ActivityResultContracts.OpenDocumentTree,
+    caller: androidx.activity.result.ActivityResultCaller = activity
 ) {
     private var launcher: ActivityResultLauncher<Uri?>
     var complete: (Boolean) -> Unit = {}
 
     init {
-        launcher = activity.registerForActivityResult(contract) { uri ->
+        launcher = caller.registerForActivityResult(contract) { uri ->
             if (uri != null) {
                 activity.contentResolver.takePersistableUriPermission(
                     uri,

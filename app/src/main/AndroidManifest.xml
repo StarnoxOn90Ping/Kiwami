@@ -316,16 +316,6 @@
             android:parentActivityName=".MainActivity" />
         <activity android:name=".media.user.ListActivity" />
         <activity
-            android:name=".home.HomeLibraryActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Kiwami.QuickLaunch"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
-        <activity
-            android:name=".home.HomeDetailsActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Kiwami.QuickLaunch"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
-        <activity
             android:name=".profile.SingleStatActivity"
             android:parentActivityName=".profile.ProfileActivity" />
         <activity

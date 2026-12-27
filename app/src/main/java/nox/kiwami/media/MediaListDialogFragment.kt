@@ -20,7 +20,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.DatePickerFragment
@@ -74,7 +73,7 @@ class MediaListDialogFragment : BottomSheetDialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.mediaListContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin += navBarHeight }
         var media: Media?
-        val model: MediaDetailsViewModel by activityViewModels()
+        val model: MediaDetailsViewModel by detailModel()
         val scope = viewLifecycleOwner.lifecycleScope
 
         model.getMedia().observe(this) { it ->

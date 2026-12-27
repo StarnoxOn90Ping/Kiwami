@@ -1,5 +1,6 @@
 package nox.kiwami.media.manga
 
+import nox.kiwami.media.detailModel
 import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
@@ -22,7 +23,6 @@ import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.math.MathUtils.clamp
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
 import nox.kiwami.media.CatalogActions
@@ -38,7 +38,6 @@ import nox.kiwami.download.manga.MangaServiceDataSingleton
 import nox.kiwami.dp
 import nox.kiwami.home.continuebar.ContinueTracker
 import nox.kiwami.media.Media
-import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.SourceSettingsSheet
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaNameAdapter
@@ -72,7 +71,7 @@ import kotlin.math.ceil
 
 open class MangaReadFragment : nox.kiwami.media.DetailPage() {
     private var screen = CatalogState()
-    private val model: MediaDetailsViewModel by activityViewModels()
+    private val model: MediaDetailsViewModel by detailModel()
 
     private lateinit var media: Media
 
@@ -677,7 +676,7 @@ open class MangaReadFragment : nox.kiwami.media.DetailPage() {
                 }
             }
             if (!hasDirAccess(it)) {
-                (it as MediaDetailsActivity).accessAlertDialog(it.launcher) { success ->
+                (it as androidx.appcompat.app.AppCompatActivity).accessAlertDialog((requireParentFragment() as nox.kiwami.media.DetailSession).launcher) { success ->
                     if (success) {
                         continueDownload()
                     } else {

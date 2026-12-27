@@ -1,5 +1,6 @@
 package nox.kiwami.media.comments
 
+import nox.kiwami.media.detailModel
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -17,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.*
 import nox.kiwami.R
@@ -28,7 +28,6 @@ import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.home.HomeImage
 import nox.kiwami.home.rememberHomeBitmap
 import nox.kiwami.media.MediaAdaptor
-import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.TrackerList
@@ -41,8 +40,8 @@ import nox.kiwami.ui.theme.Kiwami
 import nox.kiwami.ui.theme.KiwamiTheme
 
 class CommentsFragment : nox.kiwami.media.DetailPage() {
-    private val host get() = requireActivity() as MediaDetailsActivity
-    private val model: MediaDetailsViewModel by activityViewModels()
+    private val host get() = requireParentFragment() as nox.kiwami.media.DetailSession
+    private val model: MediaDetailsViewModel by detailModel()
     private var mediaId = -1
     private var mediaName = ""
     private var isAnime = true
@@ -390,7 +389,7 @@ class CommentsFragment : nox.kiwami.media.DetailPage() {
             snackString("No episode tagged in this comment")
             return
         }
-        val model: MediaDetailsViewModel by activityViewModels()
+        val model: MediaDetailsViewModel by detailModel()
         val currentMedia = model.getMedia().value ?: return
 
         if (TrackerList.isActive()) {
@@ -419,7 +418,7 @@ class CommentsFragment : nox.kiwami.media.DetailPage() {
     }
 
     fun onTagClicked(tag: String) {
-        val model: MediaDetailsViewModel by activityViewModels()
+        val model: MediaDetailsViewModel by detailModel()
         val currentMedia = model.getMedia().value ?: return
 
         if (TrackerList.isActive()) {

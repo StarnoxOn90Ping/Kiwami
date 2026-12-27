@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.media.detailModel
 import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.addons.download.DownloaderGate
 import nox.kiwami.media.TrackerList
@@ -17,7 +18,6 @@ import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.math.MathUtils
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import nox.kiwami.R
@@ -38,7 +38,6 @@ import nox.kiwami.download.anime.AnimeDownloaderService
 import nox.kiwami.download.findValidName
 import nox.kiwami.dp
 import nox.kiwami.media.Media
-import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.SourceSettingsSheet
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaNameAdapter
@@ -73,7 +72,7 @@ import kotlin.math.max
 
 class AnimeWatchFragment : nox.kiwami.media.DetailPage() {
     private var screen = CatalogState()
-    private val model: MediaDetailsViewModel by activityViewModels()
+    private val model: MediaDetailsViewModel by detailModel()
 
     private lateinit var media: Media
 
@@ -817,7 +816,7 @@ class AnimeWatchFragment : nox.kiwami.media.DetailPage() {
         }
         activity?.let {
             if (!hasDirAccess(it)) {
-                (it as MediaDetailsActivity).accessAlertDialog(it.launcher) { success ->
+                (it as androidx.appcompat.app.AppCompatActivity).accessAlertDialog((requireParentFragment() as nox.kiwami.media.DetailSession).launcher) { success ->
                     if (success) {
                         model.onEpisodeClick(
                             media =  media,

@@ -10,7 +10,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.core.math.MathUtils.clamp
 import androidx.core.view.updateLayoutParams
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -34,7 +33,7 @@ class SourceSearchDialogFragment : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetSourceSearchBinding? = null
     private val binding get() = _binding!!
-    val model: MediaDetailsViewModel by activityViewModels()
+    val model: MediaDetailsViewModel by detailModel()
     private var searched = false
     var anime = true
     var i: Int? = null

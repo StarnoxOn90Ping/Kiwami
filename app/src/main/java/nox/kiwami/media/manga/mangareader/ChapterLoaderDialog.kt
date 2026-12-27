@@ -1,5 +1,6 @@
 package nox.kiwami.media.manga.mangareader
 
+import nox.kiwami.media.detailModel
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -7,7 +8,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.R
@@ -27,7 +27,7 @@ class ChapterLoaderDialog : BottomSheetDialogFragment() {
     private var _binding: BottomSheetSelectorBinding? = null
     private val binding get() = _binding!!
 
-    val model: MediaDetailsViewModel by activityViewModels()
+    val model: MediaDetailsViewModel by detailModel()
 
     private val launch: Boolean by lazy { arguments?.getBoolean("launch", false) ?: false }
     private val chp: MangaChapter by lazy { arguments?.getSerialized("next")!! }

@@ -36,6 +36,7 @@ import nox.kiwami.home.AnimeFragment
 import nox.kiwami.home.HomeFragment
 import nox.kiwami.home.LoginFragment
 import nox.kiwami.home.MangaFragment
+import nox.kiwami.home.HomePanel
 import nox.kiwami.home.MainNavigation
 import nox.kiwami.home.OfflinePill
 import nox.kiwami.media.MediaDetailsActivity
@@ -199,7 +200,10 @@ class MainActivity : AppCompatActivity() {
             binding.root.addView(splash.root)
             splash.splashImage.play()
 
-            delay(2000)
+            kotlinx.coroutines.withTimeoutOrNull(2000L) {
+                delay(650)
+                while (currentFeed.value == null || !binding.mainFeed.isLaidOut) delay(32)
+            }
 
             ObjectAnimator.ofFloat(
                 splash.root,
@@ -249,12 +253,25 @@ class MainActivity : AppCompatActivity() {
             bottomBar = navbar
             val sideButtons = nox.kiwami.home.HomeSideButtons(this)
             sideButtons.attach()
-            binding.includedNavbar.navbar.setContent {
-                nox.kiwami.ui.theme.KiwamiTheme { MainNavigation(navbar, sideButtons) }
+            @Suppress("DEPRECATION")
+            (savedInstanceState?.getParcelable<Intent>("homeDestination")
+                ?: supportFragmentManager.findFragmentByTag(nox.kiwami.media.DETAIL_SESSION)
+                    ?.arguments?.getParcelable<Intent>("destination")
+                ?: supportFragmentManager.findFragmentByTag("home.library")
+                    ?.arguments?.getParcelable<Intent>("destination"))?.let {
+                navbar.layer = nox.kiwami.home.HomeLayer(it, restored = true)
             }
             binding.mainProgressBar.visibility = View.GONE
             binding.mainFeed.setContent {
-                nox.kiwami.home.HomeBackdrop(navbar) { MainFeed(currentFeed.value, disconnectedFeed.value) }
+                nox.kiwami.ui.theme.KiwamiTheme {
+                    androidx.compose.foundation.layout.Box {
+                        nox.kiwami.home.HomeBackdrop(navbar) { MainFeed(currentFeed.value, disconnectedFeed.value) }
+                        MainNavigation(navbar, sideButtons)
+                        navbar.layer?.let { layer ->
+                            androidx.compose.runtime.key(layer) { HomePanel(navbar, layer, binding.homeLibrary) }
+                        }
+                    }
+                }
             }
             navbar.onTabSelected = { index ->
                 selectedOption = index
@@ -393,6 +410,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt("mainPage", selectedOption)
+        bottomBarOrNull?.layer?.let {
+            val tag = if (it.library) "home.library" else nox.kiwami.media.DETAIL_SESSION
+            if (supportFragmentManager.findFragmentByTag(tag) == null) {
+                outState.putParcelable("homeDestination", it.destination)
+            }
+        }
         super.onSaveInstanceState(outState)
     }
 

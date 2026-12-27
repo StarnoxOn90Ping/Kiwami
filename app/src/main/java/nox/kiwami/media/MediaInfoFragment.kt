@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.text.HtmlCompat
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import java.io.Serializable
 import java.util.Locale
@@ -48,7 +47,7 @@ import nox.kiwami.ui.theme.Kiwami
 import nox.kiwami.ui.theme.KiwamiTheme
 
 class MediaInfoFragment : nox.kiwami.media.DetailPage() {
-    private val model: MediaDetailsViewModel by activityViewModels()
+    private val model: MediaDetailsViewModel by detailModel()
     private var tts: TextToSpeech? = null
     private var speaking by mutableStateOf(false)
     private var currentSong by mutableStateOf<ThemeSong?>(null)
@@ -81,7 +80,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
     }
 
     override fun initializePage() {
-        val host = requireActivity() as MediaDetailsActivity
+        val host = requireActivity()
         val cards = MediaAdaptor(0, null, host)
         var content by mutableStateOf<Media?>(null, neverEqualPolicy())
         var revision by mutableIntStateOf(0)

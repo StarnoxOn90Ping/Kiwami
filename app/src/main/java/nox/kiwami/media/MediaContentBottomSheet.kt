@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -28,7 +27,7 @@ class MediaContentBottomSheet : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetRecyclerBinding? = null
     private val binding get() = _binding!!
-    private val model: MediaDetailsViewModel by activityViewModels()
+    private val model: MediaDetailsViewModel by detailModel()
 
     override fun onCreateView(
         inflater: LayoutInflater,

@@ -1,5 +1,6 @@
 package nox.kiwami.media.anime
 
+import nox.kiwami.media.detailModel
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -12,7 +13,6 @@ import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Tracks
@@ -61,7 +61,7 @@ class SubtitleDialogFragment : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetSubtitlesBinding? = null
     private val binding get() = _binding!!
-    val model: MediaDetailsViewModel by activityViewModels()
+    val model: MediaDetailsViewModel by detailModel()
 
     private lateinit var episode: Episode
     private var currentSeasonEpisode: EpisodeMapper.SeasonEpisode? = null

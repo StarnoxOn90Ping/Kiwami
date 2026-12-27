@@ -1,5 +1,6 @@
 package nox.kiwami.media.novel
 
+import nox.kiwami.media.detailModel
 import nox.kiwami.addons.download.DownloaderGate
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -14,7 +15,6 @@ import nox.kiwami.parsers.novel.ConfigurableNovelSource
 import nox.kiwami.parsers.novel.NovelExtension
 import nox.kiwami.settings.extensionprefs.NovelSourcePreferencesFragment
 import nox.kiwami.util.customAlertDialog
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import nox.kiwami.R
 import nox.kiwami.currContext
@@ -28,7 +28,6 @@ import nox.kiwami.download.findValidName
 import nox.kiwami.download.novel.NovelDownloaderService
 import nox.kiwami.download.novel.NovelServiceDataSingleton
 import nox.kiwami.media.Media
-import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.media.SourceSettingsSheet
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaType
@@ -53,7 +52,7 @@ class NovelReadFragment : nox.kiwami.media.DetailPage(),
     DownloadedCheckCallback {
 
     private var screen = CatalogState()
-    val model: MediaDetailsViewModel by activityViewModels()
+    val model: MediaDetailsViewModel by detailModel()
 
     lateinit var media: Media
     var source = 0
@@ -108,7 +107,7 @@ class NovelReadFragment : nox.kiwami.media.DetailPage(),
                 }
             }
             if (!StoragePermissions.hasDirAccess(it)) {
-                (it as MediaDetailsActivity).accessAlertDialog(it.launcher) { success ->
+                (it as androidx.appcompat.app.AppCompatActivity).accessAlertDialog((requireParentFragment() as nox.kiwami.media.DetailSession).launcher) { success ->
                     if (success) {
                         continueDownload()
                     } else {

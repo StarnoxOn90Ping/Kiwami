@@ -1,5 +1,6 @@
 package nox.kiwami.connections.links
 
+import nox.kiwami.media.detailModel
 import android.app.Dialog
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -8,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,7 +29,7 @@ import nox.kiwami.util.Logger
 class TrackerListFragment : BottomSheetDialogFragment() {
     private var _binding: BottomSheetTrackerListBinding? = null
     private val binding get() = _binding!!
-    private val model: MediaDetailsViewModel by activityViewModels()
+    private val model: MediaDetailsViewModel by detailModel()
 
     private var anilistId = 0
     private var isAnime = true

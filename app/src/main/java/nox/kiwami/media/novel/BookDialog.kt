@@ -1,10 +1,10 @@
 package nox.kiwami.media.novel
 
+import nox.kiwami.media.detailModel
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import nox.kiwami.BottomSheetDialogFragment
@@ -21,7 +21,7 @@ class BookDialog : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
     private val viewList = mutableListOf<View>()
 
-    private val viewModel by activityViewModels<MediaDetailsViewModel>()
+    private val viewModel by detailModel()
 
     private lateinit var novelName: String
     private lateinit var novel: ShowResponse

@@ -1,6 +1,8 @@
 package nox.kiwami.media
 
-import nox.kiwami.home.HomePanel
+import androidx.fragment.app.Fragment
+import androidx.compose.runtime.Composable
+import nox.kiwami.media.MediaDetailsActivity.Companion.mediaSingleton
 import nox.kiwami.util.renderTrace
 import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.connections.tracking.TrackerAccounts
@@ -8,7 +10,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
+import androidx.fragment.app.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.MutableLiveData
@@ -49,11 +51,56 @@ import androidx.compose.ui.platform.ComposeView
 import nox.kiwami.ui.theme.KiwamiTheme
 
 
-open class MediaDetailsActivity : AppCompatActivity() {
+internal const val DETAIL_SESSION = "kiwami.details"
+
+internal fun Fragment.detailModel(): Lazy<MediaDetailsViewModel> = viewModels(ownerProducer = {
+    requireActivity().supportFragmentManager.findFragmentByTag(DETAIL_SESSION) as? DetailSession
+        ?: requireActivity()
+})
+
+class MediaDetailsActivity : AppCompatActivity() {
+    private lateinit var session: DetailSession
+    val media get() = session.media
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        renderTrace("Kiwami.details.theme") { ThemeManager(this).applyTheme(MediaSingleton.bitmap) }
+        initActivity(this)
+        val root = ComposeView(this)
+        setContentView(root)
+        session = supportFragmentManager.findFragmentByTag(DETAIL_SESSION) as? DetailSession
+            ?: DetailSession().also {
+                supportFragmentManager.beginTransaction().add(it, DETAIL_SESSION).commitNow()
+            }
+        root.setContent { KiwamiTheme { session.Render() } }
+    }
+
+    override fun onProvideAssistContent(outContent: android.app.assist.AssistContent?) {
+        super.onProvideAssistContent(outContent)
+        outContent?.intent = null
+    }
+
+    companion object {
+        var mediaSingleton: Media? = null
+    }
+}
+
+class DetailSession : Fragment() {
+    private val host get() = requireActivity() as AppCompatActivity
+    @Suppress("DEPRECATION")
+    private val intent get() = arguments?.getParcelable<Intent>("destination") ?: host.intent
+    private var content by mutableStateOf<@Composable () -> Unit>({})
+
+    @Composable
+    internal fun Render() {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.lifecycle.compose.LocalLifecycleOwner provides this
+        ) { content() }
+    }
+
     lateinit var launcher: LauncherWrapper
     private val pages = androidx.compose.runtime.mutableStateMapOf<Int, DetailPage>()
-    private lateinit var root: ComposeView
-    private val scope = lifecycleScope
+    private val scope get() = lifecycleScope
     private val model: MediaDetailsViewModel by viewModels()
     var selected by mutableStateOf(0)
     private var showComments by mutableStateOf(false)
@@ -80,7 +127,7 @@ open class MediaDetailsActivity : AppCompatActivity() {
             if (uri == null || kind == null || !::media.isInitialized) return@registerForActivityResult
             scope.launch {
                 val ok = CustomMediaImages.save(
-                    this@MediaDetailsActivity, media.id, kind, uri
+                    host, media.id, kind, uri
                 )
                 if (ok) {
                     applyMediaImages?.invoke()
@@ -95,11 +142,11 @@ open class MediaDetailsActivity : AppCompatActivity() {
     private fun showImageViewer(kind: CustomMediaImages.Kind) {
         val isCover = kind == CustomMediaImages.Kind.COVER
         val title = getString(if (isCover) R.string.cover else R.string.banner, media.userPreferredName)
-        val custom = CustomMediaImages.path(this, media.id, kind)
+        val custom = CustomMediaImages.path(host, media.id, kind)
         val current = custom ?: if (isCover) media.cover else (media.banner ?: media.cover)
         val canCustomize = CustomMediaImages.canCustomize(media.id, media.cover, media.banner)
         ImageViewDialog.newInstance(
-            this,
+            host,
             title,
             current,
             if (canCustomize) { dialog ->
@@ -108,7 +155,7 @@ open class MediaDetailsActivity : AppCompatActivity() {
                 pickCustomImage.launch("image/*")
             } else null,
             if (canCustomize && custom != null) { dialog ->
-                CustomMediaImages.remove(this, media.id, kind)
+                CustomMediaImages.remove(host, media.id, kind)
                 applyMediaImages?.invoke()
                 dialog.dismissAllowingStateLoss()
                 snackString("Original image restored")
@@ -127,7 +174,7 @@ open class MediaDetailsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        launcher = LauncherWrapper(this, ActivityResultContracts.OpenDocumentTree())
+        launcher = LauncherWrapper(host, ActivityResultContracts.OpenDocumentTree(), this)
         val savedId = savedInstanceState?.getInt("saved_media_id", -1)?.takeIf { it != -1 }
         val media: Media = intent.getSerialized("media")
             ?: savedId?.let { mediaCache.get(it) }
@@ -156,7 +203,7 @@ open class MediaDetailsActivity : AppCompatActivity() {
             val cover = media.cover.orEmpty()
             header.onLink = {
                 TrackerListFragment.newInstance(media.id, isAnime, title, cover)
-                    .show(supportFragmentManager, "tracker_list")
+                    .show(childFragmentManager, "tracker_list")
             }
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -194,21 +241,15 @@ open class MediaDetailsActivity : AppCompatActivity() {
         this.media = media
         if (media.name == "No media found") {
             snackString(media.name)
-            finish()
+            host.onBackPressedDispatcher.onBackPressed()
             return
         }
-        intent.putExtra("media", media as java.io.Serializable)
+        if (host is MediaDetailsActivity) intent.putExtra("media", media as java.io.Serializable)
         intent.putExtra("mediaId", media.id)
         mediaSingleton = null
         val coverHandoff = if (intent.getBooleanExtra("download", false)) MediaSingleton.bitmap else null
-        renderTrace("Kiwami.details.theme") { ThemeManager(this).applyTheme(MediaSingleton.bitmap) }
-        initActivity(this)
         MediaSingleton.bitmap = null
-
-        root = ComposeView(this)
-        if (this is nox.kiwami.home.HomeDetailsActivity) window.setBackgroundDrawableResource(android.R.color.transparent)
-        setContentView(root)
-        val cards = MediaAdaptor(0, null, this)
+        val cards = MediaAdaptor(0, null, host)
         header.title = media.userPreferredName
         header.status = media.status.orEmpty()
         val incognito = PrefManager.getVal<Boolean>(PrefName.Incognito)
@@ -227,11 +268,11 @@ open class MediaDetailsActivity : AppCompatActivity() {
             val id = media.id
             imageLookup = lifecycleScope.launch {
                 val (customCover, customBanner) = withContext(Dispatchers.IO) {
-                    val context = applicationContext
+                    val context = host.applicationContext
                     CustomMediaImages.path(context, id, CustomMediaImages.Kind.COVER) to
                         CustomMediaImages.path(context, id, CustomMediaImages.Kind.BANNER)
                 }
-                if (isFinishing || media.id != id) return@launch
+                if (!isAdded || host.isFinishing || media.id != id) return@launch
                 val coverUrl = customCover ?: media.cover
                 header.cover = coverUrl
                 header.banner = customBanner ?: media.banner
@@ -302,8 +343,8 @@ open class MediaDetailsActivity : AppCompatActivity() {
             }
             header.onList = {
                 if (TrackerAccounts.canSaveProgress) {
-                    if (supportFragmentManager.findFragmentByTag("dialog") == null)
-                        MediaListDialogFragment().show(supportFragmentManager, "dialog")
+                    if (childFragmentManager.findFragmentByTag("dialog") == null)
+                        MediaListDialogFragment().show(childFragmentManager, "dialog")
                 } else snackString(getString(TrackerAccounts.notConnectedMessage))
             }
             header.onReset = {
@@ -320,7 +361,7 @@ open class MediaDetailsActivity : AppCompatActivity() {
             if (outdated == true) {
                 model.clearDetailsOutdated()
                 com.google.android.material.snackbar.Snackbar.make(
-                    root,
+                    host.findViewById<android.view.View>(android.R.id.content),
                     "Info on this page is outdated",
                     com.google.android.material.snackbar.Snackbar.LENGTH_INDEFINITE
                 ).setAction("Refresh") {
@@ -348,7 +389,7 @@ open class MediaDetailsActivity : AppCompatActivity() {
                             model.loading = false
                             model.loadMedia(updatedMedia)
                         }
-                        dialog.show(supportFragmentManager, "localMapping")
+                        dialog.show(childFragmentManager, "localMapping")
                     }
                 }
 
@@ -419,33 +460,31 @@ open class MediaDetailsActivity : AppCompatActivity() {
         selected = requested.coerceIn(0, if (showComments) 2 else 1)
         val preload = media.cameFromContinue || isDownload || intent.getBooleanExtra("forceContinue", false)
         activatePage(selected, preload)
-        root.setContent {
-            KiwamiTheme {
-                HomePanel {
-                    DetailScreen(header, cards, coverHandoff, anime, media.format, selected, showComments,
-                        pages, incognito, animate, speed,
-                        onHome = {
-                            startActivity(Intent(this@MediaDetailsActivity, MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                                putExtra("goToHome", true)
-                            })
-                            finish()
-                        },
-                        onClose = { onBackPressedDispatcher.onBackPressed() },
-                        copy = { copyToClipboard(media.userPreferredName) },
-                        cover = { showImageViewer(CustomMediaImages.Kind.COVER) },
-                        banner = { showImageViewer(CustomMediaImages.Kind.BANNER) },
-                        select = { index ->
-                            if (index != selected && !supportFragmentManager.isStateSaved) {
-                                activatePage(index)
-                                val sel = model.loadSelected(media, isDownload)
-                                sel.window = selected
-                                model.saveSelected(media.id, sel)
-                            }
-                        },
-                        onTop = { top -> if (model.scrolledToTop.value != top) model.scrolledToTop.value = top })
-                }
-            }
+        content = {
+            DetailScreen(header, cards, coverHandoff, anime, media.format, selected, showComments,
+                pages, incognito, animate, speed,
+                onHome = {
+                    if (host is MainActivity) host.onBackPressedDispatcher.onBackPressed() else {
+                        startActivity(Intent(host, MainActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            putExtra("goToHome", true)
+                        })
+                        host.finish()
+                    }
+                },
+                onClose = { host.onBackPressedDispatcher.onBackPressed() },
+                copy = { copyToClipboard(media.userPreferredName) },
+                cover = { showImageViewer(CustomMediaImages.Kind.COVER) },
+                banner = { showImageViewer(CustomMediaImages.Kind.BANNER) },
+                select = { index ->
+                    if (index != selected && !childFragmentManager.isStateSaved) {
+                        activatePage(index)
+                        val sel = model.loadSelected(media, isDownload)
+                        sel.window = selected
+                        model.saveSelected(media.id, sel)
+                    }
+                },
+                onTop = { top -> if (model.scrolledToTop.value != top) model.scrolledToTop.value = top })
         }
 
         var initialLoadDone = false
@@ -467,19 +506,19 @@ open class MediaDetailsActivity : AppCompatActivity() {
             snackString(getString(R.string.unsubscribed_notification))
             return
         }
-        if (!nox.kiwami.hasNotificationPermission(this) &&
+        if (!nox.kiwami.hasNotificationPermission(host) &&
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
         ) {
             notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (!nox.kiwami.notifications.airing.AiringAlarmScheduler.canScheduleExact(this) &&
+        if (!nox.kiwami.notifications.airing.AiringAlarmScheduler.canScheduleExact(host) &&
             !PrefManager.getCustomVal("exact_alarm_prompted", false)
         ) {
             PrefManager.setCustomVal("exact_alarm_prompted", true)
             try {
                 startActivity(
                     Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                        .setData(android.net.Uri.parse("package:$packageName"))
+                        .setData(android.net.Uri.parse("package:${host.packageName}"))
                 )
             } catch (_: Exception) {}
         }
@@ -505,7 +544,7 @@ open class MediaDetailsActivity : AppCompatActivity() {
     }
 
     private fun activatePage(index: Int, preload: Boolean = false) {
-        val manager = supportFragmentManager
+        val manager = childFragmentManager
         if (manager.isStateSaved || manager.isDestroyed) return
         val transaction = manager.beginTransaction()
         for (position in 0..2) {
@@ -545,15 +584,10 @@ open class MediaDetailsActivity : AppCompatActivity() {
         showComments = false
     }
 
-    override fun onProvideAssistContent(outContent: android.app.assist.AssistContent?) {
-        super.onProvideAssistContent(outContent)
-        outContent?.intent = null
-    }
-
     override fun onDestroy() {
         super.onDestroy()
         Refresh.activity.remove(this.hashCode())
-        if (isFinishing && ::media.isInitialized) {
+        if ((isRemoving || activity?.isFinishing == true) && ::media.isInitialized) {
             MediaDetailsViewModel.endDownloadSession(media.id)
         }
         mediaSingleton = null
@@ -562,7 +596,6 @@ open class MediaDetailsActivity : AppCompatActivity() {
     }
 
     companion object {
-        var mediaSingleton: Media? = null
         private val mediaCache = android.util.LruCache<Int, Media>(10)
     }
 }

@@ -1,5 +1,6 @@
 package nox.kiwami.connections.links
 
+import nox.kiwami.media.detailModel
 import android.app.Dialog
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -10,7 +11,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.fragment.app.activityViewModels
 import nox.kiwami.BottomSheetDialogFragment
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
@@ -26,7 +26,7 @@ import nox.kiwami.openLinkInBrowser
 class AnilistSheetFragment : BottomSheetDialogFragment() {
     private var _binding: BottomSheetAnilistTrackerBinding? = null
     private val binding get() = _binding!!
-    private val model: MediaDetailsViewModel by activityViewModels()
+    private val model: MediaDetailsViewModel by detailModel()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState)

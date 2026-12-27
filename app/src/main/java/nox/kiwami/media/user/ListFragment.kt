@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import nox.kiwami.databinding.FragmentListBinding
 import nox.kiwami.media.Media
@@ -62,7 +63,7 @@ class ListFragment : Fragment() {
             }
             grid = true
         } else {
-            val model: ListViewModel by activityViewModels()
+            val model: ListViewModel by viewModels(ownerProducer = { requireParentFragment() })
             model.getLists().observe(viewLifecycleOwner) {
                 if (it != null) {
                     list = it.values.toList().getOrNull(pos!!)

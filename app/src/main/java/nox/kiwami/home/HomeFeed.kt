@@ -152,7 +152,8 @@ internal fun HomeFeed(
     refresh: () -> Unit
 ) {
     val scroll = rememberLazyListState()
-    val pulse = rememberShimmerPhase(KiwamiMotion(true, 1.33f))
+    val exposed = nox.kiwami.bottomBarOrNull?.layer == null
+    val pulse = rememberShimmerPhase(KiwamiMotion(exposed, 1.33f))
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     LaunchedEffect(scroll, resumed) {
         if (resumed) feed.refreshLayout()
@@ -180,7 +181,7 @@ internal fun HomeFeed(
             contentPadding = PaddingValues(bottom = 128.dp + with(LocalDensity.current) { bottomInset.toDp() })
         ) {
             item(key = "profile", contentType = "profile") {
-                HomeHeader(header, feed.cards, resumed && visible, scroll.isScrollInProgress || !heroVisible)
+                HomeHeader(header, feed.cards, exposed && resumed && visible, scroll.isScrollInProgress || !heroVisible)
             }
             if (feed.showHidden && !feed.hidden.entries.isNullOrEmpty()) {
                 item(key = -1, contentType = "shelf") { Shelf(feed.hidden, feed, pulse) }

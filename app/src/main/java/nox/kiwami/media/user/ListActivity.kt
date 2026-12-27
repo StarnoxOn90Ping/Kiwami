@@ -6,7 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.inputmethod.InputMethodManager
-import androidx.activity.viewModels
+import androidx.fragment.app.viewModels
+import androidx.fragment.app.Fragment
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
@@ -36,25 +37,40 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 
-open class ListActivity : AppCompatActivity() {
-    protected open fun installList(root: View) = setContentView(root)
-
-    private lateinit var binding: ActivityListBinding
-    private val scope = lifecycleScope
-    private var selectedTabIdx = 0
-
+class ListActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         ThemeManager(this).applyTheme()
-        binding = ActivityListBinding.inflate(layoutInflater)
+        if (PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) {
+            requestWindowFeature(Window.FEATURE_NO_TITLE)
+            hideSystemBarsExtendView()
+        }
+        if (savedInstanceState == null) {
+            supportFragmentManager.beginTransaction().add(android.R.id.content, LibrarySession()).commitNow()
+        }
+    }
+}
 
-        val primaryColor = getThemeColor(com.google.android.material.R.attr.colorSurface)
-        val primaryTextColor = getThemeColor(androidx.appcompat.R.attr.colorPrimary)
-        val secondaryTextColor = getThemeColor(com.google.android.material.R.attr.colorOutline)
+class LibrarySession : Fragment() {
+    private lateinit var binding: ActivityListBinding
+    private val scope get() = viewLifecycleOwner.lifecycleScope
+    private var selectedTabIdx = 0
 
-        window.statusBarColor = primaryColor
-        window.navigationBarColor = primaryColor
+    override fun onCreateView(inflater: android.view.LayoutInflater, container: ViewGroup?, state: Bundle?): View {
+        binding = ActivityListBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val host = requireActivity()
+        val embedded = host is nox.kiwami.MainActivity
+        val intent = arguments?.getParcelable<android.content.Intent>("destination") ?: host.intent
+        val primaryColor = host.getThemeColor(com.google.android.material.R.attr.colorSurface)
+        val primaryTextColor = host.getThemeColor(androidx.appcompat.R.attr.colorPrimary)
+        val secondaryTextColor = host.getThemeColor(com.google.android.material.R.attr.colorOutline)
+
+        if (!embedded) host.window.navigationBarColor = primaryColor
         binding.listed.visibility = View.GONE
         binding.listTabLayout.setBackgroundColor(primaryColor)
         binding.listAppBar.setBackgroundColor(primaryColor)
@@ -62,25 +78,21 @@ open class ListActivity : AppCompatActivity() {
         binding.listTabLayout.setTabTextColors(secondaryTextColor, primaryTextColor)
         binding.listTabLayout.setSelectedTabIndicatorColor(primaryTextColor)
         binding.listTabLayout.visibility = View.GONE
-        if (this is nox.kiwami.home.HomeLibraryActivity) {
-            nox.kiwami.initActivity(this)
+        if (embedded) {
             binding.root.setBackgroundColor(primaryColor)
             binding.root.fitsSystemWindows = false
             binding.root.setPadding(0, 0, 0, navBarHeight)
         } else if (!PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) {
-            this.window.statusBarColor =
-                ContextCompat.getColor(this, R.color.nav_bg_inv)
+            host.window.statusBarColor =
+                ContextCompat.getColor(host, R.color.nav_bg_inv)
             binding.root.fitsSystemWindows = true
 
         } else {
             binding.root.fitsSystemWindows = false
-            requestWindowFeature(Window.FEATURE_NO_TITLE)
-            hideSystemBarsExtendView()
             binding.settingsContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 topMargin = statusBarHeight
             }
         }
-        installList(binding.root)
 
         val anime = intent.getBooleanExtra("anime", true)
         binding.listTitle.text = getString(
@@ -93,7 +105,7 @@ open class ListActivity : AppCompatActivity() {
         binding.listTitleBig.apply {
             visibility = View.VISIBLE
             text = if (owner != null) getString(R.string.list_owner, owner) else kind
-            setGradientText(primaryTextColor, getThemeColor(com.google.android.material.R.attr.colorTertiary))
+            setGradientText(primaryTextColor, host.getThemeColor(com.google.android.material.R.attr.colorTertiary))
             fadeInDown()
         }
         if (owner != null) {
@@ -106,7 +118,7 @@ open class ListActivity : AppCompatActivity() {
         (binding.listActionsRow as LinearLayout).gravity = Gravity.CENTER
 
         val density = resources.displayMetrics.density
-        val extraBottom = if (this !is nox.kiwami.home.HomeLibraryActivity && PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) navBarHeight else 0
+        val extraBottom = if (!embedded && PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) navBarHeight else 0
         binding.listCategoryBar.apply {
             visibility = View.VISIBLE
             updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -122,7 +134,7 @@ open class ListActivity : AppCompatActivity() {
         binding.listCategoryBar.onSelected = { i -> binding.listTabLayout.getTabAt(i)?.select() }
         binding.listTabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
-                this@ListActivity.selectedTabIdx = tab?.position ?: 0
+                this@LibrarySession.selectedTabIdx = tab?.position ?: 0
                 binding.listCategoryBar.select(tab?.position ?: 0)
             }
 
@@ -131,7 +143,7 @@ open class ListActivity : AppCompatActivity() {
         })
 
         val model: ListViewModel by viewModels()
-        model.getLists().observe(this) {
+        model.getLists().observe(viewLifecycleOwner) {
             val defaultKeys = listOf(
                 "Reading",
                 "Watching",
@@ -164,7 +176,7 @@ open class ListActivity : AppCompatActivity() {
         }
 
         val live = Refresh.activity.getOrPut(this.hashCode()) { MutableLiveData(true) }
-        live.observe(this) {
+        live.observe(viewLifecycleOwner) {
             if (it) {
                 scope.launch {
                     withContext(Dispatchers.IO) {
@@ -179,7 +191,7 @@ open class ListActivity : AppCompatActivity() {
         }
 
         binding.listSort.setOnClickListener {
-            val popup = PopupMenu(this, it)
+            val popup = PopupMenu(host, it)
             popup.setOnMenuItemClickListener { item ->
                 val sort = when (item.itemId) {
                     R.id.score -> "score"
@@ -210,7 +222,7 @@ open class ListActivity : AppCompatActivity() {
         }
 
         binding.filter.setOnClickListener {
-            val popup = PopupMenu(this, it)
+            val popup = PopupMenu(host, it)
             popup.menu.add(Menu.NONE, 0, Menu.NONE, "All")
 
             val genres = model.getAllGenres()
@@ -247,7 +259,7 @@ open class ListActivity : AppCompatActivity() {
             val currentTab =
                 binding.listTabLayout.getTabAt(binding.listTabLayout.selectedTabPosition)
             val currentFragment =
-                supportFragmentManager.findFragmentByTag("f" + currentTab?.position.toString()) as? ListFragment
+                childFragmentManager.findFragmentByTag("f" + currentTab?.position.toString()) as? ListFragment
             currentFragment?.randomOptionClick()
         }
 
@@ -270,13 +282,13 @@ open class ListActivity : AppCompatActivity() {
         } else {
             binding.searchView.visibility = View.VISIBLE
             binding.searchViewText.requestFocus()
-            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+            val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showSoftInput(binding.searchViewText, InputMethodManager.SHOW_IMPLICIT)
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
+    override fun onDestroyView() {
+        super.onDestroyView()
         Refresh.activity.remove(this.hashCode())
         if (::binding.isInitialized) {
             binding.listViewPager.adapter = null
