@@ -1,9 +1,6 @@
 <resources>
-    <item type="id" name="continue_layout_picker" />
-    <string name="home_continue_style">Continue layout</string>
-    <string name="home_gallery">Gallery</string>
-    <string name="home_poster">Poster</string>
-    <string name="home_stack">Stack</string>
-    <string name="home_resume_action">Continue</string>
+    <string name="home_continue_of">%1$s of %2$d</string>
+    <string name="home_continue_minutes">%1$d min left</string>
+    <string name="home_continue_pages">Page %1$d of %2$d</string>
     <string name="home_stories_menu">Stories</string>
 </resources>

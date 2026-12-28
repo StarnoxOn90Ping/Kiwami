@@ -30,6 +30,8 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.statusBarHeight
 import nox.kiwami.ui.theme.Kiwami
 
+internal fun android.graphics.Bitmap.isWideTitleLogo() = width >= height * 1.6f
+
 @Composable
 internal fun DiscoveryCarousel(entries: List<HomeEntry>, cards: MediaAdaptor, active: Boolean) {
     val colors = Kiwami.colors
@@ -121,7 +123,7 @@ private fun Hero(entry: HomeEntry, cards: MediaAdaptor, active: Boolean) {
         Box(Modifier.matchParentSize().background(gradient))
         TrendingCard(info, hero, Modifier.align(Alignment.BottomCenter), open, edit, {
             val image = rememberHomeBitmap(cards, logo.takeIf { logos }, 300.dp, 84.dp, fit = true).value
-            if (image != null && image.width >= image.height * 1.6f) {
+            if (image != null && image.isWideTitleLogo()) {
                 Image(remember(image) { image.asImageBitmap() }, info.title,
                     Modifier.fillMaxWidth().heightIn(max = 84.dp), Alignment.CenterStart, ContentScale.Fit)
             } else {

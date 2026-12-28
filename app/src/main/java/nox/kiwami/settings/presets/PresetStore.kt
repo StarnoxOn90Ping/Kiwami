@@ -41,7 +41,7 @@ internal object PresetStore {
             PrefName.UseOLED, PrefName.UseSystemFont, PrefName.UseMaterialYou,
             PrefName.UseCustomTheme, PrefName.CustomThemeInt, PrefName.UseSourceTheme,
             PrefName.ImmersiveMode, PrefName.SmallView, PrefName.AiringDotPosition,
-            PrefName.ContinueStyle, PrefName.EpisodeNumbersStyle, PrefName.CarouselClearLogo, PrefName.BannerAnimations,
+            PrefName.EpisodeNumbersStyle, PrefName.CarouselClearLogo, PrefName.BannerAnimations,
             PrefName.LayoutAnimations, PrefName.WatchedShimmer, PrefName.AutoPlay,
             PrefName.DefaultSpeed, PrefName.CursedSpeeds, PrefName.AlwaysContinue,
             PrefName.AutoSkipOPED, PrefName.AutoSkipRecap, PrefName.AutoSkipFiller,

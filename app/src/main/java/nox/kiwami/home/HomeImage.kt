@@ -34,11 +34,12 @@ internal fun rememberHomeBitmap(
     fit: Boolean = false,
     fallbackUrl: String? = null,
     cinematic: Boolean = false,
-    highRes: String? = null
+    highRes: String? = null,
+    onFailure: (() -> Unit)? = null
 ): State<Bitmap?> {
     val context = LocalContext.current.applicationContext
     val density = LocalDensity.current
-    val w = with(density) { width.roundToPx().coerceIn(1, 1440) }
+    val w = with(density) { width.roundToPx().coerceIn(1, if (cinematic && fit) 2560 else 1440) }
     val h = with(density) { height.roundToPx().coerceIn(1, 1080) }
     val result = remember(url, w, h, version, blurred, fit, fallbackUrl, cinematic, highRes) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(result) {
@@ -51,7 +52,10 @@ internal fun rememberHomeBitmap(
                 Logger.log(error)
                 null
             }
-        } ?: return@LaunchedEffect
+        } ?: run {
+            onFailure?.invoke()
+            return@LaunchedEffect
+        }
         val request = ImageRequest.Builder(context)
             .data(source)
             .size(w, h)
@@ -74,6 +78,7 @@ internal fun rememberHomeBitmap(
                 }
             }
         }
+        if (result.value == null) onFailure?.invoke()
     }
     return result
 }

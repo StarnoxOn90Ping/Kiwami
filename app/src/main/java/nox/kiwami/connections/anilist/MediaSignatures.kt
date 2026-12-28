@@ -5,6 +5,7 @@ import nox.kiwami.profile.User
 
 fun mediaSignature(m: Media): String = buildString {
     append(m.id).append('|').append(m.cover).append('|').append(m.cinematicCover).append('|').append(m.userPreferredName).append('|')
+    append(m.banner).append('|')
     append(m.userProgress).append('|').append(m.userProgressVolumes).append('|')
     append(m.userStatus).append('|').append(m.userScore).append('|').append(m.userUpdatedAt).append('|')
     append(m.meanScore).append('|').append(m.status).append('|').append(m.format).append('|')

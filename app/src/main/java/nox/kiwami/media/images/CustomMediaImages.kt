@@ -57,6 +57,9 @@ object CustomMediaImages {
         index = null
     }
 
+    internal fun indexedPath(mediaId: Int, kind: Kind): String? =
+        (index ?: buildIndex())["${mediaId}_${kind.tag}"]?.takeIf { it.exists() }?.absolutePath
+
     fun overrideFor(url: String?): File? {
         if (url.isNullOrEmpty() || !url.startsWith("http")) return null
         val map = index ?: try {
