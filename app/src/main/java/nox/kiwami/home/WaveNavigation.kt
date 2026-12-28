@@ -210,30 +210,30 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
         return width * (logical + 1.5f) / 5f
     }
 
-    fun drawRear(canvas: Canvas, w: Int, h: Int, top: Float, bottom: Float, expanded: Float, artwork: Float) {
+    fun drawRear(canvas: Canvas, w: Int, h: Int, top: Float, bottom: Float, expanded: Float, surfaceProgress: Float) {
         if (width != w || height != h) resize(w, h)
         paint.style = Paint.Style.FILL
         paint.alpha = 255
         canvas.save()
         canvas.translate(0f, top)
-        if (artwork < 1f) {
+        if (surfaceProgress < 1f) {
             back.set(rearRim)
             back.lineTo(w.toFloat(), bottom - top)
             back.lineTo(0f, bottom - top)
             back.close()
             paint.shader = rearShade
-            paint.alpha = ((1f - artwork) * 255f).toInt()
+            paint.alpha = ((1f - surfaceProgress) * 255f).toInt()
             canvas.drawPath(back, paint)
             paint.shader = null
         }
         val half = min(14f * density, width * 0.035f) * (1f + .8f * expanded)
         val mid = paddingTop / 2f + 9.5f * density * expanded
         val thickness = (1.5f + .5f * expanded) * density
-        if (artwork > 0f) {
+        if (surfaceProgress > 0f) {
             for (step in 3 downTo 1) {
                 val inset = step * .8f * density
                 val radius = thickness + inset
-                paint.color = ColorUtils.setAlphaComponent(contrast, (artwork * (4 - step) * 24).toInt())
+                paint.color = ColorUtils.setAlphaComponent(contrast, (surfaceProgress * (4 - step) * 24).toInt())
                 canvas.drawRoundRect(width / 2f - half - inset, mid - radius + density,
                     width / 2f + half + inset, mid + radius + density, radius, radius, paint)
             }
@@ -328,9 +328,8 @@ private fun RearSurface(nav: WaveNavigation, painter: WavePainter) {
         val progress = layer?.progress ?: 0f
         val bar = 89.dp.roundToPx()
         val top = size.height - navBarHeight - bar - (layer?.travelPx ?: 0f) * progress
-        val t = if (layer?.library == false) ((progress - .12f) / .40f).coerceIn(0f, 1f) else 0f
         painter.drawRear(drawContext.canvas.nativeCanvas, size.width.toInt(), bar, top, size.height,
-            progress, t * t * (3f - 2f * t))
+            progress, layer?.surfaceProgress ?: 0f)
     }
 }
 
@@ -381,10 +380,8 @@ internal fun MainNavigation(nav: WaveNavigation, buttons: HomeSideButtons, desti
         Box(Modifier.fillMaxWidth().height(180.dp + inset).graphicsLayer {
             alpha = 1f - (nav.layer?.progress ?: 0f)
         }.background(fade))
-        val media = nav.layer?.library == false
-        if (!media) RearSurface(nav, painter)
         destination()
-        if (media) RearSurface(nav, painter)
+        RearSurface(nav, painter)
         Box(Modifier.fillMaxWidth().height(89.dp + inset).graphicsLayer {
             translationY = (nav.layer?.front ?: 0f) * size.height
         }) {

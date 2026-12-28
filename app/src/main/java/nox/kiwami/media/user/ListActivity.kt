@@ -73,13 +73,13 @@ class LibrarySession : Fragment() {
         if (!embedded) host.window.navigationBarColor = primaryColor
         binding.listed.visibility = View.GONE
         binding.listTabLayout.setBackgroundColor(primaryColor)
-        binding.listAppBar.setBackgroundColor(primaryColor)
+        if (embedded) binding.listAppBar.background = null else binding.listAppBar.setBackgroundColor(primaryColor)
         binding.listTitle.setTextColor(primaryTextColor)
         binding.listTabLayout.setTabTextColors(secondaryTextColor, primaryTextColor)
         binding.listTabLayout.setSelectedTabIndicatorColor(primaryTextColor)
         binding.listTabLayout.visibility = View.GONE
         if (embedded) {
-            binding.root.setBackgroundColor(primaryColor)
+            binding.root.background = null
             binding.root.fitsSystemWindows = false
             binding.root.setPadding(0, 0, 0, navBarHeight)
         } else if (!PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) {

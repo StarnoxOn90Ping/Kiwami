@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,7 +65,11 @@ internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
     }
 
     val offsetPx get() = travelPx * (1f - progress)
-    val libraryOffsetPx get() = offsetPx * .94f
+    val surfaceProgress: Float
+        get() {
+            val t = ((progress - .12f) / .40f).coerceIn(0f, 1f)
+            return t * t * (3f - 2f * t)
+        }
 
     suspend fun awaitOpen() {
         snapshotFlow { progress }.first { it == 1f }
@@ -184,7 +189,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         val distance = with(density) {
             (constraints.maxHeight - navBarHeight - 89.dp.roundToPx() - top.roundToPx()).coerceAtLeast(1).toFloat()
         }
-        val header = with(density) { (top + PanelHandleHeight).roundToPx() }
+        val header = with(density) { top.roundToPx() + PanelHandleHeight.roundToPx() }
         SideEffect { layer.travelPx = distance }
         if (layer.library) {
             val barHeight = with(density) { 89.dp.toPx() } + navBarHeight
@@ -195,12 +200,11 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                 val bounds = android.graphics.Rect()
                 fun update() {
                     val height = libraryView.height
-                    val edge = layer.offsetPx
-                    val shift = layer.libraryOffsetPx
+                    val shift = layer.offsetPx
                     libraryView.translationY = shift
-                    val topClip = (edge - shift).roundToInt().coerceAtLeast(0)
+                    libraryView.alpha = layer.surfaceProgress
                     val bottomClip = (height - shift - barHeight * (1f - layer.front)).roundToInt()
-                    bounds.set(0, topClip, libraryView.width, maxOf(topClip, bottomClip))
+                    bounds.set(0, 0, libraryView.width, bottomClip.coerceAtLeast(0))
                     libraryView.clipBounds = bounds
                 }
                 val listener = android.view.View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
@@ -212,6 +216,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                     libraryView.removeOnLayoutChangeListener(listener)
                     libraryView.clipBounds = null
                     libraryView.translationY = 0f
+                    libraryView.alpha = 1f
                 }
             }
         }
@@ -224,41 +229,39 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                     minOf(layer.progress, .62f) / .62f, layer.reveal + delta)
             }
         }
-        if (!layer.library) {
-            val background = Kiwami.colors.background
-            Spacer(Modifier.fillMaxSize().drawBehind {
-                val amount = layer.progress
-                if (amount > 0f) {
-                    val edge = top.toPx() + layer.offsetPx + 44.dp.toPx()
-                    drawRect(background, size = size.copy(height = minOf(edge, size.height)), alpha = amount * amount)
-                }
-            })
-        }
+        val colors = Kiwami.colors
+        Spacer(Modifier.fillMaxSize().drawBehind {
+            val amount = layer.progress
+            if (amount > 0f) {
+                val edge = top.toPx() + layer.offsetPx + 44.dp.toPx()
+                drawRect(colors.background, size = size.copy(height = minOf(edge, size.height)), alpha = amount * amount)
+            }
+        })
         Box(Modifier.fillMaxWidth().height(top).clickable(
             interactionSource = null, indication = null, onClickLabel = stringResource(R.string.close)
         ) { settle(true) })
         Box(Modifier.padding(top = top).fillMaxSize()) {
-            if (layer.library) {
-                Box(Modifier.fillMaxSize().padding(top = PanelHandleHeight).graphicsLayer {
-                    clip = true
-                    translationY = layer.offsetPx
-                }.background(Kiwami.colors.background))
-            } else {
-                val rim = remember(density) {
-                    GenericShape { size, _ ->
-                        asAndroidPath().apply {
-                            waveRim(size.width, density.density)
-                            lineTo(size.width, size.height)
-                            lineTo(0f, size.height)
-                            close()
-                        }
+            val rim = remember(density) {
+                GenericShape { size, _ ->
+                    asAndroidPath().apply {
+                        waveRim(size.width, density.density)
+                        lineTo(size.width, size.height)
+                        lineTo(0f, size.height)
+                        close()
                     }
                 }
-                Box(Modifier.fillMaxSize().graphicsLayer {
-                    shape = rim
-                    clip = true
-                    translationY = layer.offsetPx
-                }.background(Kiwami.colors.background)) {
+            }
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                shape = rim
+                clip = true
+                translationY = layer.offsetPx
+            }.background(if (layer.library) colors.surface else colors.background)) {
+                if (layer.library) {
+                    val tint = remember(colors) {
+                        Brush.verticalGradient(listOf(colors.primary.copy(alpha = .10f), colors.primary.copy(alpha = 0f)))
+                    }
+                    Spacer(Modifier.fillMaxWidth().height(76.dp).background(tint))
+                } else {
                     val detail = session as? DetailSession
                     if (detail != null) {
                         CompositionLocalProvider(LocalHomeLayer provides layer) { detail.Render() }
