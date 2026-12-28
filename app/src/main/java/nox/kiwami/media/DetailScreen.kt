@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import nox.kiwami.R
+import nox.kiwami.home.PanelHandleHeight
 import nox.kiwami.ui.theme.Kiwami
 import kotlin.math.roundToInt
 
@@ -60,8 +61,8 @@ internal fun DetailScreen(
     val density = LocalDensity.current
     val ime = WindowInsets.ime.getBottom(density) > 0
     val layer = nox.kiwami.home.LocalHomeLayer.current
-    val status = if (layer != null) 0.dp else with(density) { WindowInsets.statusBars.getTop(this).toDp() }
-    val coverTop = (status + 58.dp) * 1.5f
+    val status = if (layer != null) PanelHandleHeight else with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val coverTop = if (layer != null) status + 87.dp else (status + 58.dp) * 1.5f
     val bar = status + 64.dp
     val colors = Kiwami.colors
     var collapsed by rememberSaveable { mutableFloatStateOf(0f) }
@@ -141,7 +142,7 @@ internal fun DetailScreen(
             }
             if (!rail && !ime) Box(Modifier.height(64.dp).fillMaxWidth().graphicsLayer {
                 if (layer != null) {
-                    translationY = (size.height + nox.kiwami.navBarHeight) * (1f - layer.reveal) - layer.contentOffsetPx
+                    translationY = (size.height + nox.kiwami.navBarHeight) * (1f - layer.reveal) - layer.offsetPx
                 }
             }.background(colors.surface)) {
                 DetailsTabs(anime, format, comments, selected, select)

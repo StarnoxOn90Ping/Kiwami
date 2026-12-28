@@ -2,6 +2,9 @@ package nox.kiwami.home
 
 import android.animation.ValueAnimator
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.pointer.pointerInput
 import nox.kiwami.ui.theme.Kiwami
@@ -39,6 +42,7 @@ import nox.kiwami.media.user.ListActivity
 import nox.kiwami.navBarHeight
 import nox.kiwami.statusBarHeight
 
+internal val PanelHandleHeight = 34.dp
 internal val LocalHomeLayer = staticCompositionLocalOf<HomeLayer?> { null }
 
 internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
@@ -60,7 +64,7 @@ internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
     }
 
     val offsetPx get() = travelPx * (1f - progress)
-    val contentOffsetPx get() = offsetPx * .94f
+    val libraryOffsetPx get() = offsetPx * .94f
 
     suspend fun awaitOpen() {
         snapshotFlow { progress }.first { it == 1f }
@@ -177,9 +181,10 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
     BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }) {
         val density = LocalDensity.current
         val top = maxOf(maxHeight * .07f, with(density) { statusBarHeight.toDp() })
-        val start = maxHeight - with(density) { navBarHeight.toDp() } - 89.dp
-        val distance = with(density) { (start - top).toPx().coerceAtLeast(1f) }
-        val header = with(density) { (top + 34.dp).roundToPx() }
+        val distance = with(density) {
+            (constraints.maxHeight - navBarHeight - 89.dp.roundToPx() - top.roundToPx()).coerceAtLeast(1).toFloat()
+        }
+        val header = with(density) { (top + PanelHandleHeight).roundToPx() }
         SideEffect { layer.travelPx = distance }
         if (layer.library) {
             val barHeight = with(density) { 89.dp.toPx() } + navBarHeight
@@ -191,7 +196,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                 fun update() {
                     val height = libraryView.height
                     val edge = layer.offsetPx
-                    val shift = layer.contentOffsetPx
+                    val shift = layer.libraryOffsetPx
                     libraryView.translationY = shift
                     val topClip = (edge - shift).roundToInt().coerceAtLeast(0)
                     val bottomClip = (height - shift - barHeight * (1f - layer.front)).roundToInt()
@@ -219,16 +224,40 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                     minOf(layer.progress, .62f) / .62f, layer.reveal + delta)
             }
         }
+        if (!layer.library) {
+            val background = Kiwami.colors.background
+            Spacer(Modifier.fillMaxSize().drawBehind {
+                val amount = layer.progress
+                if (amount > 0f) {
+                    val edge = top.toPx() + layer.offsetPx + 44.dp.toPx()
+                    drawRect(background, size = size.copy(height = minOf(edge, size.height)), alpha = amount * amount)
+                }
+            })
+        }
         Box(Modifier.fillMaxWidth().height(top).clickable(
             interactionSource = null, indication = null, onClickLabel = stringResource(R.string.close)
         ) { settle(true) })
         Box(Modifier.padding(top = top).fillMaxSize()) {
-            Box(Modifier.fillMaxSize().padding(top = 34.dp).graphicsLayer {
-                clip = true
-                translationY = layer.offsetPx
-            }) {
+            if (layer.library) {
+                Box(Modifier.fillMaxSize().padding(top = PanelHandleHeight).graphicsLayer {
+                    clip = true
+                    translationY = layer.offsetPx
+                }.background(Kiwami.colors.background))
+            } else {
+                val rim = remember(density) {
+                    GenericShape { size, _ ->
+                        asAndroidPath().apply {
+                            waveRim(size.width, density.density)
+                            lineTo(size.width, size.height)
+                            lineTo(0f, size.height)
+                            close()
+                        }
+                    }
+                }
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    translationY = layer.contentOffsetPx - layer.offsetPx
+                    shape = rim
+                    clip = true
+                    translationY = layer.offsetPx
                 }.background(Kiwami.colors.background)) {
                     val detail = session as? DetailSession
                     if (detail != null) {
@@ -236,7 +265,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(34.dp)
+            Box(Modifier.fillMaxWidth().height(PanelHandleHeight)
                 .graphicsLayer { translationY = layer.offsetPx }
                 .draggable(drag, Orientation.Vertical, enabled = !closing,
                     onDragStarted = { job?.cancel() },

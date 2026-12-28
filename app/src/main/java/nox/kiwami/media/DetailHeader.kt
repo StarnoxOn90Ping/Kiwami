@@ -147,6 +147,7 @@ internal fun DetailBanner(state: DetailHeaderState, cards: MediaAdaptor, animate
         val image by rememberHomeBitmap(cards, if (blurred) state.cover else state.banner,
             maxWidth, maxHeight, state.version, blurred = blurred)
         val background = Kiwami.colors.background
+        val panel = nox.kiwami.home.LocalHomeLayer.current != null
         image?.let { bitmap ->
             val pixels = remember(bitmap) { bitmap.asImageBitmap() }
             val pan = if (animate && !blurred && bitmap.width.toFloat() / bitmap.height > maxWidth.value / maxHeight.value)
@@ -164,7 +165,8 @@ internal fun DetailBanner(state: DetailHeaderState, cards: MediaAdaptor, animate
             }
         }
         Spacer(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            0f to background.copy(alpha = .1f), .45f to background.copy(alpha = .5f), 1f to background)))
+            0f to background.copy(alpha = if (panel) .42f else .1f),
+            .45f to background.copy(alpha = if (panel) .26f else .5f), 1f to background)))
     }
 }
 
