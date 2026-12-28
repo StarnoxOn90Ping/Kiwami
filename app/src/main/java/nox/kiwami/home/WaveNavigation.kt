@@ -226,7 +226,8 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
             canvas.drawPath(back, paint)
             paint.shader = null
         }
-        val half = min(14f * density, width * 0.035f) * (1f + .8f * expanded)
+        val stretch = 4f * expanded * (1f - expanded)
+        val half = min(14f * density, width * 0.035f) * (1f + .8f * expanded + .48f * stretch)
         val mid = paddingTop / 2f + 9.5f * density * expanded
         val thickness = (1.5f + .5f * expanded) * density
         if (surfaceProgress > 0f) {

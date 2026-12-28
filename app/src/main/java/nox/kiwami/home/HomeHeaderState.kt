@@ -26,7 +26,6 @@ import nox.kiwami.media.images.CustomMediaImages
 import nox.kiwami.media.MediaDetailsActivity
 import nox.kiwami.profile.ProfileActivity
 import nox.kiwami.profile.User
-import nox.kiwami.settings.SettingsDialogFragment
 import nox.kiwami.settings.profile.LocalProfileImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefManager.asLiveBool
@@ -177,18 +176,13 @@ internal class HomeHeaderState(
         pill.onReturn()
     }
 
-    fun openSettings() {
-        val manager = activity.supportFragmentManager
-        if (!manager.isStateSaved && manager.findFragmentByTag("dialog") == null) {
-            SettingsDialogFragment.newInstance(SettingsDialogFragment.Companion.PageType.HOME).show(manager, "dialog")
-        }
+    private fun menu(page: HomeMenu) {
+        openHomeLayer(activity, Intent(activity, nox.kiwami.MainActivity::class.java).putExtra("homeMenu", page.name))
     }
 
-    fun search() {
-        val manager = activity.supportFragmentManager
-        if (!manager.isStateSaved && manager.findFragmentByTag("search") == null)
-            SearchBottomSheet.newInstance().show(manager, "search")
-    }
+    fun openSettings() = menu(HomeMenu.PROFILE)
+
+    fun search() = menu(HomeMenu.SEARCH)
 
     fun profile() {
         if (TrackerAccounts.anilistConnected)

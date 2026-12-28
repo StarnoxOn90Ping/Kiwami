@@ -18,9 +18,7 @@ import kotlinx.coroutines.flow.first
 import android.content.Intent
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -46,30 +44,46 @@ import nox.kiwami.statusBarHeight
 internal val PanelHandleHeight = 34.dp
 internal val LocalHomeLayer = staticCompositionLocalOf<HomeLayer?> { null }
 
+private val openCurve = CubicBezierEasing(.22f, .72f, .22f, 1f)
+private val closeCurve = CubicBezierEasing(.38f, .02f, .32f, 1f)
+
+private fun smooth(value: Float): Float {
+    val t = value.coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+@Composable
+internal fun rememberPanelRim(): GenericShape {
+    val density = LocalDensity.current
+    return remember(density) {
+        GenericShape { size, _ ->
+            asAndroidPath().apply {
+                waveRim(size.width, density.density)
+                lineTo(size.width, size.height)
+                lineTo(0f, size.height)
+                close()
+            }
+        }
+    }
+}
+
 internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
+    val menu = HomeMenu.entries.firstOrNull { it.name == destination.getStringExtra("homeMenu") }
     val library = destination.component?.className == ListActivity::class.java.name
     var progress by mutableFloatStateOf(if (restored) 1f else 0f)
         private set
-    var front by mutableFloatStateOf(progress)
-        private set
-    var reveal by mutableFloatStateOf(progress)
-        private set
+    val front get() = smooth(progress / .54f)
+    val reveal get() = smooth((progress - .32f) / .68f)
     var travelPx by mutableFloatStateOf(0f)
     var updateLibrary: (() -> Unit)? = null
 
-    fun move(position: Float, foreground: Float = position, content: Float = position) {
+    fun move(position: Float) {
         progress = position.coerceIn(0f, 1f)
-        front = foreground.coerceIn(0f, 1f)
-        reveal = content.coerceIn(0f, 1f)
         updateLibrary?.invoke()
     }
 
     val offsetPx get() = travelPx * (1f - progress)
-    val surfaceProgress: Float
-        get() {
-            val t = ((progress - .12f) / .40f).coerceIn(0f, 1f)
-            return t * t * (3f - 2f * t)
-        }
+    val surfaceProgress get() = smooth((progress - .12f) / .40f)
 
     suspend fun awaitOpen() {
         snapshotFlow { progress }.first { it == 1f }
@@ -93,19 +107,23 @@ internal fun openHomeLayer(host: FragmentActivity, intent: Intent, prepare: () -
 internal fun HomeBackdrop(nav: WaveNavigation, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().graphicsLayer {
         val amount = nav.layer?.progress ?: 0f
-        scaleX = 1f - .055f * amount
+        scaleX = 1f - (if (nav.layer?.menu != null) .04f else .055f) * amount
         scaleY = scaleX
     }) { content() }
 }
 
 @Composable
-internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, libraryView: android.view.View) {
+internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, libraryView: android.view.View, home: HomeHeaderState?) {
     val manager = supportFragmentManager
-    val tag = if (layer.library) "home.library" else DETAIL_SESSION
+    val tag = when {
+        layer.menu != null -> null
+        layer.library -> "home.library"
+        else -> DETAIL_SESSION
+    }
     var closing by remember(layer) { mutableStateOf(false) }
-    var session by remember(layer) { mutableStateOf(manager.findFragmentByTag(tag)) }
+    var session by remember(layer) { mutableStateOf(tag?.let { manager.findFragmentByTag(it) }) }
     LaunchedEffect(layer) {
-        if (session != null) return@LaunchedEffect
+        if (tag == null || session != null) return@LaunchedEffect
         do {
             lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
             if (manager.isStateSaved) withFrameNanos { }
@@ -123,39 +141,22 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
     val scope = rememberCoroutineScope()
     val motion = ValueAnimator.areAnimatorsEnabled()
     var job by remember { mutableStateOf<Job?>(null) }
-    fun smooth(value: Float): Float {
-        val t = value.coerceIn(0f, 1f)
-        return t * t * (3f - 2f * t)
-    }
-
-    fun settle(close: Boolean, first: Boolean = false) {
+    fun settle(close: Boolean, first: Boolean = false, afterClose: (() -> Unit)? = null) {
         if (closing) return
         closing = close
         job?.cancel()
         job = scope.launch {
+            val start = layer.progress
             val end = if (close) 0f else 1f
-            if (motion && (first || close)) {
-                val start = layer.progress
-                val front = layer.front
-                val reveal = layer.reveal
-                val duration = if (close) (420 * start).roundToInt().coerceAtLeast(1) else 520
-                Animatable(0f).animateTo(1f, tween(duration, easing = LinearEasing)) {
-                    val elapsed = value * duration
-                    val remaining = duration - elapsed
-                    val position = start + (end - start) * smooth(value)
-                    val bar = if (close) front * smooth(remaining / minOf(duration, 260))
-                        else smooth(elapsed / 240f)
-                    val content = if (close) reveal * (1f - smooth(elapsed / minOf(duration, 340)))
-                        else smooth((elapsed - 120f) / 340f)
-                    layer.move(position, bar, content)
+            if (motion && start != end) {
+                val duration = when {
+                    close -> ((if (layer.menu != null) 285 else 310) * start).roundToInt().coerceAtLeast(90)
+                    !first -> 220
+                    layer.menu != null -> 345
+                    else -> 390
                 }
-            } else if (motion) {
-                val start = layer.progress
-                val front = layer.front
-                val reveal = layer.reveal
-                Animatable(0f).animateTo(1f, spring(dampingRatio = .82f, stiffness = Spring.StiffnessMedium)) {
-                    layer.move(start + (1f - start) * value, front + (1f - front) * value,
-                        reveal + (1f - reveal) * value)
+                Animatable(start).animateTo(end, tween(duration, easing = if (close) closeCurve else openCurve)) {
+                    layer.move(value)
                 }
             }
             layer.move(end)
@@ -165,11 +166,12 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                     if (!manager.isDestroyed) manager.beginTransaction().remove(page).commitNowAllowingStateLoss()
                 }
                 nav.layer = null
+                if (!manager.isStateSaved && lifecycle.currentState == Lifecycle.State.RESUMED) afterClose?.invoke()
             }
         }
     }
 
-    val mounted = session != null
+    val mounted = layer.menu != null || session != null
     LaunchedEffect(mounted) {
         if (mounted && !closing && layer.progress == 0f) settle(false, first = true)
     }
@@ -190,7 +192,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
             (constraints.maxHeight - navBarHeight - 89.dp.roundToPx() - top.roundToPx()).coerceAtLeast(1).toFloat()
         }
         val header = with(density) { top.roundToPx() + PanelHandleHeight.roundToPx() }
-        SideEffect { layer.travelPx = distance }
+        if (layer.menu == null) SideEffect { layer.travelPx = distance }
         if (layer.library) {
             val barHeight = with(density) { 89.dp.toPx() } + navBarHeight
             DisposableEffect(libraryView, header, distance, barHeight) {
@@ -222,12 +224,20 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         }
         val drag = rememberDraggableState { dy ->
             if (!closing) {
-                val delta = -dy / distance
-                val next = (layer.progress + delta).coerceIn(0f, 1f)
-                if (next == 0f || next == 1f) layer.move(next)
-                else layer.move(next, layer.front + minOf(next, .62f) / .62f -
-                    minOf(layer.progress, .62f) / .62f, layer.reveal + delta)
+                layer.move(layer.progress - dy / layer.travelPx.coerceAtLeast(1f))
             }
+        }
+        val handle = Modifier.fillMaxWidth().height(PanelHandleHeight)
+            .draggable(drag, Orientation.Vertical, enabled = !closing,
+                onDragStarted = { job?.cancel() },
+                onDragStopped = { velocity -> settle(velocity > with(density) { 650.dp.toPx() } || layer.progress < .79f) })
+            .clickable(interactionSource = null, indication = null,
+                onClickLabel = stringResource(R.string.close)) { settle(true) }
+        if (layer.menu != null) {
+            QuickPanel(layer, home, maxHeight - top, handle, { settle(true) }) { action ->
+                settle(true, afterClose = action)
+            }
+            return@BoxWithConstraints
         }
         val colors = Kiwami.colors
         Spacer(Modifier.fillMaxSize().drawBehind {
@@ -241,16 +251,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
             interactionSource = null, indication = null, onClickLabel = stringResource(R.string.close)
         ) { settle(true) })
         Box(Modifier.padding(top = top).fillMaxSize()) {
-            val rim = remember(density) {
-                GenericShape { size, _ ->
-                    asAndroidPath().apply {
-                        waveRim(size.width, density.density)
-                        lineTo(size.width, size.height)
-                        lineTo(0f, size.height)
-                        close()
-                    }
-                }
-            }
+            val rim = rememberPanelRim()
             Box(Modifier.fillMaxSize().graphicsLayer {
                 shape = rim
                 clip = true
@@ -268,13 +269,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(PanelHandleHeight)
-                .graphicsLayer { translationY = layer.offsetPx }
-                .draggable(drag, Orientation.Vertical, enabled = !closing,
-                    onDragStarted = { job?.cancel() },
-                    onDragStopped = { velocity -> settle(velocity > with(density) { 650.dp.toPx() } || layer.progress < .79f) })
-                .clickable(interactionSource = null, indication = null,
-                    onClickLabel = stringResource(R.string.close)) { settle(true) })
+            Box(Modifier.graphicsLayer { translationY = layer.offsetPx }.then(handle))
         }
     }
 }

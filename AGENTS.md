@@ -180,4 +180,10 @@ The user authorized a callsign push, CI prerelease and in-place ADB install for 
 
 ## Anime List and Manga List slider
 
-Both embedded libraries now share the media rim, theme handle, position-driven fade and backdrop. Compose draws the theme surface with a subtle accent fading behind the title. Keep the embedded list root and app bar transparent so they do not paint a seam. The existing list container stays aligned to the rim with the same drag clearance and lower clip. Standalone ListActivity retains its own colors. Check both lists, search, filters, partial drags, Back, rotation and fast reopen on a future CI build. Push to callsign approved. Check Build Check for compilation. Device verification pending.
+Both embedded libraries now share the media rim, theme handle, position-driven fade and backdrop. Compose draws the theme surface with a subtle accent fading behind the title. Keep the embedded list root and app bar transparent so they do not paint a seam. The existing list container stays aligned to the rim with the same drag clearance and lower clip. Standalone ListActivity retains its own colors. Check both lists, search, filters, partial drags, Back, rotation and fast reopen on a future CI build. Build Check passed on f3e966b. Device verification pending.
+
+## Home Search and profile quick menus
+
+Home Search and the avatar tap now use compact Compose destinations on the same rear navigation layer. Preserve all six category routes to SearchActivity, guest login, AniList and MAL actions, notifications, sync, Stories, incognito, trackers, activities, extensions and settings. Avatar long press remains the profile shortcut. Login and offline screens still use their separate settings dialogs. The old SearchBottomSheet and its XML are retired.
+
+Menu heights follow measured content, capped for landscape with scrolling. Keep the shared handle and rounded edge synchronized with progress including partial drags, Back and disabled animations. The opening and closing targets are 345/285 ms for menus and 390/310 ms for full panels, subject to system animation scaling. Check restoration, long labels and Stories expansion, blocked double taps, navigation after dismissal, rotation and fast reversal on a future user-installed build.

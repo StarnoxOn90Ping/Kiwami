@@ -268,7 +268,9 @@ class MainActivity : AppCompatActivity() {
                         nox.kiwami.home.HomeBackdrop(navbar) { MainFeed(currentFeed.value, disconnectedFeed.value) }
                         MainNavigation(navbar, sideButtons) {
                             navbar.layer?.let { layer ->
-                                androidx.compose.runtime.key(layer) { HomePanel(navbar, layer, binding.homeLibrary) }
+                                androidx.compose.runtime.key(layer) {
+                                    HomePanel(navbar, layer, binding.homeLibrary, (currentFeed.value as? HomeFragment)?.header)
+                                }
                             }
                         }
                     }
@@ -413,7 +415,7 @@ class MainActivity : AppCompatActivity() {
         outState.putInt("mainPage", selectedOption)
         bottomBarOrNull?.layer?.let {
             val tag = if (it.library) "home.library" else nox.kiwami.media.DETAIL_SESSION
-            if (supportFragmentManager.findFragmentByTag(tag) == null) {
+            if (it.menu != null || supportFragmentManager.findFragmentByTag(tag) == null) {
                 outState.putParcelable("homeDestination", it.destination)
             }
         }
