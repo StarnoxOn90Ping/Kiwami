@@ -117,7 +117,7 @@ class DetailSession : Fragment() {
     private var pendingImageKind: CustomMediaImages.Kind? = null
     private var pendingImageDialog: ImageViewDialog? = null
     private var imageLookup: kotlinx.coroutines.Job? = null
-    private var applyMediaImages: (() -> Unit)? = null
+    private var applyMediaImages: ((Boolean) -> Unit)? = null
     private val pickCustomImage =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             val kind = pendingImageKind
@@ -130,7 +130,7 @@ class DetailSession : Fragment() {
                     host, media.id, kind, uri
                 )
                 if (ok) {
-                    applyMediaImages?.invoke()
+                    applyMediaImages?.invoke(true)
                     runCatching { dialog?.dismissAllowingStateLoss() }
                     snackString("Image updated")
                 } else {
@@ -156,7 +156,7 @@ class DetailSession : Fragment() {
             } else null,
             if (canCustomize && custom != null) { dialog ->
                 CustomMediaImages.remove(host, media.id, kind)
-                applyMediaImages?.invoke()
+                applyMediaImages?.invoke(true)
                 dialog.dismissAllowingStateLoss()
                 snackString("Original image restored")
             } else null
@@ -266,7 +266,7 @@ class DetailSession : Fragment() {
         }
         media.selected = renderTrace("Kiwami.details.selection") { model.loadSelected(media, isDownload) }
 
-        applyMediaImages = {
+        applyMediaImages = { forceReload ->
             imageLookup?.cancel()
             val id = media.id
             imageLookup = lifecycleScope.launch {
@@ -279,10 +279,10 @@ class DetailSession : Fragment() {
                 val coverUrl = customCover ?: media.cover
                 header.cover = coverUrl
                 header.banner = customBanner ?: media.banner
-                header.version++
+                if (forceReload) header.version++
             }
         }
-        applyMediaImages?.invoke()
+        applyMediaImages?.invoke(false)
         MediaNameFetch.cacheMedia(
             media.id,
             media.userPreferredName,
@@ -444,7 +444,7 @@ class DetailSession : Fragment() {
 
                 if (oldId == 0 && media.id != 0) {
                     if (media.format?.startsWith("LOCAL") == true) {
-                        applyMediaImages?.invoke()
+                        applyMediaImages?.invoke(true)
                     }
                 }
                 progress()

@@ -50,7 +50,6 @@ import nox.kiwami.navBarHeight
 import nox.kiwami.ui.theme.Kiwami
 
 class WaveNavigation {
-    internal var travelPx by mutableFloatStateOf(0f)
     internal var layer by mutableStateOf<HomeLayer?>(null)
     var current by mutableIntStateOf(1)
         private set
@@ -227,7 +226,7 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
         canvas.restore()
     }
 
-    fun draw(canvas: Canvas, w: Int, h: Int) {
+    fun draw(canvas: Canvas, w: Int, h: Int, bottom: Float) {
         if (width != w || height != h) resize(w, h)
         val cx = slot(position)
         val cy = (paddingTop + height) / 2f
@@ -235,6 +234,7 @@ private class WavePainter(context: Context, private val rtl: Boolean) {
         paint.alpha = 255
         paint.shader = frontShade
         canvas.drawPath(front, paint)
+        if (bottom > h) canvas.drawRect(0f, h - 1f, w.toFloat(), bottom, paint)
         paint.shader = null
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = density
@@ -353,14 +353,14 @@ internal fun MainNavigation(nav: WaveNavigation, buttons: HomeSideButtons, desti
         ComposeCanvas(Modifier.fillMaxSize()) {
             val progress = nav.layer?.progress ?: 0f
             val bar = 89.dp.roundToPx()
-            val top = size.height - inset.toPx() - bar - nav.travelPx * progress
+            val top = size.height - inset.toPx() - bar - (nav.layer?.travelPx ?: 0f) * progress
             painter.drawRear(drawContext.canvas.nativeCanvas, size.width.toInt(), bar, top, size.height, progress)
         }
         destination()
         Box(Modifier.fillMaxWidth().height(89.dp + inset).graphicsLayer {
             translationY = (nav.layer?.front ?: 0f) * size.height
-        }.padding(bottom = inset)) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(89.dp)
+        }) {
+            Box(Modifier.fillMaxSize()
                 .graphicsLayer { shadowElevation = elevation.value }
                 .pointerInput(offline, rtl) {
                     if (!offline) {
@@ -379,9 +379,9 @@ internal fun MainNavigation(nav: WaveNavigation, buttons: HomeSideButtons, desti
                     tick
                     painter.glow = glow.value
                     painter.progress = fraction.value
-                    painter.draw(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt())
+                    painter.draw(drawContext.canvas.nativeCanvas, size.width.toInt(), 89.dp.roundToPx(), size.height)
                 }
-                Row(Modifier.fillMaxSize().padding(top = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxSize().padding(top = 15.dp, bottom = inset), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = buttons::openCalendar),
                         contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.ic_nav_calendar), stringResource(R.string.release_calendar),

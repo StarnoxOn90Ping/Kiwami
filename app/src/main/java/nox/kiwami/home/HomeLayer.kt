@@ -49,6 +49,7 @@ internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
         private set
     var reveal by mutableFloatStateOf(progress)
         private set
+    var travelPx by mutableFloatStateOf(0f)
     var updateLibrary: (() -> Unit)? = null
 
     fun move(position: Float, foreground: Float = position, content: Float = position) {
@@ -58,7 +59,8 @@ internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
         updateLibrary?.invoke()
     }
 
-    fun hidden(distance: Float): Float = distance * (1f - progress)
+    val offsetPx get() = travelPx * (1f - progress)
+    val contentOffsetPx get() = offsetPx * .94f
 
     suspend fun awaitOpen() {
         snapshotFlow { progress }.first { it == 1f }
@@ -91,13 +93,14 @@ internal fun HomeBackdrop(nav: WaveNavigation, content: @Composable () -> Unit) 
 internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, libraryView: android.view.View) {
     val manager = supportFragmentManager
     val tag = if (layer.library) "home.library" else DETAIL_SESSION
+    var closing by remember(layer) { mutableStateOf(false) }
     var session by remember(layer) { mutableStateOf(manager.findFragmentByTag(tag)) }
     LaunchedEffect(layer) {
         if (session != null) return@LaunchedEffect
         do {
             lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
             if (manager.isStateSaved) withFrameNanos { }
-            if (nav.layer !== layer) return@LaunchedEffect
+            if (nav.layer !== layer || closing) return@LaunchedEffect
         } while (manager.isStateSaved)
         val page = if (layer.library) LibrarySession() else DetailSession()
         page.arguments = android.os.Bundle().apply { putParcelable("destination", layer.destination) }
@@ -111,7 +114,6 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
     val scope = rememberCoroutineScope()
     val motion = ValueAnimator.areAnimatorsEnabled()
     var job by remember { mutableStateOf<Job?>(null) }
-    var closing by remember { mutableStateOf(false) }
     fun smooth(value: Float): Float {
         val t = value.coerceIn(0f, 1f)
         return t * t * (3f - 2f * t)
@@ -149,6 +151,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
             }
             layer.move(end)
             if (close) {
+                if (motion) withFrameNanos { }
                 session?.let { page ->
                     if (!manager.isDestroyed) manager.beginTransaction().remove(page).commitNowAllowingStateLoss()
                 }
@@ -157,12 +160,16 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         }
     }
 
+    val mounted = session != null
+    LaunchedEffect(mounted) {
+        if (mounted && !closing && layer.progress == 0f) settle(false, first = true)
+    }
+
     DisposableEffect(layer) {
         val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = settle(true)
         }
         onBackPressedDispatcher.addCallback(this@HomePanel, callback)
-        if (layer.progress < 1f) settle(false, first = true)
         onDispose {
             callback.remove()
         }
@@ -173,7 +180,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         val start = maxHeight - with(density) { navBarHeight.toDp() } - 89.dp
         val distance = with(density) { (start - top).toPx().coerceAtLeast(1f) }
         val header = with(density) { (top + 34.dp).roundToPx() }
-        SideEffect { nav.travelPx = distance }
+        SideEffect { layer.travelPx = distance }
         if (layer.library) {
             val barHeight = with(density) { 89.dp.toPx() } + navBarHeight
             DisposableEffect(libraryView, header, distance, barHeight) {
@@ -183,8 +190,8 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                 val bounds = android.graphics.Rect()
                 fun update() {
                     val height = libraryView.height
-                    val edge = layer.hidden(distance)
-                    val shift = edge * layer.reveal
+                    val edge = layer.offsetPx
+                    val shift = layer.contentOffsetPx
                     libraryView.translationY = shift
                     val topClip = (edge - shift).roundToInt().coerceAtLeast(0)
                     val bottomClip = (height - shift - barHeight * (1f - layer.front)).roundToInt()
@@ -218,10 +225,10 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         Box(Modifier.padding(top = top).fillMaxSize()) {
             Box(Modifier.fillMaxSize().padding(top = 34.dp).graphicsLayer {
                 clip = true
-                translationY = layer.hidden(distance)
+                translationY = layer.offsetPx
             }) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    translationY = (layer.reveal - 1f) * layer.hidden(distance)
+                    translationY = layer.contentOffsetPx - layer.offsetPx
                 }.background(Kiwami.colors.background)) {
                     val detail = session as? DetailSession
                     if (detail != null) {
@@ -230,7 +237,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                 }
             }
             Box(Modifier.fillMaxWidth().height(34.dp)
-                .graphicsLayer { translationY = distance * (1f - layer.progress) }
+                .graphicsLayer { translationY = layer.offsetPx }
                 .draggable(drag, Orientation.Vertical, enabled = !closing,
                     onDragStarted = { job?.cancel() },
                     onDragStopped = { velocity -> settle(velocity > with(density) { 650.dp.toPx() } || layer.progress < .79f) })

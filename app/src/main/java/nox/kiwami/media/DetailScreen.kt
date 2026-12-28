@@ -140,8 +140,9 @@ internal fun DetailScreen(
                 }
             }
             if (!rail && !ime) Box(Modifier.height(64.dp).fillMaxWidth().graphicsLayer {
-                val p = layer?.reveal ?: 1f
-                translationY = size.height * (1f - p * p)
+                if (layer != null) {
+                    translationY = (size.height + nox.kiwami.navBarHeight) * (1f - layer.reveal) - layer.contentOffsetPx
+                }
             }.background(colors.surface)) {
                 DetailsTabs(anime, format, comments, selected, select)
             }
