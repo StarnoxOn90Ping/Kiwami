@@ -58,8 +58,7 @@ internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
         updateLibrary?.invoke()
     }
 
-    fun hidden(height: Float, distance: Float): Float =
-        maxOf(distance * (1f - progress), height * (1f - reveal))
+    fun hidden(distance: Float): Float = distance * (1f - progress)
 
     suspend fun awaitOpen() {
         snapshotFlow { progress }.first { it == 1f }
@@ -184,7 +183,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                 val bounds = android.graphics.Rect()
                 fun update() {
                     val height = libraryView.height
-                    val edge = layer.hidden(height.toFloat(), distance)
+                    val edge = layer.hidden(distance)
                     val shift = edge * layer.reveal
                     libraryView.translationY = shift
                     val topClip = (edge - shift).roundToInt().coerceAtLeast(0)
@@ -219,10 +218,10 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         Box(Modifier.padding(top = top).fillMaxSize()) {
             Box(Modifier.fillMaxSize().padding(top = 34.dp).graphicsLayer {
                 clip = true
-                translationY = layer.hidden(size.height, distance)
+                translationY = layer.hidden(distance)
             }) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    translationY = (layer.reveal - 1f) * layer.hidden(size.height, distance)
+                    translationY = (layer.reveal - 1f) * layer.hidden(distance)
                 }.background(Kiwami.colors.background)) {
                     val detail = session as? DetailSession
                     if (detail != null) {
