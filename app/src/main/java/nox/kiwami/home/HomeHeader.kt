@@ -281,33 +281,36 @@ private fun CinematicContinue(
         }
         val dragging by pager.interactionSource.collectIsDraggedAsState()
         val active = running && focused && !dragging && count > 1
-        LaunchedEffect(active, dragging, pager.settledPage) {
-            if (count == 1 || dragging) return@LaunchedEffect
+        val moving = pager.isScrollInProgress
+        LaunchedEffect(active, moving, pager.settledPage) {
+            if (count == 1 || moving || dragging) return@LaunchedEffect
             val current = pager.settledPage
             if (current !in count until count * 4) {
                 pager.scrollToPage(count * 2 + current % count)
             } else if (active) {
                 delay(6000)
-                if (!pager.isScrollInProgress) pager.animateScrollToPage(current + 1, animationSpec = tween(680))
+                if (!pager.isScrollInProgress && pager.currentPage == current) {
+                    scope.launch { pager.animateScrollToPage(current + 1, animationSpec = tween(680)) }
+                }
             }
         }
-        val settled = pager.settledPage % count
-        @Composable
-        fun artwork(index: Int, prefetch: Boolean = false): androidx.compose.runtime.State<android.graphics.Bitmap?> {
-            val media = rows[index]
+        val ready = ArrayList<State<android.graphics.Bitmap?>>(count)
+        for (media in rows) {
             val cover = media.cover?.takeIf { it.isNotBlank() }
-            return rememberHomeBitmap(cards, cover ?: media.banner, if (gallery) width else width * .42f, if (gallery) height else 218.dp,
+            ready.add(rememberHomeBitmap(cards, cover ?: media.banner,
+                if (gallery) width else width * .42f, if (gallery) height else 218.dp,
                 fallbackUrl = media.banner?.takeIf { cover != null && it != cover },
-                cinematic = true, highRes = media.cinematicCover, prefetch = prefetch)
-        }
-        val ready = mutableMapOf<Int, androidx.compose.runtime.State<android.graphics.Bitmap?>>()
-        for (index in rows.indices) {
-            if (stack || index == settled || (active && index == (settled + 1) % count)) {
-                key(index) { ready[index] = artwork(index, !stack && index != settled) }
-            }
+                cinematic = true, highRes = media.cinematicCover))
         }
         Box(Modifier.fillMaxWidth().height(height)) {
-            HomeImage(ready.getValue(settled), Modifier.matchParentSize().graphicsLayer { alpha = .32f })
+            ready.forEachIndexed { index, image ->
+                HomeImage(image, Modifier.matchParentSize().graphicsLayer {
+                    val page = pager.currentPage % count
+                    val distance = abs(page - index + pager.currentPageOffsetFraction)
+                    val blend = (1f - minOf(distance, count - distance)).coerceIn(0f, 1f)
+                    alpha = .32f * if (motion) blend else if (page == index) 1f else 0f
+                })
+            }
             Box(Modifier.matchParentSize().background(shade))
             HorizontalPager(state = pager,
                 contentPadding = PaddingValues(horizontal = if (gallery && count > 1) width * .105f else 0.dp),
@@ -316,14 +319,21 @@ private fun CinematicContinue(
                 val index = page % count
                 val media = rows[index]
                 val anime = media.anime != null
-                val image = ready[index] ?: artwork(index)
+                val image = ready[index]
                 val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters ?: state.entry?.takeIf { index == 0 }?.last
                 val number = state.number?.takeIf { index == 0 } ?: media.userProgress?.let { done ->
                     (done + 1).coerceAtMost(total?.takeIf { it > 0 } ?: Int.MAX_VALUE)
                 }
                 val trackingOnly = state.trackingOnly
-                val open = {
-                    cards.openBitmapCard(media.copy(cameFromContinue = false), image.value, fromHome = true)
+                val open: () -> Unit = {
+                    if (!pager.isScrollInProgress) {
+                        if (page == pager.currentPage) {
+                            cards.openBitmapCard(media.copy(cameFromContinue = false), image.value, fromHome = true)
+                        } else scope.launch {
+                            if (motion) pager.animateScrollToPage(page, animationSpec = tween(420))
+                            else pager.scrollToPage(page)
+                        }
+                    }
                 }
                 val left = if (gallery) 14.dp else width * (if (stack) .56f else .44f)
                 val coverWidth = width * .34f
@@ -343,7 +353,7 @@ private fun CinematicContinue(
                         Box(Modifier.matchParentSize().background(shade))
                     } else {
                         for (depth in (if (stack) count - 1 else 0) downTo 0) {
-                            val poster = if (depth == 0) image else ready.getValue((index + depth) % count)
+                            val poster = if (depth == 0) image else ready[(index + depth) % count]
                             HomeImage(poster, Modifier.align(Alignment.CenterStart)
                                 .padding(start = width * (if (stack) .09f else .05f))
                                 .width(coverWidth).heightIn(max = 205.dp).fillMaxHeight(.92f)
@@ -363,9 +373,10 @@ private fun CinematicContinue(
                     Column(Modifier.align(Alignment.BottomStart).padding(start = left,
                         end = if (gallery) 68.dp else 14.dp, bottom = if (gallery) 16.dp else 72.dp)
                         .graphicsLayer {
-                            val distance = if (motion) abs(pager.currentPage - page + pager.currentPageOffsetFraction) else 0f
-                            alpha = (1f - distance * 1.6f).coerceIn(0f, 1f)
-                            translationY = distance * 24.dp.toPx()
+                            val distance = abs(pager.currentPage - page + pager.currentPageOffsetFraction)
+                            alpha = if (motion) (1f - distance * 1.4f).coerceIn(0f, 1f)
+                                else if (pager.currentPage == page) 1f else 0f
+                            if (motion) translationY = distance * 24.dp.toPx()
                         }) {
                         Text(stringResource(if (anime) R.string.continue_watching else R.string.continue_reading).uppercase(),
                             fontFamily = cardBold, color = colors.primary, letterSpacing = 1.4.sp, fontSize = 10.sp)
@@ -389,8 +400,13 @@ private fun CinematicContinue(
                     val button = if (gallery) Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 22.dp)
                         else Modifier.align(Alignment.BottomStart).padding(start = left, end = 16.dp, bottom = 12.dp)
                     Row(button.then(if (state.style == 1) Modifier.fillMaxWidth().height(46.dp) else Modifier.size(46.dp))
-                        .clip(shape).background(colors.primary).clickable {
-                            if (trackingOnly) open()
+                        .graphicsLayer {
+                            val distance = abs(pager.currentPage - page + pager.currentPageOffsetFraction)
+                            alpha = if (motion) (1f - distance * 1.4f).coerceIn(0f, 1f)
+                                else if (pager.currentPage == page) 1f else 0f
+                        }
+                        .clip(shape).background(colors.primary).clickable(enabled = !moving) {
+                            if (trackingOnly || page != pager.currentPage) open()
                             else if (index == 0 && state.entry != null) state.resumeMedia()
                             else cards.openBitmapCard(media.copy(cameFromContinue = true), image.value,
                                 fromHome = true, resume = true)
@@ -406,15 +422,18 @@ private fun CinematicContinue(
         if (count > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             repeat(count) { i ->
                 val selected = pager.currentPage % count == i
-                val length by animateDpAsState(if (selected) 22.dp else 6.dp, tween(260), label = "Recent title")
+                val length = animateFloatAsState(if (selected) 1f else 6f / 22f,
+                    if (motion) tween(260) else snap(), label = "Recent title")
                 Box(Modifier.size(32.dp, 32.dp).clickable(onClickLabel = rows[i].userPreferredName) {
                     scope.launch {
                         val current = pager.currentPage
-                        val target = current - current % count + i
+                        val forward = (i - current % count + count) % count
+                        val target = (current + if (forward > count / 2) forward - count else forward)
+                            .coerceIn(0, pager.pageCount - 1)
                         if (motion) pager.animateScrollToPage(target, animationSpec = tween(520)) else pager.scrollToPage(target)
                     }
                 }, contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(length, 5.dp).background(
+                    Box(Modifier.size(22.dp, 5.dp).graphicsLayer { scaleX = length.value }.background(
                         if (selected) colors.primary else colors.onSurface.copy(alpha = .35f), CircleShape))
                 }
             }

@@ -34,17 +34,15 @@ internal fun rememberHomeBitmap(
     fit: Boolean = false,
     fallbackUrl: String? = null,
     cinematic: Boolean = false,
-    highRes: String? = null,
-    prefetch: Boolean = false
+    highRes: String? = null
 ): State<Bitmap?> {
     val context = LocalContext.current.applicationContext
     val density = LocalDensity.current
     val w = with(density) { width.roundToPx().coerceIn(1, 1440) }
     val h = with(density) { height.roundToPx().coerceIn(1, 1080) }
     val result = remember(url, w, h, version, blurred, fit, fallbackUrl, cinematic, highRes) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(result, prefetch) {
+    LaunchedEffect(result) {
         if (result.value != null) return@LaunchedEffect
-        if (prefetch) kotlinx.coroutines.delay(450)
         if (url.isNullOrBlank()) return@LaunchedEffect
         val source = withContext(Dispatchers.IO) {
             try {
