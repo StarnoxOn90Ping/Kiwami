@@ -43,6 +43,10 @@ class UserInterfaceSettingsActivity : AppCompatActivity() {
         initActivity(this)
         val homePreview = HomeSettingsPreview(this)
         homePreview.insertInto(binding.uiSettingsContainer)
+        binding.uiSettingsContainer.addView(androidx.compose.ui.platform.ComposeView(this).apply {
+            id = R.id.continue_layout_picker
+            setContent { nox.kiwami.ui.theme.KiwamiTheme { nox.kiwami.home.ContinuePicker() } }
+        }, 2, LinearLayout.LayoutParams(-1, -2))
         val presets = nox.kiwami.settings.presets.PresetSheets(this)
         val presetButton = binding.presetRow
         presetButton.setOnClickListener { presets.open() }

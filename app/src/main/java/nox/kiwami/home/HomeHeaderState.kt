@@ -39,6 +39,7 @@ internal class HomeHeaderState(
     private val model: AnilistHomeViewModel,
     val openList: (Boolean) -> Unit
 ) {
+    val ownerActivity get() = activity
     val pill = InfoPillController(activity, owner, model)
     private val lines = StreakLines(activity)
     var streak by mutableStateOf(StreakManager.snapshot())
@@ -58,6 +59,7 @@ internal class HomeHeaderState(
     var number by mutableStateOf<Int?>(null)
     var stories by mutableStateOf<ArrayList<User>?>(null, neverEqualPolicy())
     var seen by mutableStateOf<Set<String>>(emptySet())
+    var style by mutableStateOf(0)
     var social by mutableStateOf(false)
     var refreshing by mutableStateOf(false)
     var uploadCount by mutableIntStateOf(0)
@@ -85,6 +87,7 @@ internal class HomeHeaderState(
     }
 
     fun updateSlot() {
+        style = PrefManager.getVal<Int>(PrefName.ContinueStyle).coerceIn(0, 2)
         val layout = PrefManager.getVal<List<Boolean>>(PrefName.HomeLayout)
         social = layout.getOrElse(7) { true } && TrackerAccounts.anilistConnected
         val anime = model.getAnimeContinue().value.orEmpty().toList()
@@ -114,6 +117,7 @@ internal class HomeHeaderState(
     }
 
     fun refresh(returning: Boolean = false) {
+        style = PrefManager.getVal<Int>(PrefName.ContinueStyle).coerceIn(0, 2)
         val next = StreakManager.snapshot()
         if (next != streak || returning && returned) message = lines.pickLine(next)
         streak = next

@@ -31,7 +31,8 @@ import nox.kiwami.ui.components.KiwamiConfirmDialog
 import nox.kiwami.ui.theme.KiwamiTheme
 
 class HomeFragment : MainFeedPage() {
-    private var header: HomeHeaderState? = null
+    internal var header: HomeHeaderState? = null
+        private set
     private var lastStatsFetch = 0L
 
     // The header totals are fetched on every refresh and again in onResume, which fires right

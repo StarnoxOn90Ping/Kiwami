@@ -63,6 +63,17 @@ class SettingsDialogFragment : BottomSheetDialogFragment() {
         window?.navigationBarColor =
             requireContext().getThemeColor(com.google.android.material.R.attr.colorSurface)
         bindHeader()
+        if (pageType == PageType.HOME) {
+            val home = parentFragmentManager.fragments.filterIsInstance<nox.kiwami.home.HomeFragment>()
+                .firstOrNull { it.isResumed }?.header
+            if (home?.social == true) {
+                val parent = binding.settingsSettings.parent as android.widget.LinearLayout
+                parent.addView(androidx.compose.ui.platform.ComposeView(requireContext()).apply {
+                    setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                    setContent { nox.kiwami.ui.theme.KiwamiTheme { nox.kiwami.home.StoryMenu(home) } }
+                }, parent.indexOfChild(binding.settingsSettings), android.widget.LinearLayout.LayoutParams(-1, -2))
+            }
+        }
 
         binding.settingsIncognito.isChecked = PrefManager.getVal(PrefName.Incognito)
         binding.settingsIncognito.setOnCheckedChangeListener { _, isChecked ->

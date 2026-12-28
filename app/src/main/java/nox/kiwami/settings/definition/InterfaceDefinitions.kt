@@ -37,6 +37,17 @@ object InterfaceDefinitions {
         page = SettingsPage.UI
     )
 
+    val continueLayout = SettingDefinition(
+        id = "ui.continue_layout",
+        focusView = R.id.continue_layout_picker,
+        key = PrefName.ContinueStyle,
+        title = R.string.home_continue_style,
+        desc = R.string.home_continue_style,
+        icon = R.drawable.ic_round_art_track_24,
+        type = SettingType.ACTION,
+        page = SettingsPage.UI
+    )
+
     val smallView = SettingDefinition(
         id = "ui.small_view",
         focusView = R.id.uiSettingsSmallView,
@@ -157,6 +168,7 @@ object InterfaceDefinitions {
         uiSettings,
         immersiveMode,
         homeLayoutShow,
+        continueLayout,
         smallView,
         airingDotPosition,
         episodeNumbersStyle,

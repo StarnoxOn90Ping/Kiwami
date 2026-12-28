@@ -148,7 +148,6 @@ internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Bo
                 }
             }
         }
-        HomeSlot(state, cards)
     }
 }
 
@@ -159,7 +158,9 @@ private fun ProfileButtons(state: HomeHeaderState, cards: MediaAdaptor) {
         .border(1.dp, colors.onSurface.copy(alpha = .22f), CircleShape)
     Box {
         val avatar = rememberHomeBitmap(cards, state.avatar, 52.dp, 52.dp, state.avatarVersion)
-        Box(circle.combinedClickable(onClick = state::openSettings, onLongClick = state::profile),
+        Box(circle.then(if (state.social && state.stories?.any { user ->
+            user.activity.any { it.id.toString() !in state.seen }
+        } == true) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier).combinedClickable(onClick = state::openSettings, onLongClick = state::profile),
             contentAlignment = Alignment.Center) {
             if (avatar.value == null) Icon(painterResource(R.drawable.ic_round_person_24),
                 stringResource(R.string.settings), tint = colors.onSurface)
@@ -255,7 +256,9 @@ private fun CinematicContinue(
 ) {
     val rows = state.recent
     val colors = Kiwami.colors
-    val height = (width * .86f).coerceIn(286.dp, 390.dp) + inset
+    val gallery = state.style == 0
+    val stack = state.style == 2
+    val height = (width * (if (gallery) .94f else .83f)).coerceIn(312.dp, 390.dp) + inset
     val shade = remember(colors) {
         Brush.verticalGradient(listOf(colors.background.copy(alpha = .78f),
             colors.background.copy(alpha = .12f), colors.background.copy(alpha = .52f), colors.background))
@@ -293,73 +296,110 @@ private fun CinematicContinue(
         fun artwork(index: Int, prefetch: Boolean = false): androidx.compose.runtime.State<android.graphics.Bitmap?> {
             val media = rows[index]
             val cover = media.cover?.takeIf { it.isNotBlank() }
-            return rememberHomeBitmap(cards, cover ?: media.banner, width * 1.12f, height * 1.12f,
+            return rememberHomeBitmap(cards, cover ?: media.banner, if (gallery) width else width * .42f, if (gallery) height else 218.dp,
                 fallbackUrl = media.banner?.takeIf { cover != null && it != cover },
                 cinematic = true, highRes = media.cinematicCover, prefetch = prefetch)
         }
         val ready = mutableMapOf<Int, androidx.compose.runtime.State<android.graphics.Bitmap?>>()
         for (index in rows.indices) {
-            if (index == settled || (active && index == (settled + 1) % count)) {
-                key(index) { ready[index] = artwork(index, index != settled) }
+            if (stack || index == settled || (active && index == (settled + 1) % count)) {
+                key(index) { ready[index] = artwork(index, !stack && index != settled) }
             }
         }
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(height)) { page ->
-            val index = page % count
-            val media = rows[index]
-            val anime = media.anime != null
-            val image = ready[index] ?: artwork(index)
-            val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters ?: state.entry?.takeIf { index == 0 }?.last
-            val number = state.number?.takeIf { index == 0 } ?: media.userProgress?.let { done ->
-                (done + 1).coerceAtMost(total?.takeIf { it > 0 } ?: Int.MAX_VALUE)
-            }
-            val trackingOnly = state.trackingOnly
-            val open = {
-                cards.openBitmapCard(media.copy(cameFromContinue = false), image.value, fromHome = true)
-            }
-            Box(Modifier.fillMaxSize().clipToBounds()
-                .combinedClickable(onClick = open,
-                onLongClick = { cards.editCard(media) })) {
-                HomeImage(image, Modifier.matchParentSize().graphicsLayer {
-                    val offset = if (motion) (pager.currentPage - page + pager.currentPageOffsetFraction).coerceIn(-1f, 1f) else 0f
-                    scaleX = 1f + abs(offset) * .12f
-                    scaleY = scaleX
-                    translationX = size.width * offset * .24f
-                }, alignment = androidx.compose.ui.BiasAlignment(0f, -.5f))
-                Box(Modifier.matchParentSize().background(shade))
-                Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 84.dp, bottom = 16.dp)
-                    .graphicsLayer {
-                        val distance = if (motion) abs(pager.currentPage - page + pager.currentPageOffsetFraction) else 0f
-                        alpha = (1f - distance * 1.6f).coerceIn(0f, 1f)
-                        translationY = distance * 24.dp.toPx()
-                    }) {
-                    Text(stringResource(if (anime) R.string.continue_watching else R.string.continue_reading).uppercase(),
-                        fontFamily = cardBold, color = colors.primary, letterSpacing = 1.4.sp, fontSize = 10.sp)
-                    Text(media.userPreferredName, color = colors.onSurface, fontFamily = cardBold,
-                        fontSize = 29.sp, lineHeight = 33.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (number != null) {
-                        val label = stringResource(if (anime) R.string.numbers_episode else R.string.numbers_chapter, number.toString())
-                        Text(if (total == null) label else "$label / $total", Modifier.padding(top = 5.dp),
-                            fontSize = 12.sp, fontFamily = cardSemi, color = colors.onSurface)
-                    }
-                    if (total != null && total > 0 && number != null) {
-                        Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(3.dp).clip(CircleShape)
-                            .background(colors.onSurface.copy(alpha = .24f))) {
-                            Box(Modifier.fillMaxWidth((number.toFloat() / total).coerceIn(0f, 1f))
-                                .fillMaxHeight().background(colors.primary))
+        Box(Modifier.fillMaxWidth().height(height)) {
+            HomeImage(ready.getValue(settled), Modifier.matchParentSize().graphicsLayer { alpha = .32f })
+            Box(Modifier.matchParentSize().background(shade))
+            HorizontalPager(state = pager,
+                contentPadding = PaddingValues(horizontal = if (gallery && count > 1) width * .105f else 0.dp),
+                pageSpacing = if (gallery) 10.dp else 0.dp,
+                modifier = Modifier.fillMaxSize().padding(top = inset + 87.dp, bottom = 6.dp)) { page ->
+                val index = page % count
+                val media = rows[index]
+                val anime = media.anime != null
+                val image = ready[index] ?: artwork(index)
+                val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters ?: state.entry?.takeIf { index == 0 }?.last
+                val number = state.number?.takeIf { index == 0 } ?: media.userProgress?.let { done ->
+                    (done + 1).coerceAtMost(total?.takeIf { it > 0 } ?: Int.MAX_VALUE)
+                }
+                val trackingOnly = state.trackingOnly
+                val open = {
+                    cards.openBitmapCard(media.copy(cameFromContinue = false), image.value, fromHome = true)
+                }
+                val left = if (gallery) 14.dp else width * (if (stack) .56f else .44f)
+                val coverWidth = width * .34f
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    val distance = if (motion) abs(pager.currentPage - page + pager.currentPageOffsetFraction).coerceAtMost(1f) else 0f
+                    scaleY = 1f - distance * .11f
+                    alpha = 1f - distance * .36f
+                }.clip(RoundedCornerShape(if (gallery) 21.dp else 0.dp))
+                    .combinedClickable(onClick = open, onLongClick = { cards.editCard(media) })) {
+                    if (gallery) {
+                        HomeImage(image, Modifier.matchParentSize().graphicsLayer {
+                            val offset = if (motion) (pager.currentPage - page + pager.currentPageOffsetFraction).coerceIn(-1f, 1f) else 0f
+                            scaleX = 1f + abs(offset) * .18f
+                            scaleY = scaleX
+                            translationX = size.width * offset * .08f
+                        }, alignment = androidx.compose.ui.BiasAlignment(0f, -.5f))
+                        Box(Modifier.matchParentSize().background(shade))
+                    } else {
+                        for (depth in (if (stack) count - 1 else 0) downTo 0) {
+                            val poster = if (depth == 0) image else ready.getValue((index + depth) % count)
+                            HomeImage(poster, Modifier.align(Alignment.CenterStart)
+                                .padding(start = width * (if (stack) .09f else .05f))
+                                .width(coverWidth).heightIn(max = 205.dp).fillMaxHeight(.92f)
+                                .graphicsLayer {
+                                    if (stack) {
+                                        val turn = if (motion) (pager.currentPage - page + pager.currentPageOffsetFraction).coerceIn(-1f, 1f) else 0f
+                                        rotationZ = -5f + depth * 8f + turn * 14f
+                                        translationX = size.width * depth * .105f
+                                        translationY = -size.height * depth * .035f
+                                        scaleX = 1f - depth * .065f
+                                        scaleY = scaleX
+                                        alpha = 1f - depth * .17f
+                                    }
+                                }.clip(RoundedCornerShape(14.dp)))
                         }
                     }
-                }
-                val action = if (trackingOnly) media.userPreferredName else stringResource(if (anime) R.string.continue_watching else R.string.continue_reading)
-                Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 22.dp)
-                    .size(56.dp).background(colors.primary.copy(alpha = .25f), CircleShape).padding(5.dp)
-                    .clip(CircleShape).background(colors.primary).clickable {
-                        if (trackingOnly) open()
-                        else if (index == 0 && state.entry != null) state.resumeMedia()
-                        else cards.openBitmapCard(media.copy(cameFromContinue = true), image.value,
-                            fromHome = true, resume = true)
-                    }, contentAlignment = Alignment.Center) {
-                    Icon(painterResource(if (trackingOnly) R.drawable.ic_round_info_24 else if (anime) R.drawable.ic_round_play_arrow_24 else R.drawable.ic_round_import_contacts_24),
-                        action, tint = colors.onPrimary)
+                    Column(Modifier.align(Alignment.BottomStart).padding(start = left,
+                        end = if (gallery) 68.dp else 14.dp, bottom = if (gallery) 16.dp else 72.dp)
+                        .graphicsLayer {
+                            val distance = if (motion) abs(pager.currentPage - page + pager.currentPageOffsetFraction) else 0f
+                            alpha = (1f - distance * 1.6f).coerceIn(0f, 1f)
+                            translationY = distance * 24.dp.toPx()
+                        }) {
+                        Text(stringResource(if (anime) R.string.continue_watching else R.string.continue_reading).uppercase(),
+                            fontFamily = cardBold, color = colors.primary, letterSpacing = 1.4.sp, fontSize = 10.sp)
+                        Text(media.userPreferredName, color = colors.onSurface, fontFamily = cardBold,
+                            fontSize = if (stack) 20.sp else 22.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (number != null) {
+                            val label = stringResource(if (anime) R.string.numbers_episode else R.string.numbers_chapter, number.toString())
+                            Text(if (total == null) label else "$label / $total", Modifier.padding(top = 5.dp),
+                                fontSize = 12.sp, fontFamily = cardSemi, color = colors.onSurface)
+                        }
+                        if (total != null && total > 0 && number != null) {
+                            Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(3.dp).clip(CircleShape)
+                                .background(colors.onSurface.copy(alpha = .24f))) {
+                                Box(Modifier.fillMaxWidth((number.toFloat() / total).coerceIn(0f, 1f))
+                                    .fillMaxHeight().background(colors.primary))
+                            }
+                        }
+                    }
+                    val action = if (trackingOnly) media.userPreferredName else stringResource(if (anime) R.string.continue_watching else R.string.continue_reading)
+                    val shape = if (state.style == 1) RoundedCornerShape(14.dp) else CircleShape
+                    val button = if (gallery) Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 22.dp)
+                        else Modifier.align(Alignment.BottomStart).padding(start = left, end = 16.dp, bottom = 12.dp)
+                    Row(button.then(if (state.style == 1) Modifier.fillMaxWidth().height(46.dp) else Modifier.size(46.dp))
+                        .clip(shape).background(colors.primary).clickable {
+                            if (trackingOnly) open()
+                            else if (index == 0 && state.entry != null) state.resumeMedia()
+                            else cards.openBitmapCard(media.copy(cameFromContinue = true), image.value,
+                                fromHome = true, resume = true)
+                        }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(if (trackingOnly) R.drawable.ic_round_info_24 else if (anime) R.drawable.ic_round_play_arrow_24 else R.drawable.ic_round_import_contacts_24),
+                            action, tint = colors.onPrimary)
+                        if (state.style == 1) Text(stringResource(if (trackingOnly) R.string.info else R.string.home_resume_action),
+                            Modifier.padding(start = 6.dp), color = colors.onPrimary, fontFamily = cardSemi, fontSize = 14.sp)
+                    }
                 }
             }
         }

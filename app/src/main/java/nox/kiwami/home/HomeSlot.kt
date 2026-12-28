@@ -22,13 +22,14 @@ import nox.kiwami.ui.components.KiwamiSkeleton
 import nox.kiwami.ui.theme.Kiwami
 
 @Composable
-internal fun HomeSlot(state: HomeHeaderState, cards: MediaAdaptor) {
+internal fun HomeSlot(state: HomeHeaderState, cards: MediaAdaptor, friendsOnly: Boolean = false) {
     if (!state.social || state.stories?.isEmpty() == true) return
-    Box(Modifier.fillMaxWidth().height(98.dp)) { Stories(state, cards) }
+    if (friendsOnly && state.stories?.any { it.id != Anilist.userid && it.activity.isNotEmpty() } != true) return
+    Box(Modifier.fillMaxWidth().height(98.dp)) { Stories(state, cards, friendsOnly) }
 }
 
 @Composable
-private fun Stories(state: HomeHeaderState, cards: MediaAdaptor) {
+private fun Stories(state: HomeHeaderState, cards: MediaAdaptor, friendsOnly: Boolean) {
     val colors = Kiwami.colors
     val users = state.stories
     val watched = state.seen
@@ -39,6 +40,7 @@ private fun Stories(state: HomeHeaderState, cards: MediaAdaptor) {
         } else {
             itemsIndexed(users, key = { _, user -> user.id }) { index, user ->
                 val self = user.id == Anilist.userid
+                if (friendsOnly && (self || user.activity.isEmpty())) return@itemsIndexed
                 Column(Modifier.width(72.dp).combinedClickable(
                     onClick = { state.story(index, false) }, onLongClick = { state.story(index, true) }
                 ), horizontalAlignment = Alignment.CenterHorizontally) {

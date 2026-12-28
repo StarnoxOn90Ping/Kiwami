@@ -1,0 +1,9 @@
+<resources>
+    <item type="id" name="continue_layout_picker" />
+    <string name="home_continue_style">Continue layout</string>
+    <string name="home_gallery">Gallery</string>
+    <string name="home_poster">Poster</string>
+    <string name="home_stack">Stack</string>
+    <string name="home_resume_action">Continue</string>
+    <string name="home_stories_menu">Stories</string>
+</resources>

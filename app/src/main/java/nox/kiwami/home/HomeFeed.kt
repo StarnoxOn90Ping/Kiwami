@@ -173,6 +173,7 @@ internal fun HomeFeed(
         derivedStateOf { scroll.firstVisibleItemIndex == 0 && scroll.firstVisibleItemScrollOffset < heroLimit }
     }
     val sections = feed.visible
+    val storyAnchor = sections.firstOrNull { it.index == 3 } ?: sections.getOrNull(1) ?: sections.firstOrNull()
     val visible by remember { derivedStateOf { scroll.firstVisibleItemIndex == 0 } }
     PullToRefreshBox(isRefreshing = header.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -188,6 +189,9 @@ internal fun HomeFeed(
             }
             items(sections, key = { it.index }, contentType = { "shelf" }) { shelf ->
                 Shelf(shelf, feed, pulse)
+                if (shelf === storyAnchor) {
+                    HomeSlot(header, feed.cards, friendsOnly = true)
+                }
             }
             if (feed.empty) {
                 item(key = "empty") {

@@ -144,6 +144,7 @@ enum class PrefName(val data: Pref) {
     EpisodeNumbersStyle(Pref(Location.UI, Int::class, 3)),
     CarouselClearLogo(Pref(Location.UI, Boolean::class, true)),
     DefaultStartUpTab(Pref(Location.UI, Int::class, 1)),
+    ContinueStyle(Pref(Location.UI, Int::class, 0)),
     HomeLayout(
         Pref(
             Location.UI,
