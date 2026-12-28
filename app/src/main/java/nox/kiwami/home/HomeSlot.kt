@@ -18,8 +18,23 @@ import androidx.compose.ui.unit.sp
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
 import nox.kiwami.media.MediaAdaptor
+import nox.kiwami.media.cardSemi
 import nox.kiwami.ui.components.KiwamiSkeleton
 import nox.kiwami.ui.theme.Kiwami
+
+@Composable
+internal fun StoryMenu(home: HomeHeaderState) {
+
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        Text(stringResource(R.string.home_stories_menu), Modifier.fillMaxWidth().clickable { expanded = !expanded }
+            .padding(horizontal = 32.dp, vertical = 18.dp), fontFamily = cardSemi, color = Kiwami.colors.primary)
+        if (expanded) {
+            val host = home.ownerActivity
+            HomeSlot(home, remember(host) { MediaAdaptor(0, null, host) })
+        }
+    }
+}
 
 @Composable
 internal fun HomeSlot(state: HomeHeaderState, cards: MediaAdaptor, friendsOnly: Boolean = false) {
