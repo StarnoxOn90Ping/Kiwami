@@ -100,7 +100,7 @@ class AnilistProfileQueries {
         val sorted = mutableMapOf<String, ArrayList<Media>>()
         val unsorted = mutableMapOf<String, ArrayList<Media>>()
         val all = arrayListOf<Media>()
-        val allIds = arrayListOf<Int>()
+        val byId = HashMap<Int, Media>()
 
         response?.data?.mediaListCollection?.lists?.forEach { i ->
             val name = i.name.toString().trim('"')
@@ -108,8 +108,7 @@ class AnilistProfileQueries {
             i.entries?.forEach {
                 val a = Media(it)
                 unsorted[name]?.add(a)
-                if (!allIds.contains(a.id)) {
-                    allIds.add(a.id)
+                if (byId.putIfAbsent(a.id, a) == null) {
                     all.add(a)
                 }
             }
@@ -128,7 +127,7 @@ class AnilistProfileQueries {
         sorted["Favourites"]?.sortWith(compareBy { it.userFavOrder })
         // favMedia doesn't fill userProgress, so it is filled manually by searching
         sorted["Favourites"]?.forEach { fav ->
-            all.find { it.id == fav.id }?.let {
+            byId[fav.id]?.let {
                 fav.userProgress = it.userProgress
                 fav.userProgressVolumes = it.userProgressVolumes
             }

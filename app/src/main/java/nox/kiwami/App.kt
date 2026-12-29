@@ -203,6 +203,7 @@ class App : Application(), GraphProvider<AppGraph>, coil3.SingletonImageLoader.F
         super.onTrimMemory(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             CarouselLogoResolver.clearCache()
+            nox.kiwami.connections.anilist.MediaDetailsCache.trimMemory()
         }
     }
 

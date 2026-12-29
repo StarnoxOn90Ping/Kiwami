@@ -31,6 +31,18 @@ Lnox/kiwami/home/**;
 # Media details: info, watch and comments tabs and their adapters (not the player or readers)
 HPLnox/kiwami/media/*;->**(**)**
 Lnox/kiwami/media/*;
+HPLnox/kiwami/media/user/**;->**(**)**
+Lnox/kiwami/media/user/**;
+HPLnox/kiwami/media/images/**;->**(**)**
+Lnox/kiwami/media/images/**;
+HPLnox/kiwami/ui/theme/**;->**(**)**
+Lnox/kiwami/ui/theme/**;
+HPLnox/kiwami/ui/components/**;->**(**)**
+Lnox/kiwami/ui/components/**;
+HPLnox/kiwami/media/anime/AnimeWatchFragment**;->**(**)**
+HPLnox/kiwami/media/manga/MangaReadFragment**;->**(**)**
+HPLnox/kiwami/media/novel/NovelReadFragment**;->**(**)**
+HPLnox/kiwami/media/comments/CommentsFragment**;->**(**)**
 
 # Profile
 HPLnox/kiwami/profile/**;->**(**)**

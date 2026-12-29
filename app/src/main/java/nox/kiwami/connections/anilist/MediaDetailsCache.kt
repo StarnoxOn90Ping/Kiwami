@@ -13,6 +13,14 @@ object MediaDetailsCache {
     private const val MAX_FILES = 200
     private const val LIBRARY_FILE = "_library.txt"
 
+    private class Parsed(val stamp: Long, val bytes: Long, val response: Query.Media)
+    private val parsed = android.util.LruCache<Int, Parsed>(4)
+
+    fun trimMemory() {
+        parsed.evictAll()
+        synchronized(memory) { memory.clear() }
+    }
+
     private const val MEMORY_MAX = 40
 
     private val memory = object : LinkedHashMap<Int, Media>(16, 0.75f, true) {
@@ -64,8 +72,13 @@ object MediaDetailsCache {
 
     fun get(id: Int): Query.Media? = if (!SmartCache.mediaEnabled()) null else runCatching {
         val f = entry(id) ?: return null
-        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > TTL_MS) return null
-        Mapper.json.decodeFromString<Query.Media>(f.readText())
+        val stamp = f.lastModified()
+        if (stamp == 0L || System.currentTimeMillis() - stamp > TTL_MS) return null
+        val bytes = f.length()
+        parsed.get(id)?.takeIf { it.stamp == stamp && it.bytes == bytes }?.let { return it.response }
+        val response = Mapper.json.decodeFromString<Query.Media>(f.readText())
+        if (bytes <= 512 * 1024 && f.lastModified() == stamp) parsed.put(id, Parsed(stamp, bytes, response))
+        response
     }.getOrNull()
 
     fun put(id: Int, response: Query.Media) {
@@ -73,6 +86,7 @@ object MediaDetailsCache {
         runCatching {
             val d = dir() ?: return
             File(d, "$id.json").writeText(Mapper.json.encodeToString(response))
+            parsed.remove(id)
             prune(d)
         }
     }
@@ -88,12 +102,13 @@ object MediaDetailsCache {
     }
 
     fun remove(id: Int) {
+        parsed.remove(id)
         synchronized(memory) { memory.remove(id) }
         runCatching { entry(id)?.delete() }
     }
 
     fun clear() {
-        synchronized(memory) { memory.clear() }
+        trimMemory()
         runCatching {
             dir()?.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         }
