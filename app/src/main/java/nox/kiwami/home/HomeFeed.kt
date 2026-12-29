@@ -83,7 +83,7 @@ internal class HomeFeedState(
     private val owner: LifecycleOwner,
     private val activity: FragmentActivity
 ) {
-    val cards = MediaAdaptor(0, null, activity)
+    val cards = MediaCardActions(activity, 0)
     val hidden = HomeShelf(-1, R.string.hidden, model.getHidden(), owner)
     private val shelves = listOf(
         HomeShelf(0, R.string.continue_watching, model.getAnimeContinue(), owner),
@@ -153,7 +153,7 @@ internal fun HomeFeed(
 ) {
     val scroll = rememberLazyListState()
     val exposed = nox.kiwami.bottomBarOrNull?.layer == null
-    val pulse = rememberShimmerPhase(KiwamiMotion(exposed, 1.33f))
+    val pulse = rememberShimmerPhase(KiwamiMotion(exposed, 1.33f)) ?: remember { mutableFloatStateOf(0f) }
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     LaunchedEffect(scroll, resumed) {
         if (resumed) feed.refreshLayout()
@@ -173,6 +173,10 @@ internal fun HomeFeed(
         derivedStateOf { scroll.firstVisibleItemIndex == 0 && scroll.firstVisibleItemScrollOffset < heroLimit }
     }
     val sections = feed.visible
+    if (resumed && exposed && heroVisible && !scroll.isScrollInProgress) {
+        val first = sections.firstOrNull()?.entries?.firstOrNull()?.media
+        WarmDetailBanner(feed.cards, first?.banner, first?.id)
+    }
     val storyAnchor = sections.firstOrNull { it.index == 3 } ?: sections.getOrNull(1) ?: sections.firstOrNull()
     val visible by remember { derivedStateOf { scroll.firstVisibleItemIndex == 0 } }
     PullToRefreshBox(isRefreshing = header.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
@@ -252,7 +256,7 @@ private fun Shelf(shelf: HomeShelf, feed: HomeFeedState, pulse: State<Float>?) {
 }
 
 @Composable
-internal fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>?, fromHome: Boolean = false) {
+internal fun HomeTile(entry: HomeEntry, cards: MediaCardActions, pulse: State<Float>?, fromHome: Boolean = false, panel: Boolean = fromHome) {
     val info = remember(entry) { cards.cardInfo(entry.media) }
     val image = rememberHomeBitmap(cards, entry.media.cover, 102.dp, 154.dp)
     var lastClick by remember(entry.key) { mutableLongStateOf(-1000L) }
@@ -269,7 +273,7 @@ internal fun HomeTile(entry: HomeEntry, cards: MediaAdaptor, pulse: State<Float>
             val now = SystemClock.elapsedRealtime()
             if (now - lastClick >= 1000L) {
                 lastClick = now
-                cards.openBitmapCard(entry.media, image.value, fromHome)
+                cards.openBitmapCard(entry.media, image.value, panel)
             }
         },
         onLongClick = { cards.editCard(entry.media) }

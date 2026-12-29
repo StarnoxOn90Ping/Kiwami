@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nox.kiwami.R
 import nox.kiwami.connections.anilist.Anilist
-import nox.kiwami.media.MediaAdaptor
+import nox.kiwami.media.MediaCardActions
 import nox.kiwami.media.cardSemi
 import nox.kiwami.ui.components.KiwamiSkeleton
 import nox.kiwami.ui.theme.Kiwami
@@ -31,20 +31,20 @@ internal fun StoryMenu(home: HomeHeaderState) {
             .padding(horizontal = 32.dp, vertical = 18.dp), fontFamily = cardSemi, color = Kiwami.colors.primary)
         if (expanded) {
             val host = home.ownerActivity
-            HomeSlot(home, remember(host) { MediaAdaptor(0, null, host) })
+            HomeSlot(home, remember(host) { MediaCardActions(host, 0) })
         }
     }
 }
 
 @Composable
-internal fun HomeSlot(state: HomeHeaderState, cards: MediaAdaptor, friendsOnly: Boolean = false) {
+internal fun HomeSlot(state: HomeHeaderState, cards: MediaCardActions, friendsOnly: Boolean = false) {
     if (!state.social || state.stories?.isEmpty() == true) return
     if (friendsOnly && state.stories?.any { it.id != Anilist.userid && it.activity.isNotEmpty() } != true) return
     Box(Modifier.fillMaxWidth().height(98.dp)) { Stories(state, cards, friendsOnly) }
 }
 
 @Composable
-private fun Stories(state: HomeHeaderState, cards: MediaAdaptor, friendsOnly: Boolean) {
+private fun Stories(state: HomeHeaderState, cards: MediaCardActions, friendsOnly: Boolean) {
     val colors = Kiwami.colors
     val users = state.stories
     val watched = state.seen

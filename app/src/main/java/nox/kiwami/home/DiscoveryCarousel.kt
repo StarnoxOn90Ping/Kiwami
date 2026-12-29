@@ -33,7 +33,7 @@ import nox.kiwami.ui.theme.Kiwami
 internal fun android.graphics.Bitmap.isWideTitleLogo() = width >= height * 1.6f
 
 @Composable
-internal fun DiscoveryCarousel(entries: List<HomeEntry>, cards: MediaAdaptor, active: Boolean) {
+internal fun DiscoveryCarousel(entries: List<HomeEntry>, cards: MediaCardActions, active: Boolean) {
     val colors = Kiwami.colors
     val height = 430.dp + with(LocalDensity.current) { statusBarHeight.toDp() }
     Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
@@ -75,7 +75,7 @@ internal fun DiscoveryCarousel(entries: List<HomeEntry>, cards: MediaAdaptor, ac
 }
 
 @Composable
-private fun Hero(entry: HomeEntry, cards: MediaAdaptor, active: Boolean) {
+private fun Hero(entry: HomeEntry, cards: MediaCardActions, active: Boolean) {
     val media = entry.media
     val info = remember(entry) { cards.cardInfo(media) }
     val cover = rememberHomeBitmap(cards, media.cover, 88.dp, 128.dp)
@@ -111,7 +111,7 @@ private fun Hero(entry: HomeEntry, cards: MediaAdaptor, active: Boolean) {
             }
         }
     }
-    val open: () -> Unit = { cards.openBitmapCard(media, cover.value) }
+    val open: () -> Unit = { cards.openBitmapCard(media, cover.value, fromHome = true, banner = banner.value) }
     val edit: () -> Unit = { cards.editCard(media) }
     Box(Modifier.fillMaxSize().clipToBounds().combinedClickable(onClick = open, onLongClick = edit)) {
         HomeImage(banner, Modifier.matchParentSize().graphicsLayer {

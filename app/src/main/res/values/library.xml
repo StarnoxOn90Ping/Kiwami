@@ -1,0 +1,5 @@
+<resources>
+    <string name="library_empty">No matching titles</string>
+    <string name="library_retry">Try loading the list again</string>
+    <string name="library_save_failed">Could not save the list entry</string>
+</resources>

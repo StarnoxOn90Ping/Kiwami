@@ -81,7 +81,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
 
     override fun initializePage() {
         val host = requireActivity()
-        val cards = MediaAdaptor(0, null, host)
+        val cards = MediaCardActions(host, 0)
         var content by mutableStateOf<Media?>(null, neverEqualPolicy())
         var revision by mutableIntStateOf(0)
         var top by mutableIntStateOf(0)
@@ -124,7 +124,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
     }
 
     @Composable
-    private fun InfoList(media: Media, cards: MediaAdaptor, scroll: LazyListState, revision: Int, adaptation: String, next: String) {
+    private fun InfoList(media: Media, cards: MediaCardActions, scroll: LazyListState, revision: Int, adaptation: String, next: String) {
         val colors = Kiwami.colors
         var followers by remember(revision) { mutableStateOf<List<User>>(media.users.orEmpty()) }
         var songs by remember(media.id) { mutableStateOf<List<ThemeSong>>(emptyList()) }
@@ -160,7 +160,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
             media.anime?.producers?.filter { it.id != "null" }?.takeIf { it.isNotEmpty() }?.let { producers ->
                 item("producers") {
                     Chips(R.string.producers) {
-                        producers.forEach { studio -> Chip(studio.name.orEmpty()) { open(StudioActivity::class.java, "studio", studio) } }
+                        producers.forEach { studio -> Chip(studio.name.orEmpty()) { openRelated(StudioActivity::class.java, "studio", studio) } }
                     }
                 }
             }
@@ -208,8 +208,8 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
             }
             if (media.prequel != null || media.sequel != null) item("sequels") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    media.prequel?.let { Feature(it.banner ?: it.cover, R.string.prequel, cards) { open(MediaDetailsActivity::class.java, "media", it) } }
-                    media.sequel?.let { Feature(it.banner ?: it.cover, R.string.sequel, cards) { open(MediaDetailsActivity::class.java, "media", it) } }
+                    media.prequel?.let { Feature(it.banner ?: it.cover, R.string.prequel, cards) { openRelated(MediaDetailsActivity::class.java, "media", it) } }
+                    media.sequel?.let { Feature(it.banner ?: it.cover, R.string.sequel, cards) { openRelated(MediaDetailsActivity::class.java, "media", it) } }
                 }
             }
             item("news") {
@@ -241,7 +241,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(media.characters.orEmpty()) {
                             Person(cards, it.image, it.name, it.role.takeUnless { role -> role.equals("null", true) }) {
-                                open(CharacterDetailsActivity::class.java, "character", it)
+                                openRelated(CharacterDetailsActivity::class.java, "character", it)
                             }
                         }
                     }
@@ -252,7 +252,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
                     Heading(R.string.staff)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(media.staff.orEmpty()) {
-                            Person(cards, it.image, it.name, it.role) { open(AuthorActivity::class.java, "author", it) }
+                            Person(cards, it.image, it.name, it.role) { openRelated(AuthorActivity::class.java, "author", it) }
                         }
                     }
                 }
@@ -261,7 +261,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
         }
     }
 
-    private fun LazyListScope.shelf(key: String, title: Int, list: List<Media>?, cards: MediaAdaptor) {
+    private fun LazyListScope.shelf(key: String, title: Int, list: List<Media>?, cards: MediaCardActions) {
         if (list.isNullOrEmpty()) return
         item(key) {
             Column {
@@ -275,7 +275,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
         }
     }
 
-    private fun open(destination: Class<*>, key: String, value: Serializable) {
+    private fun openRelated(destination: Class<*>, key: String, value: Serializable) {
         startActivity(Intent(requireContext(), destination).putExtra(key, value))
     }
 
@@ -321,8 +321,8 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEach { (id, value) ->
                         val action: (() -> Unit)? = when (id) {
-                            R.string.main_studio -> ({ if (studio != null) open(StudioActivity::class.java, "studio", studio) })
-                            R.string.author -> ({ if (author != null) open(AuthorActivity::class.java, "author", author) })
+                            R.string.main_studio -> ({ if (studio != null) openRelated(StudioActivity::class.java, "studio", studio) })
+                            R.string.author -> ({ if (author != null) openRelated(AuthorActivity::class.java, "author", author) })
                             else -> null
                         }
                         Field(id, value, Modifier.weight(1f), action)
@@ -437,7 +437,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
     }
 
     @Composable
-    private fun RowScope.Feature(url: String?, title: Int, cards: MediaAdaptor, action: () -> Unit) {
+    private fun RowScope.Feature(url: String?, title: Int, cards: MediaCardActions, action: () -> Unit) {
         Box(Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = action),
             contentAlignment = Alignment.Center) {
             HomeImage(rememberHomeBitmap(cards, url, 180.dp, 86.dp), Modifier.fillMaxSize())
@@ -447,7 +447,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
     }
 
     @Composable
-    private fun Person(cards: MediaAdaptor, url: String?, name: String?, role: String?, action: () -> Unit) {
+    private fun Person(cards: MediaCardActions, url: String?, name: String?, role: String?, action: () -> Unit) {
         Column(Modifier.width(102.dp).clickable(onClick = action)) {
             HomeImage(rememberHomeBitmap(cards, url, 102.dp, 146.dp),
                 Modifier.size(102.dp, 146.dp).clip(RoundedCornerShape(12.dp)))
@@ -458,7 +458,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
     }
 
     @Composable
-    private fun Social(media: Media, found: List<User>, cards: MediaAdaptor) {
+    private fun Social(media: Media, found: List<User>, cards: MediaCardActions) {
         val users = found.toMutableList()
         val id = Anilist.userid
         if (Anilist.token != null && id != null && media.userStatus != null) {
@@ -485,7 +485,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
     }
 
     @Composable
-    private fun Review(review: Query.Review, cards: MediaAdaptor) {
+    private fun Review(review: Query.Review, cards: MediaCardActions) {
         var rating by remember(review.id) { mutableStateOf(review.rating) }
         var vote by remember(review.id) { mutableStateOf(review.userRating) }
         var pending by remember(review.id) { mutableStateOf(false) }
@@ -538,7 +538,7 @@ class MediaInfoFragment : nox.kiwami.media.DetailPage() {
 
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
     @Composable
-    private fun Trailer(id: String, cards: MediaAdaptor) {
+    private fun Trailer(id: String, cards: MediaCardActions) {
         var playing by remember(id) { mutableStateOf(false) }
         Column {
             Heading(R.string.trailer)

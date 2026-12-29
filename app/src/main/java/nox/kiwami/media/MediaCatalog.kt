@@ -121,10 +121,10 @@ internal class CatalogActions(
 internal fun DetailPage.mountCatalog(
     screen: CatalogState, title: Int, actions: CatalogActions,
     refresh: () -> Unit, header: () -> CatalogHeader, columns: () -> Int,
-    count: () -> Int, key: (Int) -> String, entry: @Composable (Int, MediaAdaptor, Int) -> Unit
+    count: () -> Int, key: (Int) -> String, entry: @Composable (Int, MediaCardActions, Int) -> Unit
 ) {
     val host = requireActivity()
-    val cards = MediaAdaptor(0, null, host)
+    val cards = MediaCardActions(host, 0)
     content = {
         KiwamiTheme {
             val grid = rememberLazyGridState()
@@ -288,7 +288,7 @@ private fun CatalogDialogs(h: CatalogHeader) {
 }
 
 @Composable
-private fun CatalogControls(h: CatalogHeader, title: Int, cards: MediaAdaptor) {
+private fun CatalogControls(h: CatalogHeader, title: Int, cards: MediaCardActions) {
     val colors = Kiwami.colors
     var dialog by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -373,7 +373,7 @@ private fun CatalogControls(h: CatalogHeader, title: Int, cards: MediaAdaptor) {
 
 @Composable
 internal fun CatalogTile(
-    cards: MediaAdaptor, columns: Int, number: String, title: String?, detail: String?, url: String?,
+    cards: MediaCardActions, columns: Int, number: String, title: String?, detail: String?, url: String?,
     progress: Float?, selected: Boolean, watched: Boolean, downloaded: Boolean, downloading: Boolean,
     status: String?, open: () -> Unit, select: () -> Unit, download: (() -> Unit)?, repair: (() -> Unit)? = null
 ) {

@@ -227,15 +227,20 @@ class MainActivity : AppCompatActivity() {
 
         binding.root.doOnAttach {
             initActivity(this)
-            val preferences: SourcePreferences = Injekt.get()
-            if (preferences.animeExtensionUpdatesCount()
-                    .get() > 0 || preferences.mangaExtensionUpdatesCount().get() > 0
-            ) {
-                snackString(R.string.extension_updates_available)
-                    ?.setDuration(Snackbar.LENGTH_SHORT)
-                    ?.setAction(R.string.review) {
-                        startActivity(Intent(this, ExtensionsActivity::class.java))
-                    }
+            lifecycleScope.launch {
+                kotlinx.coroutines.android.awaitFrame()
+                val updates = withContext(Dispatchers.IO) {
+                    val preferences: SourcePreferences = Injekt.get()
+                    preferences.animeExtensionUpdatesCount().get() > 0 ||
+                        preferences.mangaExtensionUpdatesCount().get() > 0
+                }
+                if (updates && !isFinishing) {
+                    snackString(R.string.extension_updates_available)
+                        ?.setDuration(Snackbar.LENGTH_SHORT)
+                        ?.setAction(R.string.review) {
+                            startActivity(Intent(this@MainActivity, ExtensionsActivity::class.java))
+                        }
+                }
             }
             window.navigationBarColor = ContextCompat.getColor(this, android.R.color.transparent)
             val restored = savedInstanceState?.getInt("mainPage", -1)?.takeIf { it in 0..2 }
@@ -269,7 +274,7 @@ class MainActivity : AppCompatActivity() {
                         MainNavigation(navbar, sideButtons) {
                             navbar.layer?.let { layer ->
                                 androidx.compose.runtime.key(layer) {
-                                    HomePanel(navbar, layer, binding.homeLibrary, (currentFeed.value as? HomeFragment)?.header)
+                                    HomePanel(navbar, layer, (currentFeed.value as? HomeFragment)?.header)
                                 }
                             }
                         }
@@ -278,7 +283,7 @@ class MainActivity : AppCompatActivity() {
             }
             navbar.onTabSelected = { index ->
                 selectedOption = index
-                displayFeed()
+                scheduleFeed()
             }
             feedsReady = true
             displayFeed()
@@ -533,6 +538,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal val panelThemes by lazy { nox.kiwami.themes.ThemeManager(this) }
+    private val libraryCache by viewModels<nox.kiwami.media.user.LibraryCache>()
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            libraryCache.clearSnapshots()
+            panelThemes.clearDetailContext()
+        }
+    }
+
     private val currentFeed = androidx.compose.runtime.mutableStateOf<MainFeedPage?>(null)
     private val disconnectedFeed = androidx.compose.runtime.mutableStateOf(false)
     private var feedsReady = false
@@ -543,7 +559,20 @@ class MainActivity : AppCompatActivity() {
         if (pendingFeed) displayFeed()
     }
 
+    private var switchFeed: kotlinx.coroutines.Job? = null
+
+    private fun scheduleFeed() {
+        switchFeed?.cancel()
+        switchFeed = lifecycleScope.launch {
+            kotlinx.coroutines.android.awaitFrame()
+            switchFeed = null
+            if (!isFinishing && !isDestroyed) displayFeed()
+        }
+    }
+
     private fun displayFeed() {
+        switchFeed?.cancel()
+        switchFeed = null
         if (!feedsReady) return
         val manager = supportFragmentManager
         if (manager.isDestroyed) return
@@ -558,6 +587,8 @@ class MainActivity : AppCompatActivity() {
             else -> "main-feed-$index"
         }
         val existing = manager.findFragmentByTag(tag)
+        if (existing != null && existing === currentFeed.value && disconnectedFeed.value == offlineMode &&
+            existing.lifecycle.currentState == Lifecycle.State.RESUMED) return
         val target = existing ?: when {
             login -> LoginFragment()
             index == 0 -> AnimeFragment()
@@ -577,7 +608,7 @@ class MainActivity : AppCompatActivity() {
             if (login) tx.add(R.id.loginHost, target, tag) else tx.add(target, tag)
         }
         tx.setMaxLifecycle(target, Lifecycle.State.RESUMED)
-        tx.commitNow()
+        nox.kiwami.util.renderTrace("Kiwami.feed.activate") { tx.commitNow() }
         binding.loginHost.visibility = if (login) View.VISIBLE else View.GONE
         disconnectedFeed.value = offlineMode
         currentFeed.value = target as? MainFeedPage

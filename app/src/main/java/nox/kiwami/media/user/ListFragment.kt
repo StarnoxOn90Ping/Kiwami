@@ -6,94 +6,27 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import nox.kiwami.databinding.FragmentListBinding
-import nox.kiwami.media.Media
 import nox.kiwami.media.MediaAdaptor
 import nox.kiwami.media.OtherDetailsViewModel
 
 class ListFragment : Fragment() {
-    private var _binding: FragmentListBinding? = null
-    private val binding get() = _binding!!
-    private var pos: Int? = null
-    private var calendar = false
-    private var grid: Boolean? = null
-    private var list: MutableList<Media>? = null
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        arguments?.let {
-            pos = it.getInt("list")
-            calendar = it.getBoolean("calendar")
-        }
-    }
+    private val model by activityViewModels<OtherDetailsViewModel>()
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentListBinding.inflate(inflater, container, false)
-        return binding.root
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
+        return FragmentListBinding.inflate(inflater, container, false).root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        val screenWidth = resources.displayMetrics.run { widthPixels / density }
-
-        fun update() {
-            if (grid != null && list != null) {
-                val adapter = MediaAdaptor(if (grid!!) 0 else 1, list!!, requireActivity(), true)
-                binding.listRecyclerView.layoutManager =
-                    GridLayoutManager(
-                        requireContext(),
-                        if (grid!!) (screenWidth / 120f).toInt() else 1
-                    )
-                binding.listRecyclerView.adapter = adapter
+        val recycler = FragmentListBinding.bind(view).listRecyclerView
+        val columns = resources.displayMetrics.run { (widthPixels / density / 120f).toInt().coerceAtLeast(1) }
+        recycler.layoutManager = GridLayoutManager(requireContext(), columns)
+        val index = requireArguments().getInt("list")
+        model.getCalendar().observe(viewLifecycleOwner) { days ->
+            days?.values?.elementAtOrNull(index)?.let {
+                recycler.adapter = MediaAdaptor(0, it, requireActivity(), true)
             }
         }
-
-        if (calendar) {
-            val model: OtherDetailsViewModel by activityViewModels()
-            model.getCalendar().observe(viewLifecycleOwner) {
-                if (it != null) {
-                    list = it.values.toList().getOrNull(pos!!)
-                    update()
-                }
-            }
-            grid = true
-        } else {
-            val model: ListViewModel by viewModels(ownerProducer = { requireParentFragment() })
-            model.getLists().observe(viewLifecycleOwner) {
-                if (it != null) {
-                    list = it.values.toList().getOrNull(pos!!)
-                    update()
-                }
-            }
-            model.grid.observe(viewLifecycleOwner) {
-                grid = it
-                update()
-            }
-        }
-    }
-
-    fun randomOptionClick() {
-        val adapter = binding.listRecyclerView.adapter as MediaAdaptor
-        adapter.randomOptionClick()
-    }
-
-    companion object {
-        fun newInstance(pos: Int, calendar: Boolean = false): ListFragment =
-            ListFragment().apply {
-                arguments = Bundle().apply {
-                    putInt("list", pos)
-                    putBoolean("calendar", calendar)
-                }
-            }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 }

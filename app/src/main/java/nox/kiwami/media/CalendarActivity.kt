@@ -104,7 +104,7 @@ class CalendarActivity : AppCompatActivity() {
         model.getCalendar().observe(this) {
             if (it != null) {
                 binding.listProgressBar.visibility = View.GONE
-                binding.listViewPager.adapter = ListViewPagerAdapter(it.size, true, this)
+                binding.listViewPager.adapter = ListViewPagerAdapter(it.size, this)
                 val keys = it.keys.toList()
                 val values = it.values.toList()
                 val savedTab = if (it.isNotEmpty()) this.selectedTabIdx.coerceIn(0, it.size - 1) else 0

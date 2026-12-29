@@ -20,8 +20,7 @@ import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.snackString
 import nox.kiwami.ui.theme.KiwamiTheme
 
-private fun List<Media>.entries(): List<HomeEntry> {
-    val seen = HashMap<Int, Int>()
+private fun List<Media>.entries(seen: MutableMap<Int, Int> = HashMap()): List<HomeEntry> {
     return map {
         val n = seen[it.id] ?: 0
         seen[it.id] = n + 1
@@ -52,8 +51,8 @@ internal class DiscoveryState(
     private val seasonIndex: () -> Int,
     private val changeSeason: suspend (Int) -> Unit
 ) {
-    val cards = MediaAdaptor(0, null, host)
-    val large = MediaAdaptor(1, null, host)
+    val cards = MediaCardActions(host, 0)
+    val large = MediaCardActions(host, 1)
     val type = if (anime) "ANIME" else "MANGA"
     private val pref = if (anime) PrefName.PopularAnimeList else PrefName.PopularMangaList
     private val scope = owner.lifecycleScope
@@ -65,8 +64,8 @@ internal class DiscoveryState(
         private set
     var trendingItems by mutableStateOf(emptyList<HomeEntry>())
         private set
-    var popularItems by mutableStateOf(results.results.entries())
-        private set
+    private val occurrences = HashMap<Int, Int>()
+    val popularItems = mutableStateListOf<HomeEntry>().apply { addAll(results.results.entries(occurrences)) }
     var more by mutableStateOf(results.hasNextPage)
         private set
     var refreshing by mutableStateOf(false)
@@ -83,12 +82,16 @@ internal class DiscoveryState(
         }
         popular.observe(owner) { page ->
             if (page != null && accept(page)) {
-                if (page.page == 1) results.results.clear()
+                if (page.page == 1) {
+                    results.results.clear()
+                    popularItems.clear()
+                    occurrences.clear()
+                }
                 results.results.addAll(page.results)
                 results.onList = page.onList
                 results.hasNextPage = page.hasNextPage
                 results.page = page.page
-                popularItems = results.results.entries()
+                popularItems.addAll(page.results.entries(occurrences))
                 more = page.hasNextPage && page.results.isNotEmpty()
                 if (!page.hasNextPage) snackString(host.getString(R.string.jobless_message))
             }

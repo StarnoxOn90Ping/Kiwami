@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
 import nox.kiwami.R
 import nox.kiwami.media.CarouselLogoResolver
 import nox.kiwami.media.Media
-import nox.kiwami.media.MediaAdaptor
+import nox.kiwami.media.MediaCardActions
 import nox.kiwami.media.cardBold
 import nox.kiwami.media.cardSemi
 import nox.kiwami.onboarding.SoftBlurTransformation
@@ -50,7 +50,7 @@ import nox.kiwami.ui.theme.Kiwami
 private const val ROTATION_MS = 6000L
 
 @Composable
-internal fun ContinueGallery(state: HomeHeaderState, cards: MediaAdaptor, inset: Dp, running: Boolean) {
+internal fun ContinueGallery(state: HomeHeaderState, cards: MediaCardActions, inset: Dp, running: Boolean) {
     val rows = state.recent
     val colors = Kiwami.colors
     val shade = remember(colors) {
@@ -82,22 +82,23 @@ internal fun ContinueGallery(state: HomeHeaderState, cards: MediaAdaptor, inset:
             val moving = pager.isScrollInProgress
             val current = pager.currentPage % count
             val covers = ArrayList<State<Bitmap?>>(count)
+            val banners = ArrayList<Bitmap?>(count)
             rows.forEachIndexed { index, item ->
                 val cover = rememberHomeBitmap(cards, item.cover ?: item.banner, coverWidth, coverHeight,
                     fallbackUrl = item.banner?.takeIf { item.cover != null },
                     cinematic = true, highRes = item.media.cinematicCover)
                 covers.add(cover)
-                GalleryBanner(item, cards, cover, width, bannerHeight, pager, index, count,
-                    running && !moving && current == index, state.bannerMotion && motion, state.animationSpeed)
+                banners.add(GalleryBanner(item, cards, cover, width, bannerHeight, pager, index, count,
+                    running && !moving && current == index, state.bannerMotion && motion, state.animationSpeed))
             }
             Box(Modifier.fillMaxWidth().height(bannerHeight).background(shade))
-            fun open(index: Int, resume: Boolean) {
+            fun openTitle(index: Int, resume: Boolean) {
                 if (pager.isScrollInProgress) return
                 if (resume && index == 0 && state.entry != null) {
                     state.resumeMedia()
                 } else {
                     cards.openBitmapCard(rows[index].media.copy(cameFromContinue = resume),
-                        covers[index].value, fromHome = true, resume = resume)
+                        covers[index].value, fromHome = true, resume = resume, banner = banners[index])
                 }
             }
             fun go(page: Int) {
@@ -123,7 +124,7 @@ internal fun ContinueGallery(state: HomeHeaderState, cards: MediaAdaptor, inset:
                         alpha = 1f - .48f * distance
                     }.clip(shape).background(colors.card).border(1.dp, colors.onSurface.copy(alpha = .16f), shape)
                         .combinedClickable(onClick = {
-                            if (page == pager.currentPage) open(index, false) else go(page)
+                            if (page == pager.currentPage) openTitle(index, false) else go(page)
                         }, onLongClick = { cards.editCard(media) })) {
                         HomeImage(covers[index], Modifier.matchParentSize(), media.userPreferredName)
                     }
@@ -133,8 +134,8 @@ internal fun ContinueGallery(state: HomeHeaderState, cards: MediaAdaptor, inset:
                     logos.add(rememberGalleryLogo(item.media, cards, state.logos, running && !moving && current == index))
                 }
                 GalleryCaption(rows[current], logos[current], state.trackingOnly, pager, motion,
-                    { open(current, false) }, { cards.editCard(rows[current].media) },
-                    { open(current, !state.trackingOnly) })
+                    { openTitle(current, false) }, { cards.editCard(rows[current].media) },
+                    { openTitle(current, !state.trackingOnly) })
                 if (count > 1) GalleryTimer(pager, rows, running, motion, ::go)
                 else Spacer(Modifier.height(14.dp))
             }
@@ -143,7 +144,7 @@ internal fun ContinueGallery(state: HomeHeaderState, cards: MediaAdaptor, inset:
 }
 
 @Composable
-private fun rememberGalleryLogo(media: Media, cards: MediaAdaptor, enabled: Boolean, active: Boolean): State<Bitmap?> {
+private fun rememberGalleryLogo(media: Media, cards: MediaCardActions, enabled: Boolean, active: Boolean): State<Bitmap?> {
     var resolved by remember(media.id, media.idMAL) { mutableStateOf<String?>(null) }
     val logo = media.clearLogo?.takeIf { it.isNotBlank() } ?: resolved
     LaunchedEffect(enabled, active, media.id, media.idMAL, logo) {
@@ -154,27 +155,24 @@ private fun rememberGalleryLogo(media: Media, cards: MediaAdaptor, enabled: Bool
 
 @Composable
 private fun GalleryBanner(
-    item: ContinueItem, cards: MediaAdaptor, cover: State<Bitmap?>, width: Dp, height: Dp,
+    item: ContinueItem, cards: MediaCardActions, cover: State<Bitmap?>, width: Dp, height: Dp,
     pager: PagerState, index: Int, count: Int, active: Boolean, animate: Boolean, speed: Float
-) {
+): Bitmap? {
     var failed by remember(item.banner, width, height) { mutableStateOf(false) }
     val banner = rememberHomeBitmap(cards, item.banner, width * 2.7f, height,
-        fit = true, cinematic = true, onFailure = { failed = true })
+        fit = true, cinematic = true, deferMillis = if (active) 0L else 180L, onFailure = { failed = true })
     val blur = failed || item.banner.isNullOrBlank()
     val bitmap = if (blur) {
         val source = cover.value
         key(source) {
             produceState<Bitmap?>(null) {
                 if (source != null) value = withContext(Dispatchers.Default) {
-                    val scale = minOf(1f, 320f / maxOf(source.width, source.height))
-                    val small = Bitmap.createScaledBitmap(source, (source.width * scale).roundToInt().coerceAtLeast(1),
-                        (source.height * scale).roundToInt().coerceAtLeast(1), true)
-                    SoftBlurTransformation(12).transform(small, coil3.size.Size.ORIGINAL)
+                    blurredCover(source)
                 }
             }.value
         }
     } else banner.value
-    if (bitmap == null) return
+    if (bitmap == null) return null
     val image = remember(bitmap) { bitmap.asImageBitmap() }
     val pan = remember(bitmap, animate) { Animatable(0f) }
     var end by remember(pan) { mutableFloatStateOf(if (index % 2 == 0) 1f else -1f) }
@@ -199,12 +197,13 @@ private fun GalleryBanner(
         drawImage(image, dstOffset = IntOffset(x.roundToInt(), ((size.height - h) / 2).roundToInt()),
             dstSize = IntSize(w, h), alpha = alpha)
     }
+    return bitmap
 }
 
 @Composable
 private fun GalleryCaption(
     item: ContinueItem, logo: State<Bitmap?>, trackingOnly: Boolean, pager: PagerState, motion: Boolean,
-    open: () -> Unit, edit: () -> Unit, resume: () -> Unit
+    openTitle: () -> Unit, edit: () -> Unit, resume: () -> Unit
 ) {
     val colors = Kiwami.colors
     val anime = item.media.anime != null
@@ -222,7 +221,7 @@ private fun GalleryCaption(
         }, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(action.uppercase(), fontFamily = cardBold, color = colors.primary,
             fontSize = 10.sp, letterSpacing = 1.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Box(Modifier.fillMaxWidth().height(titleHeight).combinedClickable(onClick = open, onLongClick = edit),
+        Box(Modifier.fillMaxWidth().height(titleHeight).combinedClickable(onClick = openTitle, onLongClick = edit),
             contentAlignment = Alignment.Center) {
             if (art != null) {
                 Image(remember(art) { art.asImageBitmap() }, title,
@@ -328,4 +327,18 @@ private fun GalleryTimer(
             }
         }
     }
+}
+
+private val softCovers = java.util.WeakHashMap<Bitmap, java.lang.ref.WeakReference<Bitmap>>()
+
+private suspend fun blurredCover(source: Bitmap): Bitmap {
+    synchronized(softCovers) {
+        softCovers[source]?.get()?.takeUnless { it.isRecycled }?.let { return it }
+    }
+    val scale = minOf(1f, 320f / maxOf(source.width, source.height))
+    val small = Bitmap.createScaledBitmap(source, (source.width * scale).roundToInt().coerceAtLeast(1),
+        (source.height * scale).roundToInt().coerceAtLeast(1), true)
+    val result = SoftBlurTransformation(12).transform(small, coil3.size.Size.ORIGINAL)
+    synchronized(softCovers) { softCovers[source] = java.lang.ref.WeakReference(result) }
+    return result
 }

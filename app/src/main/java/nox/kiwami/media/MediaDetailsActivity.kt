@@ -43,6 +43,7 @@ import nox.kiwami.themes.ThemeManager
 import nox.kiwami.util.LauncherWrapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -247,10 +248,11 @@ class DetailSession : Fragment() {
         if (host is MediaDetailsActivity) intent.putExtra("media", media as java.io.Serializable)
         intent.putExtra("mediaId", media.id)
         mediaSingleton = null
-        val coverHandoff = if (intent.getBooleanExtra("download", false)) MediaSingleton.bitmap else null
-        val palette = if (host is MainActivity) MediaSingleton.bitmap else null
+        val main = host as? MainActivity
+        val entrance = main?.let { nox.kiwami.bottomBarOrNull?.layer }
+        val coverHandoff = if (intent.getBooleanExtra("download", false)) MediaSingleton.bitmap else entrance?.preview
         MediaSingleton.bitmap = null
-        val cards = MediaAdaptor(0, null, host)
+        val cards = MediaCardActions(host, 0)
         header.cover = media.cover
         header.banner = media.banner
         header.title = media.userPreferredName
@@ -271,9 +273,8 @@ class DetailSession : Fragment() {
             val id = media.id
             imageLookup = lifecycleScope.launch {
                 val (customCover, customBanner) = withContext(Dispatchers.IO) {
-                    val context = host.applicationContext
-                    CustomMediaImages.path(context, id, CustomMediaImages.Kind.COVER) to
-                        CustomMediaImages.path(context, id, CustomMediaImages.Kind.BANNER)
+                    CustomMediaImages.indexedPath(id, CustomMediaImages.Kind.COVER) to
+                        CustomMediaImages.indexedPath(id, CustomMediaImages.Kind.BANNER)
                 }
                 if (!isAdded || host.isFinishing || media.id != id) return@launch
                 val coverUrl = customCover ?: media.cover
@@ -283,13 +284,9 @@ class DetailSession : Fragment() {
             }
         }
         applyMediaImages?.invoke(false)
-        MediaNameFetch.cacheMedia(
-            media.id,
-            media.userPreferredName,
-            media.cover ?: "",
-            "#222222"
-        )
-        val entrance = if (host is MainActivity) nox.kiwami.bottomBarOrNull?.layer else null
+        lifecycleScope.launch(Dispatchers.IO) {
+            MediaNameFetch.cacheMedia(initialMedia.id, initialMedia.userPreferredName, initialMedia.cover.orEmpty())
+        }
 
 
         var isFavSyncRunning = false
@@ -401,8 +398,13 @@ class DetailSession : Fragment() {
                 header.title = media.userPreferredName
                 header.status = media.status.orEmpty()
                 header.favorite = if (Anilist.userid != null) media.isFav else null
-                header.subscribed = nox.kiwami.notifications.subscription.SubscriptionHelper
-                    .getSubscriptions().containsKey(media.id)
+                val targetId = media.id
+                scope.launch {
+                    val subscribed = withContext(Dispatchers.IO) {
+                        nox.kiwami.notifications.subscription.SubscriptionHelper.getSubscriptions().containsKey(targetId)
+                    }
+                    if (media.id == targetId && !savingSubscription) header.subscribed = subscribed
+                }
                 header.onFavorite = {
                     if (!savingFavorite && Anilist.userid != null) {
                         savingFavorite = true
@@ -469,12 +471,15 @@ class DetailSession : Fragment() {
         } else {
             lifecycleScope.launch {
                 entrance.awaitOpen()
+                awaitFrame()
                 if (pages.isEmpty()) activatePage(selected, preload)
+                awaitFrame()
                 setUpLinkLight(media)
+                awaitFrame()
                 runMediaBackgroundChecks(media)
             }
         }
-        val themedHost = palette?.let { ThemeManager(host).detailContext(it) }
+        val themedHost = entrance?.preview?.let { main?.panelThemes?.detailContext(it) }
         content = {
             KiwamiTheme(themedHost ?: host) {
                 DetailScreen(header, cards, coverHandoff, anime, media.format, selected, showComments,
@@ -510,9 +515,10 @@ class DetailSession : Fragment() {
             if (it) {
                 val isRefresh = initialLoadDone
                 initialLoadDone = true
+                val request = media
                 scope.launch(Dispatchers.IO) {
-                    entrance?.awaitOpen()
-                    model.loadMedia(media, bypassMemory = isRefresh, downloaded = isDownload)
+                    if (!isRefresh) entrance?.awaitReveal()
+                    model.loadMedia(request, bypassMemory = isRefresh, downloaded = isDownload)
                     live.postValue(false)
                 }
             }
@@ -590,7 +596,7 @@ class DetailSession : Fragment() {
             pages[position] = page
         }
         selected = index
-        transaction.commitNow()
+        renderTrace("Kiwami.details.page") { transaction.commitNow() }
     }
 
     fun leaveCommentsTab() {

@@ -30,7 +30,7 @@ import nox.kiwami.connections.mal.MalProfile
 import nox.kiwami.connections.sync.MalSyncWorker
 import nox.kiwami.connections.tracking.TrackerAccounts
 import nox.kiwami.incognitoNotification
-import nox.kiwami.media.MediaAdaptor
+import nox.kiwami.media.MediaCardActions
 import nox.kiwami.media.SearchActivity
 import nox.kiwami.media.cardBold
 import nox.kiwami.media.cardSemi
@@ -121,7 +121,7 @@ private fun MenuRow(label: Int, icon: Int, action: () -> Unit) {
 private fun FragmentActivity.ProfileMenu(home: HomeHeaderState?, choose: Choose) {
     val host = this
     val colors = Kiwami.colors
-    val cards = remember(host) { MediaAdaptor(0, null, host) }
+    val cards = remember(host) { MediaCardActions(host, 0) }
     val ani = TrackerAccounts.anilistConnected
     val mal = TrackerAccounts.malConnected
     val guest = !ani && !mal
@@ -139,7 +139,7 @@ private fun FragmentActivity.ProfileMenu(home: HomeHeaderState?, choose: Choose)
         val bg = home?.banner ?: Anilist.bg.takeIf { ani }
         val blur = bg == null && mal && !ani
         val banner = rememberHomeBitmap(cards, if (blur) picture else bg, if (blur) 100.dp else maxWidth,
-            106.dp, home?.bannerVersion ?: 0L, blurred = blur)
+            106.dp, home?.bannerVersion ?: 0L, blurred = blur, deferMillis = 80L)
         HomeImage(banner, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(
             colors.surface.copy(alpha = .9f), colors.surface.copy(alpha = .68f)))))

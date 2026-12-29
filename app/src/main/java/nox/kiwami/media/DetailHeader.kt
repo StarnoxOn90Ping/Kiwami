@@ -132,7 +132,7 @@ private fun DetailLink(state: LinkUiState, action: () -> Unit) {
 }
 
 @Composable
-internal fun DetailCover(state: DetailHeaderState, cards: MediaAdaptor, initial: Bitmap?, longPress: () -> Unit) {
+internal fun DetailCover(state: DetailHeaderState, cards: MediaCardActions, initial: Bitmap?, longPress: () -> Unit) {
     val image by rememberHomeBitmap(cards, state.cover, 108.dp, 160.dp, state.version)
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))
         .combinedClickable(onLongClick = longPress, onClick = { state.onCover() })) {
@@ -141,16 +141,18 @@ internal fun DetailCover(state: DetailHeaderState, cards: MediaAdaptor, initial:
 }
 
 @Composable
-internal fun DetailBanner(state: DetailHeaderState, cards: MediaAdaptor, animate: Boolean, speed: Float, longPress: () -> Unit) {
+internal fun DetailBanner(state: DetailHeaderState, cards: MediaCardActions, animate: Boolean, speed: Float, longPress: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().combinedClickable(onLongClick = longPress, onClick = {})) {
         val blurred = state.banner.isNullOrBlank()
         val image by rememberHomeBitmap(cards, if (blurred) state.cover else state.banner,
             maxWidth, maxHeight, state.version, blurred = blurred)
         val background = Kiwami.colors.background
-        val panel = nox.kiwami.home.LocalHomeLayer.current != null
-        image?.let { bitmap ->
+        val layer = nox.kiwami.home.LocalHomeLayer.current
+        val panel = layer != null
+        val preview = layer?.bannerPreview?.takeIf { state.version == 0L && !it.isRecycled }
+        (image ?: preview)?.let { bitmap ->
             val pixels = remember(bitmap) { bitmap.asImageBitmap() }
-            val pan = if (animate && !blurred && bitmap.width.toFloat() / bitmap.height > maxWidth.value / maxHeight.value)
+            val pan = if (animate && image != null && !blurred && bitmap.width.toFloat() / bitmap.height > maxWidth.value / maxHeight.value)
                 rememberInfiniteTransition(label = "Banner").animateFloat(-1f, 1f,
                     infiniteRepeatable(tween((10000 + 15000 * speed).toInt().coerceAtLeast(1)),
                         RepeatMode.Reverse, StartOffset((5000 + 7500 * speed).toInt().coerceAtLeast(0), StartOffsetType.FastForward)),

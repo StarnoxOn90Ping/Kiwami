@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.pointer.pointerInput
 import nox.kiwami.ui.theme.Kiwami
 import nox.kiwami.media.DetailSession
@@ -36,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import nox.kiwami.R
+import android.graphics.Bitmap
 import nox.kiwami.bottomBarOrNull
 import nox.kiwami.media.user.ListActivity
 import nox.kiwami.navBarHeight
@@ -67,7 +67,8 @@ internal fun rememberPanelRim(): GenericShape {
     }
 }
 
-internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
+internal class HomeLayer(val destination: Intent, restored: Boolean = false, val preview: Bitmap? = null,
+    val bannerPreview: Bitmap? = null) {
     val menu = HomeMenu.entries.firstOrNull { it.name == destination.getStringExtra("homeMenu") }
     val library = destination.component?.className == ListActivity::class.java.name
     var progress by mutableFloatStateOf(if (restored) 1f else 0f)
@@ -75,32 +76,32 @@ internal class HomeLayer(val destination: Intent, restored: Boolean = false) {
     val front get() = smooth(progress / .54f)
     val reveal get() = smooth((progress - .32f) / .68f)
     var travelPx by mutableFloatStateOf(0f)
-    var updateLibrary: (() -> Unit)? = null
 
     fun move(position: Float) {
         progress = position.coerceIn(0f, 1f)
-        updateLibrary?.invoke()
     }
 
     val offsetPx get() = travelPx * (1f - progress)
     val surfaceProgress get() = smooth((progress - .12f) / .40f)
+
+    suspend fun awaitReveal() {
+        snapshotFlow { progress }.first { it >= .55f }
+    }
 
     suspend fun awaitOpen() {
         snapshotFlow { progress }.first { it == 1f }
     }
 }
 
-internal fun openHomeLayer(host: FragmentActivity, intent: Intent, prepare: () -> Unit = {}) {
+internal fun openHomeLayer(host: FragmentActivity, intent: Intent, preview: Bitmap? = null, banner: Bitmap? = null) {
     if (host.lifecycle.currentState != Lifecycle.State.RESUMED || host.isFinishing) return
     val nav = bottomBarOrNull
     if (host !is nox.kiwami.MainActivity || nav == null) {
-        prepare()
         host.startActivity(intent)
         return
     }
     if (nav.layer != null || host.supportFragmentManager.isStateSaved) return
-    prepare()
-    nav.layer = HomeLayer(intent)
+    nav.layer = HomeLayer(intent, preview = preview, bannerPreview = banner)
 }
 
 @Composable
@@ -113,7 +114,7 @@ internal fun HomeBackdrop(nav: WaveNavigation, content: @Composable () -> Unit) 
 }
 
 @Composable
-internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, libraryView: android.view.View, home: HomeHeaderState?) {
+internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, home: HomeHeaderState?) {
     val manager = supportFragmentManager
     val tag = when {
         layer.menu != null -> null
@@ -124,6 +125,10 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
     var session by remember(layer) { mutableStateOf(tag?.let { manager.findFragmentByTag(it) }) }
     LaunchedEffect(layer) {
         if (tag == null || session != null) return@LaunchedEffect
+        if (layer.progress < 1f && ValueAnimator.areAnimatorsEnabled()) {
+            snapshotFlow { layer.progress > 0f || closing }.first { it }
+            withFrameNanos { }
+        }
         do {
             lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
             if (manager.isStateSaved) withFrameNanos { }
@@ -132,11 +137,11 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         val page = if (layer.library) LibrarySession() else DetailSession()
         page.arguments = android.os.Bundle().apply { putParcelable("destination", layer.destination) }
         renderTrace("Kiwami.panel.mount") {
-            val tx = manager.beginTransaction()
-            if (layer.library) tx.add(R.id.homeLibrary, page, tag) else tx.add(page, tag)
-            tx.commitNow()
+            manager.beginTransaction().setReorderingAllowed(true).add(page, tag).runOnCommit {
+                if (nav.layer === layer) session = page
+                else if (!manager.isDestroyed) manager.beginTransaction().remove(page).commitAllowingStateLoss()
+            }.commit()
         }
-        session = page
     }
     val scope = rememberCoroutineScope()
     val motion = ValueAnimator.areAnimatorsEnabled()
@@ -161,7 +166,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
             }
             layer.move(end)
             if (close) {
-                if (motion) withFrameNanos { }
+                if (motion) repeat(2) { withFrameNanos { } }
                 session?.let { page ->
                     if (!manager.isDestroyed) manager.beginTransaction().remove(page).commitNowAllowingStateLoss()
                 }
@@ -171,9 +176,8 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         }
     }
 
-    val mounted = layer.menu != null || session != null
-    LaunchedEffect(mounted) {
-        if (mounted && !closing && layer.progress == 0f) settle(false, first = true)
+    LaunchedEffect(layer) {
+        if (!closing && layer.progress == 0f) settle(false, first = true)
     }
 
     DisposableEffect(layer) {
@@ -191,37 +195,7 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
         val distance = with(density) {
             (constraints.maxHeight - navBarHeight - 89.dp.roundToPx() - top.roundToPx()).coerceAtLeast(1).toFloat()
         }
-        val header = with(density) { top.roundToPx() + PanelHandleHeight.roundToPx() }
         if (layer.menu == null) SideEffect { layer.travelPx = distance }
-        if (layer.library) {
-            val barHeight = with(density) { 89.dp.toPx() } + navBarHeight
-            DisposableEffect(libraryView, header, distance, barHeight) {
-                val params = libraryView.layoutParams as android.widget.FrameLayout.LayoutParams
-                params.topMargin = header
-                libraryView.layoutParams = params
-                val bounds = android.graphics.Rect()
-                fun update() {
-                    val height = libraryView.height
-                    val shift = layer.offsetPx
-                    libraryView.translationY = shift
-                    libraryView.alpha = layer.surfaceProgress
-                    val bottomClip = (height - shift - barHeight * (1f - layer.front)).roundToInt()
-                    bounds.set(0, 0, libraryView.width, bottomClip.coerceAtLeast(0))
-                    libraryView.clipBounds = bounds
-                }
-                val listener = android.view.View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
-                libraryView.addOnLayoutChangeListener(listener)
-                layer.updateLibrary = ::update
-                update()
-                onDispose {
-                    layer.updateLibrary = null
-                    libraryView.removeOnLayoutChangeListener(listener)
-                    libraryView.clipBounds = null
-                    libraryView.translationY = 0f
-                    libraryView.alpha = 1f
-                }
-            }
-        }
         val drag = rememberDraggableState { dy ->
             if (!closing) {
                 layer.move(layer.progress - dy / layer.travelPx.coerceAtLeast(1f))
@@ -262,6 +236,11 @@ internal fun FragmentActivity.HomePanel(nav: WaveNavigation, layer: HomeLayer, l
                         Brush.verticalGradient(listOf(colors.primary.copy(alpha = .10f), colors.primary.copy(alpha = 0f)))
                     }
                     Spacer(Modifier.fillMaxWidth().height(76.dp).background(tint))
+                    Box(Modifier.fillMaxSize().padding(top = PanelHandleHeight).graphicsLayer {
+                        alpha = layer.surfaceProgress
+                    }) {
+                        (session as? LibrarySession)?.Render()
+                    }
                 } else {
                     val detail = session as? DetailSession
                     if (detail != null) {

@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 import nox.kiwami.R
 import nox.kiwami.home.streak.CardFirePainter
 import nox.kiwami.home.streak.StreakManager
-import nox.kiwami.media.MediaAdaptor
+import nox.kiwami.media.MediaCardActions
 import nox.kiwami.media.cardBold
 import nox.kiwami.media.cardSemi
 import nox.kiwami.settings.saving.PrefManager
@@ -53,7 +53,7 @@ private class FireStyle(snapshot: StreakManager.Snapshot) {
 }
 
 @Composable
-internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Boolean, scrolling: Boolean) {
+internal fun HomeHeader(state: HomeHeaderState, cards: MediaCardActions, visible: Boolean, scrolling: Boolean) {
     val colors = Kiwami.colors
     val style = remember(state.streak, visible) { FireStyle(state.streak) }
     val frame = remember { mutableLongStateOf(0L) }
@@ -147,7 +147,7 @@ internal fun HomeHeader(state: HomeHeaderState, cards: MediaAdaptor, visible: Bo
 }
 
 @Composable
-private fun ProfileButtons(state: HomeHeaderState, cards: MediaAdaptor) {
+private fun ProfileButtons(state: HomeHeaderState, cards: MediaCardActions) {
     val colors = Kiwami.colors
     val circle = Modifier.size(52.dp).clip(CircleShape).background(colors.background.copy(alpha = .3f))
         .border(1.dp, colors.onSurface.copy(alpha = .22f), CircleShape)

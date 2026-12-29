@@ -16,13 +16,34 @@ import com.google.android.material.color.DynamicColorsOptions
 
 
 class ThemeManager(private val context: Activity) {
+    private var source = java.lang.ref.WeakReference<Bitmap>(null)
+    private var generation = 0
+    private var amoled = false
+    private var wrapped: Context? = null
+
+    internal fun clearDetailContext() {
+        source.clear()
+        wrapped = null
+    }
+
     internal fun detailContext(image: Bitmap): Context {
-        if (!PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) return context
-        val options = DynamicColorsOptions.Builder().setContentBasedSource(image)
-        if (PrefManager.getVal<Boolean>(PrefName.UseOLED) && isDarkThemeActive(context)) {
-            options.setThemeOverlay(R.style.AppTheme_Amoled)
+        if (!PrefManager.getVal<Boolean>(PrefName.UseSourceTheme) || !DynamicColors.isDynamicColorAvailable() ||
+            image.isRecycled) return context
+        val oled = PrefManager.getVal<Boolean>(PrefName.UseOLED) && isDarkThemeActive(context)
+        if (source.get() === image && generation == image.generationId && oled == amoled) {
+            wrapped?.let { return it }
         }
-        return DynamicColors.wrapContextIfAvailable(context, options.build())
+        val scale = minOf(1f, 100f / maxOf(image.width, image.height))
+        val small = Bitmap.createScaledBitmap(image, (image.width * scale).toInt().coerceAtLeast(1),
+            (image.height * scale).toInt().coerceAtLeast(1), true)
+        val options = DynamicColorsOptions.Builder().setContentBasedSource(small)
+        if (oled) options.setThemeOverlay(R.style.AppTheme_Amoled)
+        return DynamicColors.wrapContextIfAvailable(context, options.build()).also {
+            source = java.lang.ref.WeakReference(image)
+            generation = image.generationId
+            amoled = oled
+            wrapped = it
+        }
     }
 
     fun applyTheme(fromImage: Bitmap? = null) {

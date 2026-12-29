@@ -27,7 +27,7 @@ import nox.kiwami.connections.comments.Comment
 import nox.kiwami.connections.comments.CommentsAPI
 import nox.kiwami.home.HomeImage
 import nox.kiwami.home.rememberHomeBitmap
-import nox.kiwami.media.MediaAdaptor
+import nox.kiwami.media.MediaCardActions
 import nox.kiwami.media.MediaDetailsViewModel
 import nox.kiwami.media.MediaNameAdapter
 import nox.kiwami.media.TrackerList
@@ -73,10 +73,10 @@ class CommentsFragment : nox.kiwami.media.DetailPage() {
     private var prompt by mutableStateOf("")
     private var number by mutableStateOf("")
     private var confirm by mutableStateOf<Pair<Int, Comment>?>(null)
-    private lateinit var cards: MediaAdaptor
+    private lateinit var cards: MediaCardActions
 
     override fun initializePage() {
-        cards = MediaAdaptor(0, null, host)
+        cards = MediaCardActions(host, 0)
         mediaId = arguments?.getInt("mediaId") ?: -1
         mediaName = arguments?.getString("mediaName") ?: "unknown"
         thread = arguments?.getInt("commentId", -1) ?: -1

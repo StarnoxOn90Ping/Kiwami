@@ -2,30 +2,43 @@ package nox.kiwami.media
 
 import android.app.Dialog
 import android.os.Bundle
-import android.text.InputFilter.LengthFilter
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import androidx.core.view.updateLayoutParams
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
-import nox.kiwami.util.OledSurface
-import nox.kiwami.BottomSheetDialogFragment
-import nox.kiwami.InputFilterMinMax
-import nox.kiwami.R
-import nox.kiwami.Refresh
-import nox.kiwami.databinding.BottomSheetMediaListSmallBinding
-import nox.kiwami.navBarHeight
-import nox.kiwami.util.getSerialized
-import nox.kiwami.settings.saving.PrefManager
-import nox.kiwami.snackString
-import nox.kiwami.connections.tracking.TrackerHub
+import java.io.Serializable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.Serializable
-
+import nox.kiwami.BottomSheetDialogFragment
+import nox.kiwami.R
+import nox.kiwami.Refresh
+import nox.kiwami.connections.tracking.TrackerHub
+import nox.kiwami.settings.saving.PrefManager
+import nox.kiwami.snackString
+import nox.kiwami.ui.components.KiwamiDropdown
+import nox.kiwami.ui.theme.Kiwami
+import nox.kiwami.ui.theme.KiwamiTheme
+import nox.kiwami.util.getSerialized
 
 class MediaListDialogSmallFragment : BottomSheetDialogFragment() {
 
@@ -47,10 +60,7 @@ class MediaListDialogSmallFragment : BottomSheetDialogFragment() {
         }
     }
 
-    private var introPlayed = false
-
-    private var _binding: BottomSheetMediaListSmallBinding? = null
-    private val binding get() = _binding!!
+    private var busy by mutableStateOf(false)
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState)
@@ -63,179 +73,146 @@ class MediaListDialogSmallFragment : BottomSheetDialogFragment() {
         SheetMotion.style(dialog)
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = BottomSheetMediaListSmallBinding.inflate(inflater, container, false)
-        return binding.root
-    }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View =
+        ComposeView(requireActivity()).apply {
+            id = android.R.id.edit
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { KiwamiTheme { Editor() } }
+        }
 
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding.mediaListContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin += navBarHeight }
-        OledSurface.dropdown(binding.mediaListStatus)
-        OledSurface.dropdown(binding.mediaListProgress)
-        OledSurface.dropdown(binding.mediaListScore)
-        val scope = viewLifecycleOwner.lifecycleScope
-        binding.mediaListDelete.setOnClickListener {
-            scope.launch {
-                media.deleteFromList(scope, onSuccess = {
-                    Refresh.all()
-                    snackString(getString(R.string.deleted_from_list))
-                    dismissAllowingStateLoss()
-                }, onError = { e ->
-                    withContext(Dispatchers.Main) {
-                        snackString(
-                            getString(
-                                R.string.delete_fail_reason, e.message
-                            )
-                        )
+    @Composable
+    private fun Editor() {
+        val colors = Kiwami.colors
+        val statuses = stringArrayResource(R.array.status)
+        val labels = stringArrayResource(if (media.manga == null) R.array.status_anime else R.array.status_manga)
+        val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters
+        var choice by rememberSaveable { mutableIntStateOf(statuses.indexOf(media.userStatus).coerceAtLeast(0)) }
+        var expanded by remember { mutableStateOf(false) }
+        var progress by rememberSaveable { mutableStateOf(media.userProgress?.toString().orEmpty()) }
+        var score by rememberSaveable { mutableStateOf(if (media.userScore == 0) "" else (media.userScore / 10.0).toString()) }
+        var hidden by rememberSaveable {
+            mutableStateOf(media.id.toString() in PrefManager.getCustomVal<Set<String>>("removeList", emptySet()))
+        }
+        var privateEntry by rememberSaveable { mutableStateOf(media.isListPrivate) }
+        val reveal = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { reveal.animateTo(1f, tween(250)) }
+        val field = OutlinedTextFieldDefaults.colors(focusedTextColor = colors.onSurface,
+            unfocusedTextColor = colors.onSurface, focusedBorderColor = colors.primary,
+            unfocusedBorderColor = colors.outline, cursorColor = colors.primary,
+            focusedLabelColor = colors.primary, unfocusedLabelColor = colors.onSurfaceVariant,
+            focusedSuffixColor = colors.onSurfaceVariant, unfocusedSuffixColor = colors.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth().background(colors.surface).navigationBarsPadding().imePadding()
+            .verticalScroll(rememberScrollState()).padding(20.dp).graphicsLayer {
+                alpha = reveal.value
+                translationY = (1f - alpha) * 18.dp.toPx()
+            }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.list_editor), color = colors.onSurface, fontFamily = cardBold, fontSize = 22.sp)
+            KiwamiDropdown(labels.toList(), choice, expanded, { expanded = it }, { choice = it }) { expandStatus ->
+                Box(Modifier.fillMaxWidth().border(1.dp, colors.outline, Kiwami.shapes.card)
+                    .clickable(enabled = !busy, onClick = expandStatus).padding(16.dp)) {
+                    Text(stringResource(R.string.status), color = colors.onSurfaceVariant)
+                    Text(labels[choice], Modifier.align(Alignment.CenterEnd), color = colors.primary)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(progress, { value ->
+                    if (value.isEmpty() || (value.all { it.isDigit() } &&
+                            value.toIntOrNull()?.let { it <= (total ?: Int.MAX_VALUE) } == true)) {
+                        progress = value
+                        if (total != null && value.toIntOrNull() == total && labels.size > 2) choice = 2
                     }
-                }, onNotFound = {
-                    snackString(getString(R.string.no_list_id))
-                })
+                }, Modifier.weight(1f), enabled = !busy, singleLine = true, colors = field,
+                    label = { Text(stringResource(R.string.progress)) }, suffix = { Text(" / ${total ?: '?'}") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                TextButton(enabled = !busy, onClick = {
+                    val value = progress.toIntOrNull() ?: 0
+                    if (value < (total ?: 5000)) {
+                        progress = (value + 1).toString()
+                        if (choice == 0) choice = 1
+                        if (value + 1 == total) choice = 2
+                    }
+                }) { Text("+1", color = colors.primary) }
+                TextButton(enabled = !busy, onClick = {
+                    progress.toIntOrNull()?.takeIf { it > 0 }?.let { progress = (it - 1).toString() }
+                }) { Text("-1", color = colors.primary) }
             }
-        }
-
-        binding.mediaListProgressBar.visibility = View.GONE
-        binding.mediaListLayout.visibility = View.VISIBLE
-        SheetMotion.popInChildren(binding.mediaListLayout)
-        val statuses: Array<String> = resources.getStringArray(R.array.status)
-        val statusStrings =
-            if (media.manga == null) resources.getStringArray(R.array.status_anime) else resources.getStringArray(
-                R.array.status_manga
-            )
-        val userStatus =
-            if (media.userStatus != null) statusStrings[statuses.indexOf(media.userStatus).coerceAtLeast(0)] else statusStrings[0]
-
-        binding.mediaListStatus.setText(userStatus)
-        binding.mediaListStatus.setAdapter(
-            ArrayAdapter(
-                requireContext(),
-                R.layout.item_dropdown,
-                statusStrings
-            )
-        )
-        SourcePicker.bindDropdown(
-            binding.mediaListStatusLayout,
-            binding.mediaListStatus,
-            getString(R.string.status),
-            statusStrings.toList()
-        )
-
-
-        var total: Int? = null
-        binding.mediaListProgress.setText(if (media.userProgress != null) media.userProgress.toString() else "")
-        if (media.anime != null) if (media.anime!!.totalEpisodes != null) {
-            total = media.anime!!.totalEpisodes!!;binding.mediaListProgress.filters =
-                arrayOf(
-                    InputFilterMinMax(0.0, total.toDouble(), binding.mediaListStatus),
-                    LengthFilter(total.toString().length)
-                )
-        } else if (media.manga != null) if (media.manga!!.totalChapters != null) {
-            total = media.manga!!.totalChapters!!;binding.mediaListProgress.filters =
-                arrayOf(
-                    InputFilterMinMax(0.0, total.toDouble(), binding.mediaListStatus),
-                    LengthFilter(total.toString().length)
-                )
-        }
-        binding.mediaListProgressLayout.suffixText = " / ${total ?: '?'}"
-        binding.mediaListProgressLayout.suffixTextView.updateLayoutParams {
-            height = ViewGroup.LayoutParams.MATCH_PARENT
-        }
-        binding.mediaListProgressLayout.suffixTextView.gravity = Gravity.CENTER
-
-
-
-        binding.mediaListScore.setText(
-            if (media.userScore != 0) media.userScore.div(
-                10.0
-            ).toString() else ""
-        )
-        binding.mediaListScore.filters =
-            arrayOf(InputFilterMinMax(0.0, 10.0), LengthFilter(10.0.toString().length))
-        binding.mediaListScoreLayout.suffixTextView.updateLayoutParams {
-            height = ViewGroup.LayoutParams.MATCH_PARENT
-        }
-        binding.mediaListScoreLayout.suffixTextView.gravity = Gravity.CENTER
-
-
-
-        binding.mediaListIncrement.setOnClickListener {
-            if (binding.mediaListStatus.text.toString() == statusStrings[0]) binding.mediaListStatus.setText(
-                statusStrings[1],
-                false
-            )
-            val init =
-                if (binding.mediaListProgress.text.toString() != "") binding.mediaListProgress.text.toString()
-                    .toInt() else 0
-            if (init < (total ?: 5000)) {
-                val progressText = "${init + 1}"
-                binding.mediaListProgress.setText(progressText)
-            }
-            if (init + 1 == (total ?: 5000)) {
-                binding.mediaListStatus.setText(statusStrings[2], false)
-            }
-        }
-
-        binding.mediaListDecrement.setOnClickListener {
-            val init =
-                if (binding.mediaListProgress.text.toString() != "") binding.mediaListProgress.text.toString()
-                    .toInt() else 0
-            if (init > 0) {
-                val progressText = "${init - 1}"
-                binding.mediaListProgress.setText(progressText)
-            }
-        }
-
-        binding.mediaListPrivate.visibility = View.VISIBLE
-        binding.mediaListPrivate.isChecked = media.isListPrivate
-        binding.mediaListPrivate.setOnCheckedChangeListener { _, checked ->
-            media.isListPrivate = checked
-        }
-        val removeList = PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
-        var remove: Boolean? = null
-        binding.mediaListShow.isChecked = media.id.toString() in removeList
-        binding.mediaListShow.setOnCheckedChangeListener { _, checked ->
-            remove = checked
-        }
-        binding.mediaListSave.setOnClickListener {
-            val progressText = binding.mediaListProgress.text.toString()
-            val scoreText = binding.mediaListScore.text.toString()
-            val statusText = binding.mediaListStatus.text.toString()
-            scope.launch {
-                withContext(Dispatchers.IO) {
-                    val progress = _binding?.mediaListProgress?.text.toString().toIntOrNull()
-                    val progressVolumes = media.userProgressVolumes
-                    val score = (_binding?.mediaListScore?.text.toString().toDoubleOrNull()?.times(10))?.toInt()
-                    val statusText = _binding?.mediaListStatus?.text.toString()
-                    val status = statuses[statusStrings.indexOf(statusText).coerceAtLeast(0)]
-                    TrackerHub.saveEntry(
-                        mediaID = media.id,
-                        progress = progress,
-                        progressVolumes = progressVolumes,
-                        score = score,
-                        status = status,
-                        private = media.isListPrivate,
-                        isAnime = media.anime != null
-                    )
+            OutlinedTextField(score, { value ->
+                val text = value.replace(',', '.')
+                if (text.isEmpty() || (text.length <= 4 && text.all { it.isDigit() || it == '.' } &&
+                        text.toDoubleOrNull()?.let { it in 0.0..10.0 } == true)) score = text
+            }, Modifier.fillMaxWidth(), enabled = !busy, singleLine = true, colors = field,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                label = { Text(stringResource(R.string.score)) }, suffix = { Text(stringResource(R.string.score_suffix)) })
+            Toggle(R.string.list_private, privateEntry) { privateEntry = it }
+            Toggle(R.string.hide_in_home_screen, hidden) { hidden = it }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(enabled = !busy, onClick = { deleteEntry() }) {
+                    Text(stringResource(R.string.delete), color = colors.error)
                 }
-                if (remove == true) {
-                    PrefManager.setCustomVal("removeList", removeList.plus(media.id.toString()))
-                } else if (remove == false) {
-                    PrefManager.setCustomVal("removeList", removeList.minus(media.id.toString()))
-                }
-                Refresh.all()
-                snackString(getString(R.string.list_updated))
-                dismissAllowingStateLoss()
+                Button(enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = colors.primary,
+                    contentColor = colors.onPrimary), onClick = {
+                    saveEntry(progress.toIntOrNull(), score.toDoubleOrNull()?.times(10)?.toInt(),
+                        statuses[choice], privateEntry, hidden)
+                }) { Text(stringResource(R.string.save)) }
             }
         }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+    @Composable
+    private fun Toggle(label: Int, checked: Boolean, change: (Boolean) -> Unit) {
+        val colors = Kiwami.colors
+        Row(Modifier.fillMaxWidth().clickable(!busy) { change(!checked) }, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(label), Modifier.weight(1f), color = colors.onSurface)
+            Switch(checked, change, enabled = !busy, colors = SwitchDefaults.colors(
+                checkedTrackColor = colors.primary, checkedThumbColor = colors.onPrimary,
+                uncheckedTrackColor = colors.surface, uncheckedThumbColor = colors.onSurfaceVariant))
+        }
+    }
+
+    private fun deleteEntry() {
+        if (busy) return
+        busy = true
+        media.deleteFromList(viewLifecycleOwner.lifecycleScope, onSuccess = {
+            withContext(Dispatchers.Main) { finishUpdate(R.string.deleted_from_list) }
+        }, onError = { error ->
+            withContext(Dispatchers.Main) {
+                busy = false
+                snackString(getString(R.string.delete_fail_reason, error.message))
+            }
+        }, onNotFound = {
+            withContext(Dispatchers.Main) {
+                busy = false
+                snackString(getString(R.string.no_list_id))
+            }
+        })
+    }
+
+    private fun saveEntry(progress: Int?, score: Int?, status: String, privateEntry: Boolean, hidden: Boolean) {
+        if (busy) return
+        busy = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    TrackerHub.saveEntry(mediaID = media.id, progress = progress, progressVolumes = media.userProgressVolumes,
+                        score = score, status = status, private = privateEntry, isAnime = media.anime != null)
+                    val ids = PrefManager.getCustomVal<Set<String>>("removeList", emptySet())
+                    val id = media.id.toString()
+                    if ((id in ids) != hidden) PrefManager.setCustomVal("removeList", if (hidden) ids + id else ids - id)
+                }
+                media.isListPrivate = privateEntry
+                finishUpdate(R.string.list_updated)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                busy = false
+                snackString(getString(R.string.library_save_failed))
+            }
+        }
+    }
+
+    private fun finishUpdate(message: Int) {
+        Refresh.all()
+        snackString(getString(message))
+        dismissAllowingStateLoss()
     }
 }

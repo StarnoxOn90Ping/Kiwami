@@ -177,6 +177,7 @@ internal fun LargeCard(
     info: CardInfo,
     modifier: Modifier,
     poster: @Composable (Modifier) -> Unit,
+    pulse: State<Float>? = null,
     banner: @Composable () -> Unit
 ) {
     val base = colorResource(R.color.nav_bg)
@@ -187,7 +188,7 @@ internal fun LargeCard(
             Box(Modifier.fillMaxWidth().height(153.dp).background(Brush.verticalGradient(listOf(top, base))))
         }
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Bottom) {
-            Poster(info, true, false, null, poster)
+            Poster(info, true, false, pulse, poster)
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 if (info.loading) {
                     KiwamiSkeleton(null, Modifier.fillMaxWidth().height(14.dp))

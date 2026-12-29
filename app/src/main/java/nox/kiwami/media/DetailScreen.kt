@@ -52,7 +52,7 @@ abstract class DetailPage : Fragment() {
 
 @Composable
 internal fun DetailScreen(
-    header: DetailHeaderState, cards: MediaAdaptor, initial: Bitmap?, anime: Boolean, format: String?,
+    header: DetailHeaderState, cards: MediaCardActions, initial: Bitmap?, anime: Boolean, format: String?,
     selected: Int, comments: Boolean, pages: Map<Int, DetailPage>, incognito: Boolean, animate: Boolean, speed: Float,
     onHome: () -> Unit, onClose: () -> Unit, copy: () -> Unit, cover: () -> Unit, banner: () -> Unit,
     select: (Int) -> Unit, onTop: (Boolean) -> Unit

@@ -36,7 +36,9 @@ import nox.kiwami.ui.theme.Kiwami
 internal fun DiscoveryFeed(feed: DiscoveryState) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val active = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
+    val active = nox.kiwami.bottomBarOrNull?.layer == null && LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
+    val pulse = nox.kiwami.ui.components.rememberShimmerPhase(nox.kiwami.ui.components.KiwamiMotion(active, 1.33f))
+        ?: remember { mutableFloatStateOf(0f) }
     val colors = Kiwami.colors
     val inset = with(LocalDensity.current) { navBarHeight.toDp() }
     val showTop by remember { derivedStateOf { list.firstVisibleItemIndex > feed.rows.size + 2 } }
@@ -49,7 +51,7 @@ internal fun DiscoveryFeed(feed: DiscoveryState) {
             }
             item("actions") { Actions(feed) }
             items(feed.rows, key = { it.title }, contentType = { "shelf" }) { row ->
-                ShelfRow(feed, row)
+                ShelfRow(feed, row, pulse)
             }
             item("popular") {
                 Column(Modifier.padding(horizontal = 20.dp)) {
@@ -67,7 +69,7 @@ internal fun DiscoveryFeed(feed: DiscoveryState) {
                 }
             }
             items(feed.popularItems, key = { it.key }, contentType = { "popularCard" }) { entry ->
-                PopularCard(entry, feed.large)
+                PopularCard(entry, feed.large, pulse)
             }
             item("more") {
                 if (feed.more) {
@@ -93,7 +95,7 @@ internal fun DiscoveryFeed(feed: DiscoveryState) {
 }
 
 @Composable
-private fun ShelfRow(feed: DiscoveryState, row: DiscoveryRow) {
+private fun ShelfRow(feed: DiscoveryState, row: DiscoveryRow, pulse: State<Float>?) {
     val entries = row.items
     if (entries != null && entries.isEmpty() && row.title == R.string.updated) return
     val colors = Kiwami.colors
@@ -111,22 +113,22 @@ private fun ShelfRow(feed: DiscoveryState, row: DiscoveryRow) {
             }
         } else {
             LazyRow(Modifier.fillMaxWidth().heightIn(min = 250.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
-                items(entries, key = { it.key }, contentType = { "poster" }) { HomeTile(it, feed.cards, null) }
+                items(entries, key = { it.key }, contentType = { "poster" }) { HomeTile(it, feed.cards, pulse, panel = true) }
             }
         }
     }
 }
 
 @Composable
-private fun PopularCard(entry: HomeEntry, cards: MediaAdaptor) {
+internal fun PopularCard(entry: HomeEntry, cards: MediaCardActions, pulse: State<Float>?, panel: Boolean = true) {
     val info = remember(entry) { cards.cardInfo(entry.media) }
     val cover = rememberHomeBitmap(cards, entry.media.cover, 108.dp, 160.dp)
     val banner = rememberHomeBitmap(cards, info.banner, 110.dp, 110.dp, blurred = true)
     LargeCard(info, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)
         .clip(RoundedCornerShape(28.dp)).combinedClickable(
-            onClick = { cards.openBitmapCard(entry.media, cover.value) },
+            onClick = { cards.openBitmapCard(entry.media, cover.value, fromHome = panel) },
             onLongClick = { cards.editCard(entry.media) }
-        ), { HomeImage(cover, it) }) {
+        ), { HomeImage(cover, it) }, pulse) {
         HomeImage(banner, Modifier.fillMaxWidth().height(152.dp))
     }
 }

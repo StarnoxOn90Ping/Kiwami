@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
@@ -30,7 +29,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.flaviofaria.kenburnsview.KenBurnsView
 import com.flaviofaria.kenburnsview.RandomTransitionGenerator
-import java.io.File
 import java.io.Serializable
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -43,15 +41,9 @@ import nox.kiwami.blurImage
 import nox.kiwami.home.canPlayBanner
 import nox.kiwami.home.syncBannerPlayback
 import nox.kiwami.loadBannerImage
-import nox.kiwami.media.images.CustomMediaImages
-import nox.kiwami.media.images.PinnedImages
 import nox.kiwami.settings.saving.PrefManager
 import nox.kiwami.settings.saving.PrefName
 import nox.kiwami.ui.theme.KiwamiTheme
-import nox.kiwami.util.EpisodeNumbers
-
-private val htmlTag = Regex("<[^>]*>")
-private val whitespace = Regex("\\s+")
 
 class MediaAdaptor(
     var type: Int,
@@ -67,11 +59,7 @@ class MediaAdaptor(
     private val carouselBannerSize by lazy {
         (activity.resources.displayMetrics.widthPixels * 1.25f).toInt().coerceIn(512, 1080)
     }
-    private val releasingText by lazy { activity.getString(R.string.status_releasing) }
-    private val episodePlural by lazy { activity.getString(R.string.episode_plural) }
-    private val episodeSingular by lazy { activity.getString(R.string.episode_singular) }
-    private val chapterPlural by lazy { activity.getString(R.string.chapter_plural) }
-    private val chapterSingular by lazy { activity.getString(R.string.chapter_singular) }
+    private val actions by lazy { MediaCardActions(activity, type, fav, isOtherUser, onPick != null) }
 
     private inner class TileHolder(
         root: View,
@@ -90,7 +78,7 @@ class MediaAdaptor(
         var card by mutableStateOf<CardInfo?>(null)
         var hero by mutableStateOf<TrendingInfo?>(null)
 
-        private val open = SafeClickListener {
+        private val openListener = SafeClickListener {
             val adapter = bindingAdapter as? MediaAdaptor ?: return@SafeClickListener
             val pos = bindingAdapterPosition
             val selected = adapter.mediaAt(pos) ?: return@SafeClickListener
@@ -113,14 +101,14 @@ class MediaAdaptor(
                     val actions = Modifier.combinedClickable(
                         enabled = !info.loading,
                         onLongClick = if (info.editable) ({ edit.onClick(itemView) }) else null,
-                        onClick = { open.onClick(itemView) }
+                        onClick = { openListener.onClick(itemView) }
                     )
                     when (kind) {
                         0 -> CompactCard(info, cover, actions.fillMaxWidth())
                         1 -> LargeCard(info, cover, actions.fillMaxWidth())
                         else -> hero?.let {
                             TrendingCard(info, it, cover, actions,
-                                { open.onClick(itemView) }, { edit.onClick(itemView) })
+                                { openListener.onClick(itemView) }, { edit.onClick(itemView) })
                         }
                     }
                 }
@@ -149,15 +137,6 @@ class MediaAdaptor(
         return TileHolder(root, root, viewType)
     }
 
-    internal fun coverModel(url: String): Any {
-        CustomMediaImages.overrideFor(url)?.let { return it }
-        if (!url.startsWith("http") && !url.startsWith("content://")) return File(url)
-        val source = PrefManager.getVal<String>(PrefName.ImageUrl).ifEmpty { url }
-        if (source != url) CustomMediaImages.overrideFor(source)?.let { return it }
-        if (source.startsWith("content://")) return source.toUri()
-        return PinnedImages.fileFor(source) ?: source
-    }
-
     private fun bindCover(holder: TileHolder, url: String?) {
         holder.coverJob?.cancel()
         val target = holder.cover
@@ -173,7 +152,7 @@ class MediaAdaptor(
     internal suspend fun loadCover(target: ImageView, url: String, kind: Int = 0) {
         val model = withContext(Dispatchers.IO) {
             try {
-                coverModel(url)
+                actions.coverModel(url)
             } catch (error: Exception) {
                 nox.kiwami.util.Logger.log(error)
                 null
@@ -227,7 +206,7 @@ class MediaAdaptor(
         val tile = holder as TileHolder
         val media = mediaAt(position) ?: return
         bindCover(tile, media.takeIf { it.id >= 0 }?.cover)
-        tile.card = cardInfo(media)
+        tile.card = actions.cardInfo(media, type)
         if (type < 2) return
         val banner = requireNotNull(tile.banner)
         val still = requireNotNull(tile.still)
@@ -248,7 +227,7 @@ class MediaAdaptor(
         tile.logoJob?.cancel()
         val showLogo = PrefManager.getVal<Boolean>(PrefName.CarouselClearLogo)
         val hero = TrendingInfo(
-            media.id, media.status.orEmpty(), media.description?.let { sanitizeDescription(it) }.orEmpty(),
+            media.id, media.status.orEmpty(), media.description?.let { actions.sanitizeDescription(it) }.orEmpty(),
             media.genres.ifEmpty { media.tags }.take(4), media.userStatus != null,
             if (showLogo) media.clearLogo else null
         )
@@ -264,55 +243,8 @@ class MediaAdaptor(
         }
     }
 
-    internal fun cardInfo(media: Media): CardInfo {
-        val total = media.anime?.totalEpisodes ?: media.manga?.totalChapters
-        val aired = media.anime?.nextAiringEpisode
-        val units = when {
-            type == 0 -> ""
-            media.anime != null -> if (total == 1) episodeSingular else episodePlural
-            media.manga != null -> if (total == 1) chapterSingular else chapterPlural
-            else -> ""
-        }
-        val totals = if (units.isEmpty()) "" else (aired?.let { "$it / " } ?: "") + (total ?: "??") + " " + units
-        val personal = onPick == null && media.userScore != 0
-        val score = if (personal) media.userScore else media.meanScore ?: 0
-        val showProgress = type == 0 && !fav
-        return CardInfo(
-            title = media.userPreferredName,
-            score = if (onPick == null) (score / 10.0).toString() else media.meanScore?.let { "$it%" }.orEmpty(),
-            personal = personal,
-            ongoing = media.status == releasingText,
-            dotPosition = PrefManager.getVal(PrefName.AiringDotPosition),
-            relation = media.relation,
-            progress = EpisodeNumbers(media.userProgress, aired, total, media.manga != null),
-            style = if (showProgress) PrefManager.getVal<Int>(PrefName.EpisodeNumbersStyle) else 0,
-            totals = totals,
-            banner = media.banner ?: media.cover,
-            loading = media.id < 0,
-            editable = !isOtherUser && onPick == null,
-            showProgress = showProgress
-        )
-    }
-
     private fun bindHeroBanner(media: Media, target: ImageView) {
         if (media.banner.isNullOrBlank()) blurImage(target, media.cover) else loadBannerImage(target, media.banner, carouselBannerSize)
-    }
-
-    private val descriptions by lazy { android.util.LruCache<String, String>(32) }
-
-    internal fun sanitizeDescription(desc: String): String {
-        descriptions.get(desc)?.let { return it }
-        return desc
-            .replace(htmlTag, " ")
-            .replace("&amp;", "&")
-            .replace("&quot;", "\"")
-            .replace("&#039;", "'")
-            .replace("&apos;", "'")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace(whitespace, " ")
-            .trim()
-            .also { if (desc.length <= 8192) descriptions.put(desc, it) }
     }
 
     val mediaCount: Int get() = mediaList?.size ?: 0
@@ -350,37 +282,9 @@ class MediaAdaptor(
 
     internal fun openCard(media: Media, cover: ImageView) {
         val thumbnail = if (PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) {
-            themeThumbnail(getBitmapFromImageView(cover))
+            actions.themeThumbnail(getBitmapFromImageView(cover))
         } else null
         openMedia(media, cover, thumbnail)
-    }
-
-    private var themeSource = java.lang.ref.WeakReference<Bitmap>(null)
-    private var themeGeneration = 0
-    private var themePreview: Bitmap? = null
-
-    private fun themeThumbnail(image: Bitmap?): Bitmap? {
-        if (image == null || image.isRecycled) return null
-        if (themeSource.get() === image && themeGeneration == image.generationId) {
-            themePreview?.takeUnless { it.isRecycled }?.let { return it }
-        }
-        val result = resizeBitmap(image, 100)
-        themeSource = java.lang.ref.WeakReference(image)
-        themeGeneration = image.generationId
-        themePreview = result
-        return result
-    }
-
-    internal fun openBitmapCard(media: Media, image: Bitmap?, fromHome: Boolean = false,
-        resume: Boolean = false) {
-        val thumbnail = if (PrefManager.getVal<Boolean>(PrefName.UseSourceTheme)) {
-            themeThumbnail(image)
-        } else null
-        if (fromHome && media.id >= 0) {
-            val intent = Intent(activity, MediaDetailsActivity::class.java)
-                .putExtra("media", media as Serializable).putExtra("forceContinue", resume)
-            nox.kiwami.home.openHomeLayer(activity, intent) { MediaSingleton.bitmap = thumbnail }
-        } else openMedia(media, null, thumbnail)
     }
 
     private fun openMedia(media: Media, itemCompactImage: ImageView?, bitmap: Bitmap?) {
@@ -406,13 +310,7 @@ class MediaAdaptor(
 
     fun longClicked(position: Int): Boolean = mediaAt(position)?.let { editCard(it) } ?: false
 
-    internal fun editCard(media: Media): Boolean {
-        if (isOtherUser || onPick != null || media.id < 0) return false
-        val manager = activity.supportFragmentManager
-        if (manager.isStateSaved || manager.findFragmentByTag("list") != null) return false
-        MediaListDialogSmallFragment.newInstance(media).show(manager, "list")
-        return true
-    }
+    internal fun editCard(media: Media): Boolean = actions.editCard(media)
 
     fun getBitmapFromImageView(imageView: ImageView): Bitmap? {
         val drawable = imageView.drawable ?: return null
@@ -442,22 +340,6 @@ class MediaAdaptor(
         return bitmap
     }
 
-    fun resizeBitmap(source: Bitmap?, maxDimension: Int): Bitmap? {
-        if (source == null) return null
-        val width = source.width
-        val height = source.height
-        val newWidth: Int
-        val newHeight: Int
-
-        if (width > height) {
-            newWidth = maxDimension
-            newHeight = (height * (maxDimension.toFloat() / width)).toInt()
-        } else {
-            newHeight = maxDimension
-            newWidth = (width * (maxDimension.toFloat() / height)).toInt()
-        }
-
-        return Bitmap.createScaledBitmap(source, newWidth.coerceAtLeast(1), newHeight.coerceAtLeast(1), true)
-    }
+    fun resizeBitmap(source: Bitmap?, maxDimension: Int): Bitmap? = actions.resizeBitmap(source, maxDimension)
 
 }
